@@ -1,11 +1,22 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res } from "@nestjs/common";
+import type { Response } from "express";
 import { ApiTags } from "@nestjs/swagger";
 import { z } from "zod";
 import { Audited, RequirePermissions } from "../../../common/decorators/index.js";
 import { zodPipe } from "../../../common/pipes/zod-validation.pipe.js";
 import { ContentAdminService } from "./content-admin.service.js";
+import { CourierDeskService } from "./courier-desk.service.js";
 import {
   ApproveTradeSchema,
+  BookCourierSchema,
+  ConfirmDeliverySchema,
+  QuoteCourierSchema,
+  ReturnReceivedSchema,
+  SimulateShipmentSchema,
+  type BookCourierDto,
+  type ConfirmDeliveryDto,
+  type ReturnReceivedDto,
+  type SimulateShipmentDto,
   BannerSchema,
   CouponSchema,
   DomainSchema,
@@ -65,7 +76,10 @@ import { TradeAdminService } from "./trade-admin.service.js";
 @ApiTags("storefront-admin")
 @Controller("storefront-admin/orders")
 export class OrderDeskController {
-  constructor(private readonly desk: OrderDeskService) {}
+  constructor(
+    private readonly desk: OrderDeskService,
+    private readonly couriers: CourierDeskService,
+  ) {}
 
   @Get()
   @RequirePermissions("order:read")
@@ -91,6 +105,72 @@ export class OrderDeskController {
   @RequirePermissions("order:write")
   addShipment(@Param("id", ParseUUIDPipe) id: string, @Body(zodPipe(ShipmentSchema)) dto: ShipmentDto) {
     return this.desk.addShipment(id, dto);
+  }
+
+  // ── couriers ──────────────────────────────────────────────────────────
+
+  @Get(":id/courier/preview")
+  @RequirePermissions("order:read")
+  courierPreview(@Param("id", ParseUUIDPipe) id: string) {
+    return this.couriers.preview(id);
+  }
+
+  @Post(":id/courier/quote")
+  @RequirePermissions("order:write")
+  courierQuote(@Param("id", ParseUUIDPipe) id: string, @Body(zodPipe(QuoteCourierSchema)) dto: Pick<BookCourierDto, "accountId" | "weightKg" | "collectCod">) {
+    return this.couriers.quote(id, dto);
+  }
+
+  @Post(":id/courier/book")
+  @RequirePermissions("order:write")
+  @Audited("web_shipments", "book")
+  bookCourier(@Param("id", ParseUUIDPipe) id: string, @Body(zodPipe(BookCourierSchema)) dto: BookCourierDto) {
+    return this.couriers.book(id, dto);
+  }
+
+  @Post(":id/courier/shipments/:shipmentId/cancel")
+  @RequirePermissions("order:write")
+  @Audited("web_shipments", "cancel")
+  cancelShipment(@Param("id", ParseUUIDPipe) id: string, @Param("shipmentId", ParseUUIDPipe) shipmentId: string) {
+    return this.couriers.cancel(id, shipmentId);
+  }
+
+  @Post(":id/courier/shipments/:shipmentId/refresh")
+  @RequirePermissions("order:write")
+  refreshShipment(@Param("id", ParseUUIDPipe) id: string, @Param("shipmentId", ParseUUIDPipe) shipmentId: string) {
+    return this.couriers.refresh(id, shipmentId);
+  }
+
+  @Post(":id/courier/shipments/:shipmentId/simulate")
+  @RequirePermissions("order:write")
+  simulateShipment(@Param("id", ParseUUIDPipe) id: string, @Param("shipmentId", ParseUUIDPipe) shipmentId: string, @Body(zodPipe(SimulateShipmentSchema)) dto: SimulateShipmentDto) {
+    return this.couriers.simulate(id, shipmentId, dto);
+  }
+
+  /** `@Res()`: the global interceptor wraps returned values in JSON, and a wrapped PDF is not a PDF. */
+  @Get(":id/courier/shipments/:shipmentId/label")
+  @RequirePermissions("order:read")
+  async shipmentLabel(@Param("id", ParseUUIDPipe) id: string, @Param("shipmentId", ParseUUIDPipe) shipmentId: string, @Res() res: Response): Promise<void> {
+    const { pdf, filename } = await this.couriers.label(id, shipmentId);
+    res.setHeader("content-type", "application/pdf");
+    res.setHeader("content-disposition", `inline; filename="${filename}"`);
+    res.setHeader("content-length", String(pdf.length));
+    res.end(pdf);
+  }
+
+  /** The courier delivered: hand the order over. The sale's own permission is checked there. */
+  @Post(":id/courier/confirm-delivery")
+  @RequirePermissions("order:write")
+  @Audited("web_orders", "courier_delivered")
+  confirmDelivery(@Param("id", ParseUUIDPipe) id: string, @Body(zodPipe(ConfirmDeliverySchema)) dto: ConfirmDeliveryDto) {
+    return this.couriers.confirmDelivery(id, dto);
+  }
+
+  @Post(":id/courier/return-received")
+  @RequirePermissions("order:write")
+  @Audited("web_orders", "courier_returned")
+  returnReceived(@Param("id", ParseUUIDPipe) id: string, @Body(zodPipe(ReturnReceivedSchema)) dto: ReturnReceivedDto) {
+    return this.couriers.returnReceived(id, dto);
   }
 
   @Post(":id/refund")

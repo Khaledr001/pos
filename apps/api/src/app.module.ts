@@ -20,6 +20,7 @@ import { DatabaseModule } from "./database/database.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { BranchesModule } from "./modules/branches/branches.module.js";
 import { HealthModule } from "./modules/health/health.module.js";
+import { CouriersModule } from "./modules/couriers/couriers.module.js";
 import { EinvoiceModule } from "./modules/einvoice/einvoice.module.js";
 import { NotificationsModule } from "./modules/notifications/notifications.module.js";
 import { AiModule } from "./modules/ai/ai.module.js";
@@ -177,6 +178,7 @@ import { StorefrontModule } from "./modules/storefront/storefront.module.js";
     TransfersModule,
     NotificationsModule,
     EinvoiceModule,
+    CouriersModule,
     AiModule,
     WhatsappModule,
     StorefrontModule,

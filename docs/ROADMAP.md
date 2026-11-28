@@ -167,7 +167,9 @@ checks pass.
 - [ ] Themes: drafts for custom pages (home page, theme and menus only today); Souq (Arabic-first) after storefront i18n / RTL
 - [ ] Tax invoice download in the shopper's account
 - [ ] Fixed-amount coupons (needs a line discount amount on sales)
-- [ ] Courier API integration; Tabby / Tamara
+- [x] Courier integrations, Phase 0 ([COURIERS.md](COURIERS.md)) — courier accounts, booking from the order, status by webhook + polling, delivery confirmation, returns, COD remittance; built-in test courier
+- [ ] Couriers Phase 1–3: Steadfast + Aramex, then Pathao + RedX, then Paperfly, Jeebly, Quiqup, iMile (each needs a merchant account and API docs)
+- [ ] Tabby / Tamara
 - [ ] Encrypt payment credentials at rest (with `whatsapp_accounts`)
 
 ## UAE e-invoicing (PINT AE) — see [EINVOICING.md](EINVOICING.md)

@@ -1,5 +1,5 @@
-import { and, asc, count, desc, eq, ilike, or, schema, type Transaction } from "@devsfleet/db";
-import type { WebOrderStatus } from "@devsfleet/shared-types";
+import { and, asc, count, desc, eq, ilike, or, schema, sql, type SQL, type Transaction } from "@devsfleet/db";
+import { COURIERS, SHIPMENT_STATUS_LABELS, type WebOrderStatus } from "@devsfleet/shared-types";
 import { AppError, ERROR_CODES, Money } from "@devsfleet/shared-utils";
 import { Injectable } from "@nestjs/common";
 import { RequestContext } from "../../../common/context/request-context.js";
@@ -36,8 +36,12 @@ export class OrderDeskService {
     return this.withStorefront(() =>
       this.db.run(async (tx) => {
         const search = containsPattern(dto.q);
+        const shipmentWhere = (condition: SQL) =>
+          sql`EXISTS (SELECT 1 FROM ${schema.webShipments} WHERE ${schema.webShipments.orderId} = ${schema.webOrders.orderId} AND ${condition})`;
         const where = and(
           dto.status ? eq(schema.webOrders.status, dto.status) : undefined,
+          dto.courier === "awaiting" ? shipmentWhere(sql`${schema.webShipments.handoverState} = 'awaiting'`) : undefined,
+          dto.courier === "attention" ? shipmentWhere(sql`${schema.webShipments.needsAttention}`) : undefined,
           search
             ? or(
                 ilike(schema.orders.orderNumber, search),
@@ -87,6 +91,12 @@ export class OrderDeskService {
           .select({ status: schema.webOrders.status, value: count() })
           .from(schema.webOrders)
           .groupBy(schema.webOrders.status);
+        const [courierCounts] = await tx
+          .select({
+            awaiting: sql<number>`count(*) FILTER (WHERE ${schema.webShipments.handoverState} = 'awaiting')::int`,
+            attention: sql<number>`count(*) FILTER (WHERE ${schema.webShipments.needsAttention})::int`,
+          })
+          .from(schema.webShipments);
 
         return {
           items: rows.map((r) => ({ ...r, status: toWire(r.status), paymentStatus: toWire(r.paymentStatus), paymentMethod: toWire(r.paymentMethod), deliveryMethod: toWire(r.deliveryMethod) })),
@@ -94,6 +104,7 @@ export class OrderDeskService {
           page: dto.page,
           pageSize: dto.pageSize,
           countsByStatus: Object.fromEntries(counts.map((c) => [toWire(c.status), c.value])),
+          courierCounts: { awaiting: courierCounts?.awaiting ?? 0, attention: courierCounts?.attention ?? 0 },
         };
       }),
     );
@@ -108,6 +119,11 @@ export class OrderDeskService {
         const payments = await tx.query.webPayments.findMany({
           where: (t, { eq: e }) => e(t.orderId, id),
           orderBy: (t, { desc: d }) => d(t.createdAt),
+        });
+        const courierShipments = await tx.query.webShipments.findMany({
+          where: (t, { eq: e }) => e(t.orderId, id),
+          orderBy: (t, { desc: d }) => d(t.createdAt),
+          with: { account: { columns: { label: true, courier: true } }, events: { orderBy: (t, { desc: d }) => d(t.occurredAt), limit: 30 } },
         });
         return {
           ...view,
@@ -124,6 +140,42 @@ export class OrderDeskService {
             createdAt: p.createdAt,
           })),
           nextStatuses: nextStatuses(web.status, web.deliveryMethod).map(toWire),
+          // Everything staff need about each parcel; the shopper's view (WebOrdersService.view) shows far less.
+          courierShipments: courierShipments.map((s) => {
+            const capabilities = s.account ? COURIERS[s.account.courier].capabilities : null;
+            return {
+              id: s.id,
+              provider: s.provider,
+              courier: s.courier,
+              accountLabel: s.account?.label ?? null,
+              status: s.status,
+              statusLabel: SHIPMENT_STATUS_LABELS[s.status] ?? s.status,
+              rawStatus: s.rawStatus,
+              trackingNumber: s.trackingNumber,
+              trackingUrl: s.trackingUrl,
+              codAmount: s.codAmount,
+              codCollected: s.codCollected,
+              courierFee: s.courierFee,
+              currency: s.currency,
+              weightKg: s.weightKg,
+              handoverState: s.handoverState,
+              needsAttention: s.needsAttention,
+              attentionReason: s.attentionReason,
+              lastError: s.lastError,
+              remittedAt: s.remittedAt,
+              remittanceRef: s.remittanceRef,
+              createdAt: s.createdAt,
+              can: {
+                cancel: s.provider !== "manual" && s.status === "booked" && !!capabilities?.cancel,
+                refresh: s.provider !== "manual" && !["delivered", "partially_delivered", "returned", "cancelled", "failed", "booking"].includes(s.status),
+                label: s.provider !== "manual" && !!s.externalId && !!capabilities?.label,
+                simulate: s.provider === "sandbox" && !["delivered", "partially_delivered", "returned", "cancelled", "failed"].includes(s.status),
+                confirmDelivery: s.handoverState === "awaiting" && s.status === "delivered",
+                returnReceived: s.provider !== "manual" && s.handoverState !== "done" && ["returned", "return_in_transit", "on_hold", "cancelled"].includes(s.status),
+              },
+              events: s.events.map((e) => ({ status: e.status, rawStatus: e.rawStatus, note: e.note, source: e.source, at: e.occurredAt, codCollected: e.codCollected })),
+            };
+          }),
           canRefund: web.status === "cancelled" && web.paymentStatus === "paid" && payments.some((p) => p.status === "paid" && p.provider !== "cod"),
         };
       }),

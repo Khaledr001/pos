@@ -257,6 +257,7 @@ const NAV_SECTIONS: NavSection[] = [
       { label: "Audit Trail", short: "Audit", href: "/audit-log", icon: ScrollText, permission: "audit:read" },
       { label: "Settings", href: "/settings", icon: Settings, permission: "settings:read", exact: true },
       { label: "E-invoicing", href: "/settings/einvoicing", icon: ReceiptText, permission: "settings:read" },
+      { label: "Couriers", href: "/settings/couriers", icon: Truck, permission: "settings:read" },
     ],
   },
 ];

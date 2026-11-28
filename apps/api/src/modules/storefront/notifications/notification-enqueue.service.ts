@@ -109,7 +109,11 @@ export class NotificationEnqueueService {
       : null;
     const shipment =
       event === "order_shipped"
-        ? await tx.query.webShipments.findFirst({ where: (t, { eq: e }) => e(t.orderId, orderId), orderBy: (t, { desc: d }) => d(t.createdAt) })
+        ? await tx.query.webShipments.findFirst({
+            // The parcel that is actually on its way, not a booking that failed or was withdrawn.
+            where: (t, { and: a, eq: e, notInArray: out }) => a(e(t.orderId, orderId), out(t.status, ["booking", "booking_unknown", "failed", "cancelled"])),
+            orderBy: (t, { desc: d }) => d(t.createdAt),
+          })
         : null;
     let refundAmount: string | null = null;
     if (event === "order_refunded") {

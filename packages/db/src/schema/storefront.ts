@@ -13,6 +13,11 @@ import type {
   Emirate,
   ProductLinkKind,
   StockAlertStatus,
+  CourierCode,
+  HandoverState,
+  ShipmentEventSource,
+  ShipmentParcel,
+  ShipmentStatus,
   StorefrontDraftSettings,
   StorefrontPageKind,
   StorefrontSettings,
@@ -37,6 +42,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import { users } from "./auth.js";
+import { courierAccounts } from "./couriers.js";
 import { productVariants, products, units } from "./catalog.js";
 import { customers } from "./partners.js";
 import { orders } from "./sales.js";
@@ -591,6 +597,17 @@ export const webPayments = pgTable(
   ],
 );
 
+/**
+ * A parcel on its way to a courier order's shopper. Two kinds:
+ *
+ *  - `provider = 'manual'`: staff typed a courier name and tracking number.
+ *  - a courier code: booked through that courier's API on a `courier_accounts`
+ *    row. Its status then follows the courier (webhooks and polling), always
+ *    through CourierShipmentsService.applyReport, never by hand.
+ *
+ * A web order has at most one LIVE courier booking (the partial unique index):
+ * a double click on Book, or a retry after a timeout, cannot book twice.
+ */
 export const webShipments = pgTable(
   "web_shipments",
   {
@@ -599,13 +616,97 @@ export const webShipments = pgTable(
     orderId: uuid()
       .notNull()
       .references(() => webOrders.orderId, { onDelete: "cascade" }),
+    /** The courier's name as shown to people. */
     courier: varchar({ length: 100 }).notNull(),
+    /** `manual`, or the courier code it was booked through. */
+    provider: varchar({ length: 20 }).$type<"manual" | CourierCode>().notNull().default("manual"),
+    accountId: uuid().references(() => courierAccounts.id, { onDelete: "restrict" }),
+    /** The courier's id for the booking (consignment id), used to track and cancel. */
+    externalId: varchar({ length: 100 }),
+    /** Our reference sent to the courier ("WEB-1042-1"); finds a booking whose response was lost. */
+    merchantRef: varchar({ length: 60 }),
     trackingNumber: varchar({ length: 100 }),
     trackingUrl: varchar({ length: 500 }),
-    status: varchar({ length: 30 }).notNull().default("created"),
+    status: varchar({ length: 30 }).$type<ShipmentStatus>().notNull().default("booked"),
+    /** The courier's own word for the last status, kept as reported. */
+    rawStatus: varchar({ length: 100 }),
+    statusAt: timestamp({ withTimezone: true, mode: "date" }),
+    /** Cash the courier is to collect (0 for a prepaid order). */
+    codAmount: money().notNull().default("0"),
+    /** Cash the courier says it collected. */
+    codCollected: money(),
+    /** What the courier charges for the parcel, when it says. */
+    courierFee: money(),
+    currency: varchar({ length: 3 }),
+    weightKg: quantity(),
+    /** Recipient, address and courier location ids as booked (rule 5). */
+    parcel: jsonb().$type<ShipmentParcel>(),
+    /** Storage key of the label PDF. */
+    labelKey: varchar({ length: 300 }),
+    bookedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    deliveredAt: timestamp({ withTimezone: true, mode: "date" }),
+    returnedAt: timestamp({ withTimezone: true, mode: "date" }),
+    cancelledAt: timestamp({ withTimezone: true, mode: "date" }),
+    /** Something a person should look at: an unknown courier status, a return, a COD mismatch. */
+    needsAttention: boolean().notNull().default(false),
+    attentionReason: varchar({ length: 300 }),
+    /** After the courier reports delivery, staff confirm it (which makes the sale). */
+    handoverState: varchar({ length: 10 }).$type<HandoverState>().notNull().default("none"),
+    /** When the courier paid the collected cash over, and its payout reference. */
+    remittedAt: timestamp({ withTimezone: true, mode: "date" }),
+    remittanceRef: varchar({ length: 100 }),
+    /** Polling: when to ask the courier next, and what happened last time. */
+    nextPollAt: timestamp({ withTimezone: true, mode: "date" }),
+    lastPolledAt: timestamp({ withTimezone: true, mode: "date" }),
+    pollAttempts: integer().notNull().default(0),
+    /** A short, safe description of the last failure. Never a transport error (it can name hosts). */
+    lastError: varchar({ length: 300 }),
     ...timestamps(),
   },
-  (t) => [index("idx_web_shipments_order").on(t.orderId)],
+  (t) => [
+    index("idx_web_shipments_order").on(t.orderId),
+    uniqueIndex("uq_web_shipments_live_booking")
+      .on(t.orderId)
+      .where(sql`provider <> 'manual' AND status NOT IN ('cancelled', 'failed')`),
+    uniqueIndex("uq_web_shipments_external").on(t.accountId, t.externalId).where(sql`external_id IS NOT NULL`),
+    uniqueIndex("uq_web_shipments_merchant_ref").on(t.tenantId, t.merchantRef).where(sql`merchant_ref IS NOT NULL`),
+    index("idx_web_shipments_poll")
+      .on(t.nextPollAt)
+      .where(sql`next_poll_at IS NOT NULL AND status NOT IN ('delivered', 'partially_delivered', 'returned', 'cancelled', 'failed')`),
+  ],
+);
+
+/**
+ * Everything a courier said about a shipment, as it said it. Append-only
+ * (trigger, like audit_log): the timeline staff and shoppers see, and the
+ * record behind a COD dispute. `dedupeKey` makes a redelivered webhook or a
+ * repeated poll answer land once.
+ */
+export const courierShipmentEvents = pgTable(
+  "courier_shipment_events",
+  {
+    id: primaryId(),
+    ...tenantScope(),
+    shipmentId: uuid()
+      .notNull()
+      .references(() => webShipments.id, { onDelete: "restrict" }),
+    source: varchar({ length: 10 }).$type<ShipmentEventSource>().notNull(),
+    rawStatus: varchar({ length: 100 }),
+    /** The shared status it was read as; null when the courier's word is not one we know. */
+    status: varchar({ length: 30 }).$type<ShipmentStatus>(),
+    codCollected: money(),
+    courierFee: money(),
+    note: varchar({ length: 500 }),
+    /** The courier's message, with phone numbers and tokens removed. */
+    payload: jsonb().$type<Record<string, unknown>>(),
+    dedupeKey: varchar({ length: 200 }).notNull(),
+    occurredAt: timestamp({ withTimezone: true, mode: "date" }).notNull(),
+    createdAt: timestamp({ withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_courier_shipment_events_dedupe").on(t.shipmentId, t.dedupeKey),
+    index("idx_courier_shipment_events_shipment").on(t.shipmentId, t.occurredAt),
+  ],
 );
 
 /**
@@ -834,8 +935,14 @@ export const webQuoteItemsRelations = relations(webQuoteItems, ({ one }) => ({
   quote: one(webQuotes, { fields: [webQuoteItems.quoteId], references: [webQuotes.id] }),
 }));
 
-export const webShipmentsRelations = relations(webShipments, ({ one }) => ({
+export const webShipmentsRelations = relations(webShipments, ({ one, many }) => ({
   order: one(webOrders, { fields: [webShipments.orderId], references: [webOrders.orderId] }),
+  account: one(courierAccounts, { fields: [webShipments.accountId], references: [courierAccounts.id] }),
+  events: many(courierShipmentEvents),
+}));
+
+export const courierShipmentEventsRelations = relations(courierShipmentEvents, ({ one }) => ({
+  shipment: one(webShipments, { fields: [courierShipmentEvents.shipmentId], references: [webShipments.id] }),
 }));
 
 export type Storefront = typeof storefronts.$inferSelect;
@@ -853,6 +960,8 @@ export type Cart = typeof carts.$inferSelect;
 export type CartItem = typeof cartItems.$inferSelect;
 export type Coupon = typeof coupons.$inferSelect;
 export type WebOrder = typeof webOrders.$inferSelect;
+export type WebShipment = typeof webShipments.$inferSelect;
+export type CourierShipmentEvent = typeof courierShipmentEvents.$inferSelect;
 export type WebPayment = typeof webPayments.$inferSelect;
 export type StockAlertSubscription = typeof stockAlertSubscriptions.$inferSelect;
 export type WebQuote = typeof webQuotes.$inferSelect;

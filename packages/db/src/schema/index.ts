@@ -31,5 +31,6 @@ export * from "./purchasing.js";
 export * from "./whatsapp.js";
 export * from "./sync.js";
 export * from "./system.js";
+export * from "./couriers.js";
 export * from "./storefront.js";
 export * from "./einvoice.js";

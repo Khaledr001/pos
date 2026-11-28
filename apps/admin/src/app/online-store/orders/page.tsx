@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
+import Link from "next/link";
 import { Eye, Globe, RefreshCw, Truck, Store, Undo2 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api-client";
@@ -20,6 +21,7 @@ import { formatMoney } from "@/lib/format";
 import { useTenantSettings } from "@/lib/tenant-settings";
 import { readListResult, useListData, useListQuery } from "@/lib/use-list-query";
 import { Field, Notice, PageHeader, StatusBadge, errorText, humanize } from "../shared";
+import { CourierPanel, type CourierShipment } from "./courier-panel";
 
 interface WebOrderRow {
   id: string;
@@ -61,6 +63,7 @@ interface WebOrderDetail {
   payments: { provider: string; method: string; amount: string; status: string }[];
   nextStatuses: string[];
   canRefund: boolean;
+  courierShipments: CourierShipment[];
 }
 
 const FILTERS = ["", "PENDING_PAYMENT", "PLACED", "CONFIRMED", "PACKED", "SHIPPED", "READY_FOR_PICKUP", "DELIVERED", "COLLECTED", "CANCELLED"];
@@ -75,6 +78,7 @@ export default function OnlineOrdersPage() {
   const currency = settings.currency.base;
   const taxLabel = settings.tax.label;
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const [courierCounts, setCourierCounts] = useState({ awaiting: 0, attention: 0 });
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -89,24 +93,26 @@ export default function OnlineOrdersPage() {
   const PAGE_SIZE = 25;
   const auth = { accessToken: tokens?.accessToken };
 
-  const list = useListQuery({ sortBy: "createdAt", sortOrder: "desc", filters: { status: "" } });
+  const list = useListQuery({ sortBy: "createdAt", sortOrder: "desc", filters: { status: "", courier: "" } });
   const { q, page, sortBy, sortOrder } = list;
   const status = list.filters.status;
+  const courierFilter = list.filters.courier;
 
   const loadOrders = useCallback(
     async (signal: AbortSignal) => {
-      const res = await api.get<{ items: WebOrderRow[]; total: number; countsByStatus: Record<string, number> }>(
+      const res = await api.get<{ items: WebOrderRow[]; total: number; countsByStatus: Record<string, number>; courierCounts?: { awaiting: number; attention: number } }>(
         "/storefront-admin/orders",
         {
           accessToken: tokens?.accessToken,
           signal,
-          query: { page, pageSize: PAGE_SIZE, status: status || undefined, q: q.trim() || undefined, sortBy, sortOrder },
+          query: { page, pageSize: PAGE_SIZE, status: status || undefined, courier: courierFilter || undefined, q: q.trim() || undefined, sortBy, sortOrder },
         },
       );
       setCounts(res.countsByStatus ?? {});
+      setCourierCounts(res.courierCounts ?? { awaiting: 0, attention: 0 });
       return readListResult<WebOrderRow>(res);
     },
-    [tokens?.accessToken, page, status, q, sortBy, sortOrder],
+    [tokens?.accessToken, page, status, courierFilter, q, sortBy, sortOrder],
   );
   const { items: rows, total, loading, initialLoading, error: loadError, reload: load } = useListData(loadOrders, list.ready);
 
@@ -191,6 +197,7 @@ export default function OnlineOrdersPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Online Orders" description="Orders placed on your website. They hold stock like any other order and become a sale when handed over.">
+        <Button asChild variant="ghost" size="sm"><Link href="/online-store/orders/remittance">COD remittance</Link></Button>
         <Button variant="outline" size="sm" onClick={load} disabled={loading}>
           <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} /> Refresh
         </Button>
@@ -221,6 +228,23 @@ export default function OnlineOrdersPage() {
             {f && counts[f] ? <span className="ml-1.5 opacity-70">{counts[f]}</span> : null}
           </button>
         ))}
+        {/* Courier parcels that need a person: delivered and waiting to be confirmed, or flagged. */}
+        {([["awaiting", "Courier delivered", courierCounts.awaiting], ["attention", "Courier problems", courierCounts.attention]] as const).map(([value, label, n]) =>
+          n > 0 || courierFilter === value ? (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={courierFilter === value}
+              onClick={() => list.setFilter("courier", courierFilter === value ? "" : value)}
+              className={cn(
+                "rounded-full border px-3 py-1 text-xs cursor-pointer transition-colors",
+                courierFilter === value ? "border-amber-600 bg-amber-600 text-white" : "border-amber-500/50 text-amber-700 hover:bg-amber-500/10 dark:text-amber-400",
+              )}
+            >
+              {label}<span className="ml-1.5 opacity-80">{n}</span>
+            </button>
+          ) : null,
+        )}
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -406,21 +430,27 @@ export default function OnlineOrdersPage() {
               {selected.notes && <p className="rounded-lg bg-secondary/50 p-3 text-xs">{selected.notes}</p>}
 
               {selected.deliveryMethod === "COURIER" && (
-                <div className="space-y-2 text-xs">
-                  <div className="font-semibold text-foreground">Shipments</div>
-                  {selected.shipments.length === 0 && <div className="text-muted-foreground">None yet.</div>}
-                  {selected.shipments.map((s, i) => (
-                    <div key={i}>{s.courier}{s.trackingNumber ? ` · ${s.trackingNumber}` : ""}{s.trackingUrl ? <> · <a className="text-primary underline" href={s.trackingUrl} target="_blank" rel="noreferrer">track</a></> : null}</div>
-                  ))}
-                  {mayWrite && !["CANCELLED", "REFUNDED", "DELIVERED"].includes(selected.status) && (
-                    <div className="grid gap-2 sm:grid-cols-4">
-                      <Input placeholder="Courier" value={shipment.courier} onChange={(e) => setShipment((s) => ({ ...s, courier: e.target.value }))} />
-                      <Input placeholder="Tracking number" value={shipment.trackingNumber} onChange={(e) => setShipment((s) => ({ ...s, trackingNumber: e.target.value }))} />
-                      <Input placeholder="Tracking link" value={shipment.trackingUrl} onChange={(e) => setShipment((s) => ({ ...s, trackingUrl: e.target.value }))} />
-                      <Button size="sm" variant="outline" disabled={busy || !shipment.courier.trim()} onClick={() => void addShipment()}>Add shipment</Button>
-                    </div>
-                  )}
-                </div>
+                <CourierPanel
+                  order={selected}
+                  token={tokens?.accessToken}
+                  mayWrite={mayWrite}
+                  onOrder={(next) => {
+                    setSelected(next);
+                    void load();
+                  }}
+                  onError={setError}
+                  onSuccess={setSuccess}
+                  manualShipment={
+                    !["CANCELLED", "REFUNDED", "DELIVERED"].includes(selected.status) ? (
+                      <div className="grid gap-2 text-xs sm:grid-cols-4">
+                        <Input placeholder="Courier" value={shipment.courier} onChange={(e) => setShipment((s) => ({ ...s, courier: e.target.value }))} />
+                        <Input placeholder="Tracking number" value={shipment.trackingNumber} onChange={(e) => setShipment((s) => ({ ...s, trackingNumber: e.target.value }))} />
+                        <Input placeholder="Tracking link" value={shipment.trackingUrl} onChange={(e) => setShipment((s) => ({ ...s, trackingUrl: e.target.value }))} />
+                        <Button size="sm" variant="outline" disabled={busy || !shipment.courier.trim()} onClick={() => void addShipment()}>Add shipment</Button>
+                      </div>
+                    ) : null
+                  }
+                />
               )}
 
               <div className="space-y-1 text-xs">

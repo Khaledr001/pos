@@ -147,6 +147,12 @@ CREATE TRIGGER trg_einvoice_events_immutable
     BEFORE UPDATE OR DELETE ON public.einvoice_events
     FOR EACH ROW EXECUTE FUNCTION public.prevent_ledger_mutation();
 
+-- What a courier said about a shipment: the delivery and COD record.
+DROP TRIGGER IF EXISTS trg_courier_shipment_events_immutable ON public.courier_shipment_events;
+CREATE TRIGGER trg_courier_shipment_events_immutable
+    BEFORE UPDATE OR DELETE ON public.courier_shipment_events
+    FOR EACH ROW EXECUTE FUNCTION public.prevent_ledger_mutation();
+
 CREATE OR REPLACE FUNCTION public.guard_einvoice_document()
 RETURNS TRIGGER
 LANGUAGE plpgsql

@@ -211,6 +211,13 @@ export function OrderDetail({
                   <span className="font-medium">{courierName(s.courier)}</span>
                   {s.trackingNumber && <span className="text-steel"> tracking number {s.trackingNumber}</span>}
                 </span>
+                {/* Where the courier says the parcel is, kept up to date from the courier itself. */}
+                {s.statusLabel && (
+                  <span className="rounded-full bg-sheet px-2.5 py-0.5 text-sm font-medium">
+                    {s.statusLabel}
+                    {s.statusAt && <span className="font-normal text-steel"> · {f.dateTime(s.statusAt)}</span>}
+                  </span>
+                )}
                 {s.trackingUrl && (
                   <a href={s.trackingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-pipe hover:underline">
                     Track with {courierName(s.courier)} <ExternalLink className="size-3.5" aria-hidden />

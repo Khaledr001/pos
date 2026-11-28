@@ -1,5 +1,5 @@
 import { and, count, desc, eq, inArray, ne, schema, sql, type Transaction } from "@devsfleet/db";
-import type { WebOrderStatus } from "@devsfleet/shared-types";
+import { SHIPMENT_STATUS_LABELS, type WebOrderStatus } from "@devsfleet/shared-types";
 import { AppError, calculateLine, ERROR_CODES, Money } from "@devsfleet/shared-utils";
 import { Injectable } from "@nestjs/common";
 import { RequestContext } from "../../../common/context/request-context.js";
@@ -273,13 +273,18 @@ export class WebOrdersService {
       },
       couponCode: web.couponCode,
       notes: order.notes,
-      shipments: web.shipments.map((s) => ({
-        courier: s.courier,
-        trackingNumber: s.trackingNumber,
-        trackingUrl: s.trackingUrl,
-        status: s.status,
-        createdAt: s.createdAt,
-      })),
+      // What the shopper sees: parcels that exist (not a failed or withdrawn booking), and where they are.
+      shipments: web.shipments
+        .filter((s) => !["booking", "booking_unknown", "failed", "cancelled"].includes(s.status))
+        .map((s) => ({
+          courier: s.courier,
+          trackingNumber: s.trackingNumber,
+          trackingUrl: s.trackingUrl,
+          status: s.status,
+          statusLabel: SHIPMENT_STATUS_LABELS[s.status] ?? s.status,
+          statusAt: s.statusAt ?? s.createdAt,
+          createdAt: s.createdAt,
+        })),
       timeline: web.events.map((e) => ({ status: toWire(e.status), note: e.note, at: e.createdAt })),
       invoice: invoice ? { number: invoice.saleNumber, issuedAt: invoice.createdAt } : null,
     };

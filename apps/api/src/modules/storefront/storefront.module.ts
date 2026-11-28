@@ -3,6 +3,9 @@ import { OrdersModule } from "../orders/orders.module.js";
 import { PricingModule } from "../pricing/pricing.module.js";
 import { AccountController } from "./account/account.controller.js";
 import { ContentAdminService } from "./admin/content-admin.service.js";
+import { CourierDeskService } from "./admin/courier-desk.service.js";
+import { WebOrderShippingSink } from "./orders/web-order-shipping.sink.js";
+import { CouriersModule } from "../couriers/couriers.module.js";
 import { DraftController } from "./admin/draft.controller.js";
 import { DraftService } from "./admin/draft.service.js";
 import { FormsAdminService } from "./admin/forms-admin.service.js";
@@ -76,7 +79,7 @@ import { StockAlertsService } from "./stock-alerts/stock-alerts.service.js";
  * with its permission, scoped to the staff member's own tenant.
  */
 @Module({
-  imports: [PricingModule, OrdersModule, SalesModule, WhatsappModule],
+  imports: [PricingModule, OrdersModule, SalesModule, WhatsappModule, CouriersModule],
   controllers: [
     StorefrontCatalogController,
     StorefrontContentController,
@@ -143,6 +146,8 @@ import { StockAlertsService } from "./stock-alerts/stock-alerts.service.js";
     LeadsAdminService,
     SiteAdminService,
     DraftService,
+    CourierDeskService,
+    WebOrderShippingSink,
   ],
   exports: [StorefrontResolver, WebOrdersService],
 })

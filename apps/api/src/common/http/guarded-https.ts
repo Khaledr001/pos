@@ -9,6 +9,10 @@ import net from "node:net";
  * checked, the CHECKED address is the one connected to (so DNS cannot change
  * its answer between the check and the connection), no redirects, a time limit
  * and a size limit.
+ *
+ * Shared by e-invoicing (a tenant-typed provider URL) and couriers (fixed
+ * courier hosts, pinned with `allowedHosts` so a bug building a URL cannot
+ * send a tenant's API key anywhere else).
  */
 
 const V4_BLOCKS: [number, number][] = [
@@ -121,17 +125,23 @@ export function guardedLookup(allowPrivate: boolean, resolve: Resolver = systemR
 
 export interface GuardedRequest {
   url: string;
-  method: "POST" | "GET";
+  method: "GET" | "POST" | "PUT" | "DELETE";
   headers?: Record<string, string>;
   body?: string;
   timeoutMs?: number;
   maxResponseBytes?: number;
   allowPrivate?: boolean;
+  /** When set, the request is refused unless the URL's host is one of these, exactly. */
+  allowedHosts?: readonly string[];
 }
 
 export interface GuardedResponse {
   status: number;
+  /** The body as UTF-8 text. */
   body: string;
+  /** The body as received, for binary answers (a label PDF). */
+  bytes: Buffer;
+  contentType: string | null;
 }
 
 export type HttpsSender = (request: GuardedRequest) => Promise<GuardedResponse>;
@@ -142,6 +152,7 @@ export const sendGuarded: HttpsSender = (request) =>
     let url: URL;
     try {
       url = assertSafeUrl(request.url, request.allowPrivate ?? false);
+      if (request.allowedHosts && !request.allowedHosts.includes(url.hostname)) throw new UnsafeUrlError("The address is not one this integration may call");
     } catch (error) {
       return reject(error);
     }
@@ -166,7 +177,11 @@ export const sendGuarded: HttpsSender = (request) =>
           }
           chunks.push(chunk);
         });
-        res.on("end", () => resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8") }));
+        res.on("end", () => {
+          const bytes = Buffer.concat(chunks);
+          const type = res.headers["content-type"];
+          resolve({ status: res.statusCode ?? 0, body: bytes.toString("utf8"), bytes, contentType: typeof type === "string" ? type : null });
+        });
         res.on("error", reject);
       },
     );

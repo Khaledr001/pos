@@ -256,6 +256,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       case ERROR_CODES.PRICE_CHANGED:
       case ERROR_CODES.QUOTE_INVALID_STATUS:
       case ERROR_CODES.QUOTE_EXPIRED:
+      case ERROR_CODES.COURIER_NOT_CONFIGURED:
+      case ERROR_CODES.SHIPMENT_ALREADY_BOOKED:
+      case ERROR_CODES.SHIPMENT_NOT_CANCELLABLE:
         return HttpStatus.CONFLICT;
       case ERROR_CODES.LINK_EXPIRED:
         return HttpStatus.GONE;
@@ -265,6 +268,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         // 503: a dependency isn't set up, not a malformed request.
         return HttpStatus.SERVICE_UNAVAILABLE;
       case ERROR_CODES.STORAGE_UNAVAILABLE:
+      case ERROR_CODES.COURIER_UNAVAILABLE:
+        // 503: the courier is down or slow; nothing about the request is wrong.
         return HttpStatus.SERVICE_UNAVAILABLE;
       case ERROR_CODES.IMAGE_FETCH_FAILED:
         return HttpStatus.BAD_GATEWAY;

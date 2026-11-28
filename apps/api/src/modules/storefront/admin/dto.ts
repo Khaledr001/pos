@@ -30,6 +30,8 @@ const pageSize = z.coerce.number().int().min(1).max(100).default(25);
 
 export const ListWebOrdersSchema = z.object({
   status: wireEnum(WEB_ORDER_STATUSES).optional(),
+  /** Orders whose courier parcel needs staff: delivered and awaiting confirmation, or flagged for a look. */
+  courier: z.enum(["awaiting", "attention"]).optional(),
   q: z.string().trim().max(100).optional(),
   ...sortSchema(["createdAt", "orderNumber", "total"], { sortBy: "createdAt", sortOrder: "desc" }),
   page,
@@ -53,6 +55,36 @@ export const TransitionSchema = z.object({
     .optional(),
 });
 export type TransitionDto = z.infer<typeof TransitionSchema>;
+
+export const BookCourierSchema = z
+  .object({
+    accountId: z.string().uuid(),
+    /** Overrides the cart's weight (packaging, a scale reading). */
+    weightKg: z.coerce.number().min(0).max(1000).optional(),
+    /** Off for a COD order already paid another way (a bank transfer): the courier then collects nothing. */
+    collectCod: z.boolean().optional(),
+    note: z.string().trim().max(300).optional(),
+    description: z.string().trim().max(200).optional(),
+  })
+  .strict();
+export type BookCourierDto = z.infer<typeof BookCourierSchema>;
+
+export const QuoteCourierSchema = BookCourierSchema.pick({ accountId: true, weightKg: true, collectCod: true });
+
+export const ConfirmDeliverySchema = z.object({ shipmentId: z.string().uuid(), note: z.string().trim().max(500).optional() }).strict();
+export type ConfirmDeliveryDto = z.infer<typeof ConfirmDeliverySchema>;
+
+export const ReturnReceivedSchema = z.object({ shipmentId: z.string().uuid(), note: z.string().trim().max(500).optional() }).strict();
+export type ReturnReceivedDto = z.infer<typeof ReturnReceivedSchema>;
+
+/** The test courier only: what to pretend it reported. */
+export const SimulateShipmentSchema = z
+  .object({
+    status: z.enum(["picked_up", "in_transit", "out_for_delivery", "on_hold", "delivered", "partially_delivered", "return_in_transit", "returned", "cancelled"]),
+    codCollected: z.string().regex(/^\d+(\.\d{1,4})?$/).optional(),
+  })
+  .strict();
+export type SimulateShipmentDto = z.infer<typeof SimulateShipmentSchema>;
 
 export const ShipmentSchema = z.object({
   courier: z.string().trim().min(1).max(100),

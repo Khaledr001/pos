@@ -359,7 +359,17 @@ export interface OrderView {
   totals: { subtotalNet: Money; discountNet: Money; shippingNet: Money; vat: Money; total: Money };
   couponCode: string | null;
   notes: string | null;
-  shipments: { courier: string; trackingNumber: string | null; trackingUrl: string | null; status: string; createdAt: string }[];
+  shipments: {
+    courier: string;
+    trackingNumber: string | null;
+    trackingUrl: string | null;
+    /** The shared courier status (booked, picked_up, out_for_delivery…). */
+    status: string;
+    /** That status in words, for display. Absent from APIs that predate courier integrations. */
+    statusLabel?: string;
+    statusAt?: string;
+    createdAt: string;
+  }[];
   timeline: { status: OrderStatus; note: string | null; at: string }[];
   invoice: { number: string; issuedAt: string } | null;
 }

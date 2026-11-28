@@ -717,7 +717,9 @@ still publish; restyling it is refused.
 - **Notification text is English only**; the WhatsApp templates are registered in English.
 - **Fixed-amount coupons** are refused online (see Money above).
 - **Tabby / Tamara** are not integrated.
-- **Courier APIs** are not integrated; staff add the tracking number by hand.
+- **Couriers:** only the built-in test courier is bookable through the API so far
+  (see [COURIERS.md](COURIERS.md)); real couriers follow per phase. Typing a
+  courier and tracking number by hand still works for any courier.
 - **Payment credentials are plaintext** in `storefront_payment_accounts`, the
   same known gap as `whatsapp_accounts`.
 - **Themes:** no Arabic / right-to-left theme yet (the storefront has no RTL).

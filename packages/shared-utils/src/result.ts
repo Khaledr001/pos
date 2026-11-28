@@ -156,6 +156,20 @@ export const ERROR_CODES = {
   /** A shared link (a customer statement) was genuine but its time is up. 410, not 404: ask for a new one. */
   LINK_EXPIRED: "LINK_EXPIRED",
 
+  // couriers
+  /** No usable courier account: none connected, switched off, or its credentials unreadable. */
+  COURIER_NOT_CONFIGURED: "COURIER_NOT_CONFIGURED",
+  /** The courier refused the request as sent (bad address, phone, amount). Staff fix the data. */
+  COURIER_REJECTED: "COURIER_REJECTED",
+  /** The courier could not be reached or failed; try again later. */
+  COURIER_UNAVAILABLE: "COURIER_UNAVAILABLE",
+  /** This courier needs its own city/zone/area chosen for the address. */
+  COURIER_LOCATION_REQUIRED: "COURIER_LOCATION_REQUIRED",
+  /** The order already has a live courier booking. */
+  SHIPMENT_ALREADY_BOOKED: "SHIPMENT_ALREADY_BOOKED",
+  /** The shipment is past the point where it can be withdrawn. */
+  SHIPMENT_NOT_CANCELLABLE: "SHIPMENT_NOT_CANCELLABLE",
+
   // generic
   VALIDATION_FAILED: "VALIDATION_FAILED",
   NOT_FOUND: "NOT_FOUND",
