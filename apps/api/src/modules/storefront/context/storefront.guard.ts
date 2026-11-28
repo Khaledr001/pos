@@ -99,11 +99,13 @@ export class StorefrontGuard implements CanActivate {
     if (!token) return storefront;
     const preview = await this.previews.verify(token);
     if (!preview || preview.tenantId !== storefront.tenantId || preview.storefrontId !== storefront.id) return storefront;
-    const draft = await this.db.runAs(storefront.tenantId, (tx) => tx.query.storefrontDrafts.findFirst({ columns: { settings: true } }));
+    const row = await this.db.runAs(storefront.tenantId, (tx) => tx.query.storefrontDrafts.findFirst({ columns: { settings: true } }));
+    const draft = row ? resolveDraftSettings(row.settings) : null;
     return {
       ...storefront,
-      settings: draft ? { ...storefront.settings, ...resolveDraftSettings(draft.settings) } : storefront.settings,
-      preview: { expiresAt: preview.expiresAt },
+      // The look's blocks only: drafted pages are not settings, and ride along separately.
+      settings: draft ? { ...storefront.settings, theme: draft.theme, homeSections: draft.homeSections, navigation: draft.navigation } : storefront.settings,
+      preview: { expiresAt: preview.expiresAt, pages: draft?.pages ?? {} },
     };
   }
 }

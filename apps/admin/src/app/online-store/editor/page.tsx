@@ -10,6 +10,7 @@ import {
   THEMES,
   type EditorToPreviewMessage,
   type HomeSection,
+  type PageLayout,
   type PreviewToEditorMessage,
   type StorefrontDraftSettings,
   type StorefrontTheme,
@@ -19,20 +20,20 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SectionForm } from "../components/section-forms";
 import { StylePanel, useSectionLookups } from "../components/section-editor";
-import { TYPE_HINTS } from "../components/section-meta";
+import { TYPE_HINTS, blankSection } from "../components/section-meta";
 import { DraftBar } from "../draft-bar";
 import { BLOCK_LABELS, useStoreDraft } from "../use-store-draft";
 import { BrandPanel } from "./brand-panel";
 import { draftProblems, toDraftPatch, type ProblemArea } from "./checks";
 import { MenusPanel } from "./menus-panel";
-import { SectionsPanel } from "./sections-panel";
+import { HOME, PagesPanel } from "./pages-panel";
 import { ThemePanel } from "./theme-panel";
 
 type Device = "desktop" | "tablet" | "mobile";
 type Tab = ProblemArea;
 
 const DEVICE_WIDTH: Record<Device, string> = { desktop: "100%", tablet: "820px", mobile: "390px" };
-const TAB_LABELS: Record<Tab, string> = { sections: "Home page", theme: "Theme", menus: "Menus", brand: "Brand" };
+const TAB_LABELS: Record<Tab, string> = { sections: "Pages", theme: "Theme", menus: "Menus", brand: "Brand" };
 const SAVE_DELAY_MS = 800;
 /** Ask for a new preview link this long before the current one runs out. */
 const RENEW_LEAD_MS = 2 * 60_000;
@@ -74,6 +75,14 @@ export default function EditorPage() {
   const [dirty, setDirty] = useState(false);
   const [tab, setTab] = useState<Tab>("sections");
   const [selected, setSelected] = useState<string | null>(null);
+  // Which page's sections are being edited: the home page, or a custom page's id.
+  // Pages & banners links here with ?page=<id>; read once, on the client.
+  const [pageId, setPageId] = useState<string>(() => (typeof window === "undefined" ? HOME : (new URLSearchParams(window.location.search).get("page") ?? HOME)));
+  // The message listener outlives renders; it reads the page list through this.
+  const pagesRef = useRef<{ id: string; slug: string }[]>([]);
+  useEffect(() => {
+    pagesRef.current = [...(overview?.pages ?? []), ...(overview?.textPages ?? [])];
+  }, [overview]);
   const [device, setDevice] = useState<Device>("desktop");
   const [frame, setFrame] = useState<{ src: string; origin: string; expiresAt: number } | null>(null);
   const [path, setPath] = useState("/");
@@ -128,8 +137,10 @@ export default function EditorPage() {
   );
 
   useEffect(() => {
-    if (overview && wide && !frame) void openFrame("/");
-  }, [overview, wide, frame, openFrame]);
+    if (!overview || !wide || frame) return;
+    const start = [...overview.pages, ...overview.textPages].find((p) => p.id === pageId);
+    void openFrame(start ? `/pages/${start.slug}` : "/");
+  }, [overview, wide, frame, openFrame, pageId]);
 
   // A preview token lives half an hour; renew it before it lapses, on the page being viewed.
   useEffect(() => {
@@ -147,6 +158,13 @@ export default function EditorPage() {
       if (data.type === "ready") {
         setFrameReady(true);
         setPath(data.path);
+        // Browsing in the preview moves the editor to the page on screen.
+        const bare = data.path.split(/[?#]/)[0]!;
+        if (bare === "/") setPageId(HOME);
+        else if (bare.startsWith("/pages/")) {
+          const shown = pagesRef.current.find((p) => `/pages/${p.slug}` === bare);
+          if (shown) setPageId(shown.id);
+        }
       } else if (data.type === "section-click") {
         setTab("sections");
         setSelected(data.sectionId);
@@ -161,7 +179,10 @@ export default function EditorPage() {
   }, [selected, frameReady, send]);
 
   // ── editing ────────────────────────────────────────────────────────────
-  const problems = useMemo(() => (doc ? draftProblems(doc, overview?.site.mode ?? null) : []), [doc, overview]);
+  const problems = useMemo(
+    () => (doc ? draftProblems(doc, overview?.site.mode ?? null, Object.fromEntries((overview?.pages ?? []).map((p) => [p.id, p.title]))) : []),
+    [doc, overview],
+  );
 
   const edit = useCallback(
     (next: StorefrontDraftSettings) => {
@@ -247,8 +268,44 @@ export default function EditorPage() {
   const theme = doc.theme;
   const definition = THEMES[theme.id];
   const setTheme = (patchTheme: Partial<StorefrontTheme>) => edit({ ...doc, theme: { ...theme, ...patchTheme } });
-  const setSections = (homeSections: HomeSection[]) => edit({ ...doc, homeSections });
-  const section = doc.homeSections.find((s) => s.id === selected) ?? null;
+  // The page being edited, as the draft would show it. A page deleted meanwhile falls back to the home page.
+  const sectionsPage = pageId === HOME ? undefined : overview.pages.find((p) => p.id === pageId);
+  const textPage = pageId === HOME || sectionsPage ? undefined : overview.textPages.find((p) => p.id === pageId);
+  const customPage = sectionsPage ?? textPage;
+  // A text page has a design once it is drafted: either saved (it is then in overview.pages) or not yet.
+  const pageDraft = customPage
+    ? (doc.pages?.[customPage.id] ?? (sectionsPage ? { sections: sectionsPage.sections, layout: sectionsPage.layout } : null))
+    : null;
+  const isText = !!textPage && !pageDraft;
+  const sections = pageDraft ? pageDraft.sections : customPage ? [] : doc.homeSections;
+  const convert = () => {
+    if (!textPage) return;
+    const first = blankSection("rich_text", []);
+    const body = textPage.body.trim();
+    edit({
+      ...doc,
+      pages: {
+        ...doc.pages,
+        [textPage.id]: { sections: body ? [{ ...first, settings: { ...first.settings, body } } as HomeSection] : [], layout: "standard" },
+      },
+    });
+  };
+  const setSections = (next: HomeSection[]) =>
+    customPage && pageDraft
+      ? edit({ ...doc, pages: { ...doc.pages, [customPage.id]: { ...pageDraft, sections: next } } })
+      : edit({ ...doc, homeSections: next });
+  const setLayout = (layout: PageLayout) => {
+    if (customPage && pageDraft) edit({ ...doc, pages: { ...doc.pages, [customPage.id]: { ...pageDraft, layout } } });
+  };
+  const choosePage = (id: string) => {
+    const target = [...overview.pages, ...overview.textPages].find((p) => p.id === id);
+    const to = target ? `/pages/${target.slug}` : "/";
+    setPageId(target ? id : HOME);
+    setSelected(null);
+    setPath(to);
+    send({ type: "navigate", path: to });
+  };
+  const section = sections.find((s) => s.id === selected) ?? null;
   const tabProblems = problems.filter((p) => p.area === tab).map((p) => p.text);
   const status = !mayWrite
     ? "View only"
@@ -261,6 +318,7 @@ export default function EditorPage() {
           : "Up to date with your live shop";
   const pages = [
     { value: "/", label: "Home page" },
+    ...[...overview.pages, ...overview.textPages].map((p) => ({ value: `/pages/${p.slug}`, label: p.isPublished ? p.title : `${p.title} (not published)` })),
     ...(overview.site.mode !== "showcase" ? [{ value: "/departments", label: "Departments" }] : []),
     ...(lookups.categories[0] && overview.site.mode !== "showcase" ? [{ value: `/category/${lookups.categories[0].slug}`, label: "A department page" }] : []),
     ...(overview.site.mode === "shop" ? [{ value: "/cart", label: "Cart" }] : []),
@@ -273,9 +331,9 @@ export default function EditorPage() {
       <SectionForm
         section={section}
         lookups={lookups}
-        onChange={(p) => setSections(doc.homeSections.map((s) => (s.id === section.id ? ({ ...s, settings: { ...s.settings, ...p } } as HomeSection) : s)))}
+        onChange={(p) => setSections(sections.map((s) => (s.id === section.id ? ({ ...s, settings: { ...s.settings, ...p } } as HomeSection) : s)))}
       />
-      <StylePanel style={section.style} onChange={(style) => setSections(doc.homeSections.map((s) => (s.id === section.id ? ({ ...s, style } as HomeSection) : s)))} />
+      <StylePanel style={section.style} onChange={(style) => setSections(sections.map((s) => (s.id === section.id ? ({ ...s, style } as HomeSection) : s)))} />
     </fieldset>
   );
   // On a phone the selected section replaces the list; on a computer it opens beside the preview.
@@ -295,8 +353,12 @@ export default function EditorPage() {
               className="ml-2 h-8 rounded-md border border-input bg-background px-2 text-xs"
               value={pages.some((p) => p.value === path) ? path : ""}
               onChange={(e) => {
-                setPath(e.target.value);
-                send({ type: "navigate", path: e.target.value });
+                const custom = [...overview.pages, ...overview.textPages].find((p) => `/pages/${p.slug}` === e.target.value);
+                if (e.target.value === "/" || custom) choosePage(custom ? custom.id : HOME);
+                else {
+                  setPath(e.target.value);
+                  send({ type: "navigate", path: e.target.value });
+                }
               }}
             >
               {!pages.some((p) => p.value === path) && <option value="">{path}</option>}
@@ -369,13 +431,25 @@ export default function EditorPage() {
             ) : (
               <fieldset disabled={!mayWrite} className="min-w-0">
                 {tab === "sections" && (
-                  <SectionsPanel
-                    sections={doc.homeSections}
+                  <PagesPanel
+                    pageId={customPage ? customPage.id : HOME}
+                    pages={overview.pages}
+                    textPages={overview.textPages}
+                    current={
+                      customPage
+                        ? { slug: customPage.slug, isPublished: customPage.isPublished, isText, converted: !!textPage && !!pageDraft || !!sectionsPage?.converted }
+                        : null
+                    }
+                    onConvert={convert}
+                    sections={sections}
+                    layout={pageDraft?.layout ?? null}
                     selected={selected}
                     showcase={overview.site.mode === "showcase"}
                     previewHint={!!wide}
+                    onPage={choosePage}
                     onSelect={setSelected}
-                    onChange={setSections}
+                    onSections={setSections}
+                    onLayout={setLayout}
                   />
                 )}
                 {tab === "theme" && <ThemePanel theme={theme} premiumLocked={definition.tier === "premium" && !overview.premiumThemes} onChange={setTheme} />}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { SiteSettings, StorefrontDraftSettings } from "@devsfleet/shared-types";
+import type { PageLayout, PageSection, SiteSettings, StorefrontDraftSettings } from "@devsfleet/shared-types";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api-client";
 import { errorText } from "./shared";
@@ -11,12 +11,38 @@ export interface DraftOverview {
   storefront: { id: string; name: string; isActive: boolean };
   site: SiteSettings;
   draft: StorefrontDraftSettings;
+  /** Every page built from sections, as the draft would show it. */
+  pages: DraftPage[];
+  /** Text pages, written in Pages & banners. Designing one in the editor turns it into a sections page on publish. */
+  textPages: TextPage[];
   /** Blocks that differ from what shoppers see. Empty: publishing would change nothing. */
-  changed: ("theme" | "homeSections" | "navigation")[];
+  changed: ("theme" | "homeSections" | "navigation" | "pages")[];
   hasDraft: boolean;
   updatedAt: string | null;
   /** Whether the plan may PUBLISH a premium theme. Previewing one is always allowed. */
   premiumThemes: boolean;
+}
+
+export interface TextPage {
+  id: string;
+  slug: string;
+  title: string;
+  isPublished: boolean;
+  /** Its Markdown text, which becomes the first section if it is designed. */
+  body: string;
+}
+
+export interface DraftPage {
+  id: string;
+  slug: string;
+  title: string;
+  isPublished: boolean;
+  sections: PageSection[];
+  layout: PageLayout;
+  /** Its drafted design differs from the live one. */
+  changed: boolean;
+  /** A text page the draft turns into a sections page. */
+  converted?: boolean;
 }
 
 export interface VersionRow {
@@ -27,12 +53,15 @@ export interface VersionRow {
   themeId: string;
   preset: string;
   sections: number;
+  /** Custom pages this version published. */
+  pages: number;
 }
 
 export const BLOCK_LABELS: Record<DraftOverview["changed"][number], string> = {
   theme: "theme",
   homeSections: "home page",
   navigation: "menus",
+  pages: "pages",
 };
 
 /**

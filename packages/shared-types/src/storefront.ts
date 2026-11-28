@@ -18,6 +18,8 @@ import {
   resolveTheme,
   type HeadlessSettings,
   type HomeSection,
+  type PageLayout,
+  type PageSection,
   type StorefrontNavigation,
   type StorefrontRegion,
   type StorefrontTheme,
@@ -235,16 +237,48 @@ export interface StorefrontSettings {
  * effect at once and never go through a draft.
  */
 export const DRAFT_SETTINGS_KEYS = ["theme", "homeSections", "navigation"] as const;
-export type StorefrontDraftSettings = Pick<StorefrontSettings, (typeof DRAFT_SETTINGS_KEYS)[number]>;
 
-/** The draft-covered blocks of a settings document, resolved. */
+/**
+ * A custom page's design in a draft: the sections it is built from and its
+ * frame. Its title, address, SEO and whether it is published are page
+ * details, edited in Pages & banners and saved at once.
+ */
+export interface PageDraft {
+  sections: PageSection[];
+  layout: PageLayout;
+}
+
+/**
+ * Everything a draft holds: the look's settings blocks, plus the custom pages
+ * edited since the last publish, keyed by page id. A page not in `pages` is
+ * shown as it is live. Pages live in their own table, not in the settings
+ * document, so publishing writes them back there.
+ */
+export type StorefrontDraftSettings = Pick<StorefrontSettings, (typeof DRAFT_SETTINGS_KEYS)[number]> & {
+  pages?: Record<string, PageDraft>;
+};
+
+/** The draft-covered blocks of a settings document, resolved. Pages are not in it: they have their own rows. */
 export function draftBlocks(settings: StorefrontSettings): StorefrontDraftSettings {
   return { theme: settings.theme, homeSections: settings.homeSections, navigation: settings.navigation };
 }
 
 /** A stored draft or version, resolved over the defaults like live settings are. */
 export function resolveDraftSettings(stored: unknown): StorefrontDraftSettings {
-  return draftBlocks(resolveStorefrontSettings(stored));
+  const pages = resolvePageDrafts((stored as { pages?: unknown } | null | undefined)?.pages);
+  return { ...draftBlocks(resolveStorefrontSettings(stored)), ...(Object.keys(pages).length ? { pages } : {}) };
+}
+
+/** Stored page drafts, keeping only well-formed entries: a row written by another build must not break the editor. */
+export function resolvePageDrafts(stored: unknown): Record<string, PageDraft> {
+  if (!stored || typeof stored !== "object") return {};
+  const out: Record<string, PageDraft> = {};
+  for (const [id, value] of Object.entries(stored as Record<string, unknown>)) {
+    const v = value as Partial<PageDraft> | null;
+    if (!v || !Array.isArray(v.sections)) continue;
+    out[id] = { sections: v.sections, layout: v.layout === "standard" ? "standard" : "full" };
+  }
+  return out;
 }
 
 export const DEFAULT_SHIPPING_RATES: ShippingRate[] = [

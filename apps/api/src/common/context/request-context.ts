@@ -1,4 +1,4 @@
-import type { AuthenticatedUser, StorefrontSettings, TenantSettings } from "@devsfleet/shared-types";
+import type { AuthenticatedUser, PageDraft, StorefrontSettings, TenantSettings } from "@devsfleet/shared-types";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { DomainEvent } from "../events/domain-events.js";
 
@@ -29,7 +29,11 @@ export interface StorefrontScope {
    * carries the store's DRAFT look (theme, home sections, menus) instead of
    * the published one. Operational settings are always the live ones.
    */
-  preview?: { expiresAt: Date };
+  preview?: {
+    expiresAt: Date;
+    /** Custom pages' drafted designs, by page id; a page not here shows as it is live. */
+    pages: Record<string, PageDraft>;
+  };
 }
 
 export interface RequestContextStore {

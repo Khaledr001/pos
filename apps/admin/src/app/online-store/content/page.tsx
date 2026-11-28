@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { FileText, Image as ImageIcon, Pencil, Plus, Trash2 } from "lucide-react";
+import { FileText, Image as ImageIcon, Paintbrush, Pencil, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api-client";
 import { usePermission } from "@/lib/require-auth";
@@ -18,8 +18,6 @@ import { MobileEmpty, MobileList, MobileRow } from "@/components/ui/mobile-list"
 import { SelectField } from "@/components/ui/select";
 import { Field, Notice, PageHeader, errorText, humanize, textareaClass } from "../shared";
 import type { PageLayout, PageSection } from "@devsfleet/shared-types";
-import { SectionEditor, listProblems, useSectionLookups } from "../components/section-editor";
-import { useSiteMode } from "../site-mode";
 
 interface PageRow {
   id: string;
@@ -57,7 +55,16 @@ interface PageForm {
   /** null = a text page rendered from `body`. */
   sections: PageSection[] | null;
   layout: PageLayout;
+  /**
+   * The page was already built from sections when it was opened. Its sections
+   * and frame are then designed in the editor (through the draft), so saving
+   * here leaves them alone instead of writing back the copy this form loaded.
+   */
+  designedInEditor?: boolean;
 }
+
+/** A full page load: the editor's security policy (it alone may frame a shop) arrives with its own document. */
+const editorHref = (id: string) => `/online-store/editor?page=${encodeURIComponent(id)}`;
 
 const isSectionsPage = (p: PageRow) => p.hasSections === true || Array.isArray(p.sections);
 
@@ -93,8 +100,6 @@ export default function ContentPage() {
   const [success, setSuccess] = useState<string | null>(null);
 
   const [pageForm, setPageForm] = useState<PageForm | null>(null);
-  const lookups = useSectionLookups();
-  const siteMode = useSiteMode(mayWrite);
   const [bannerForm, setBannerForm] = useState<(typeof EMPTY_BANNER & { id?: string }) | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -135,6 +140,7 @@ export default function ContentPage() {
         seoDescription: p.seoDescription ?? "",
         sections: p.sections ?? null,
         layout: p.layout ?? "standard",
+        designedInEditor: p.kind === "page" && Array.isArray(p.sections),
       });
     } catch (err) {
       setError(errorText(err, "Failed to load the page."));
@@ -146,24 +152,26 @@ export default function ContentPage() {
     if (!pageForm) return;
     setSaving(true);
     setError(null);
-    const { id, ...f } = pageForm;
-    if (f.sections && listProblems(f.sections, siteMode).length > 0) {
-      setError("Fix the problems listed under the sections first.");
-      setSaving(false);
-      return;
-    }
+    const { id, designedInEditor, ...f } = pageForm;
+    const keepsDesign = !!id && designedInEditor && f.kind === "page" && f.sections !== null;
+    // A page that becomes a sections page now goes to the editor to get its sections.
+    const toEditor = f.kind === "page" && f.sections !== null && !keepsDesign;
+    const { sections: _sections, layout: _layout, ...details } = f;
     const body = {
-      ...f,
+      ...(keepsDesign ? details : f),
       // Guides are always text; a sections list on one would be stored and never shown.
-      sections: f.kind === "page" ? f.sections : null,
+      ...(keepsDesign ? {} : { sections: f.kind === "page" ? f.sections : null }),
       excerpt: orNull(f.excerpt),
       coverImageUrl: orNull(f.coverImageUrl),
       seoTitle: orNull(f.seoTitle),
       seoDescription: orNull(f.seoDescription),
     };
     try {
-      if (id) await api.patch(`/storefront-admin/pages/${id}`, body, auth);
-      else await api.post("/storefront-admin/pages", body, auth);
+      const saved = id ? await api.patch<{ id: string }>(`/storefront-admin/pages/${id}`, body, auth) : await api.post<{ id: string }>("/storefront-admin/pages", body, auth);
+      if (toEditor && (saved?.id ?? id)) {
+        window.location.assign(editorHref(saved?.id ?? id!));
+        return;
+      }
       setSuccess(`"${f.title}" saved.`);
       setPageForm(null);
       void load();
@@ -256,7 +264,10 @@ export default function ContentPage() {
               actions={
                 mayWrite ? (
                   <>
-                    <Button variant="outline" size="sm" onClick={() => void editPage(p.id)}><Pencil className="h-3.5 w-3.5" /> Edit</Button>
+                    {p.kind === "page" && (
+                      <Button asChild variant="outline" size="sm"><a href={editorHref(p.id)}><Paintbrush className="h-3.5 w-3.5" aria-hidden /> Design</a></Button>
+                    )}
+                    <Button variant="outline" size="sm" onClick={() => void editPage(p.id)}><Pencil className="h-3.5 w-3.5" /> Details</Button>
                     <Button variant="outline" size="sm" className="text-destructive" onClick={() => void remove("pages", p.id, p.title)}><Trash2 className="h-3.5 w-3.5" /> Delete</Button>
                   </>
                 ) : undefined
@@ -315,7 +326,10 @@ export default function ContentPage() {
                     <td className="px-4 py-3.5">{p.kind === "blog" ? "Guide" : "Page"} {isSectionsPage(p) && <Badge variant="outline">Sections</Badge>}</td>
                     <td className="px-4 py-3.5"><Badge variant={p.isPublished ? "success" : "secondary"}>{p.isPublished ? "Published" : "Draft"}</Badge></td>
                     <td className="px-4 py-3.5 text-right space-x-3">
-                      {mayWrite && <button type="button" className="cursor-pointer text-muted-foreground hover:text-foreground" onClick={() => void editPage(p.id)} aria-label={`Edit ${p.title}`}><Pencil className="h-3.5 w-3.5" /></button>}
+                      {mayWrite && p.kind === "page" && (
+                        <a href={editorHref(p.id)} className="inline-flex items-center gap-1 text-primary hover:underline" aria-label={`Design ${p.title} in the editor`}><Paintbrush className="h-3.5 w-3.5" aria-hidden /> Design</a>
+                      )}
+                      {mayWrite && <button type="button" className="cursor-pointer text-muted-foreground hover:text-foreground" onClick={() => void editPage(p.id)} aria-label={`Edit details of ${p.title}`}><Pencil className="h-3.5 w-3.5" /></button>}
                       {mayWrite && <button type="button" className="cursor-pointer text-muted-foreground hover:text-destructive" onClick={() => void remove("pages", p.id, p.title)} aria-label={`Delete ${p.title}`}><Trash2 className="h-3.5 w-3.5" /></button>}
                     </td>
                   </tr>
@@ -365,7 +379,7 @@ export default function ContentPage() {
       </Card>
 
       <Dialog open={!!pageForm} onOpenChange={(o) => !o && setPageForm(null)}>
-        <DialogContent className={cn("max-h-[90vh] overflow-y-auto", pageForm?.sections ? "sm:max-w-4xl" : "sm:max-w-2xl")}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           {pageForm && (
             <>
               <DialogHeader><DialogTitle>{pageForm.id ? "Edit page" : "New page"}</DialogTitle></DialogHeader>
@@ -417,19 +431,21 @@ export default function ContentPage() {
                     <textarea rows={12} className={textareaClass} value={pageForm.body} onChange={(e) => setPageForm({ ...pageForm, body: e.target.value })} />
                   </Field>
                 ) : (
-                  <div className="space-y-4">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <Field label="Page frame" hint="Standard adds the title and a breadcrumb above your sections. Full lets the sections run edge to edge, with no title.">
-                        <SelectField size="sm" label="Page frame" value={pageForm.layout} onValueChange={(v) => setPageForm({ ...pageForm, layout: v as PageLayout })} options={[{ value: "full", label: "Full (edge to edge)" }, { value: "standard", label: "Standard (title and breadcrumb)" }]} />
-                      </Field>
-                    </div>
-                    {pageForm.body.trim() && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
-                        <span>This page still has text saved. It is kept but not shown while the page is built from sections.</span>
-                        <Button type="button" size="sm" variant="outline" onClick={() => setPageForm({ ...pageForm, sections: [...(pageForm.sections ?? []), { id: `rich-text-${Math.random().toString(36).slice(2, 8)}`, type: "rich_text", enabled: true, settings: { title: "", body: pageForm.body } }], body: "" })}>Move the text into a Text block</Button>
-                      </div>
+                  <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-4 text-sm">
+                    {pageForm.id && pageForm.designedInEditor ? (
+                      <>
+                        <p>
+                          This page&apos;s sections and frame are designed in the editor, with your shop beside them. Changes there are saved as a draft and go live
+                          when you publish, together with the rest of your design.
+                        </p>
+                        <Button asChild size="sm"><a href={editorHref(pageForm.id)}><Paintbrush className="h-4 w-4" aria-hidden /> Design this page</a></Button>
+                      </>
+                    ) : (
+                      <p>After you save, the page opens in the editor so you can add its sections and see them on your shop.</p>
                     )}
-                    <SectionEditor sections={pageForm.sections} onChange={(sections) => setPageForm({ ...pageForm, sections })} mayWrite={mayWrite} siteMode={siteMode} lookups={lookups} />
+                    {pageForm.body.trim() && (
+                      <p className="text-xs text-amber-700 dark:text-amber-400">This page still has text saved. It is kept but not shown while the page is built from sections; add a Text section in the editor to show it.</p>
+                    )}
                   </div>
                 )}
                 {pageForm.kind === "blog" && (

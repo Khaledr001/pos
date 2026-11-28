@@ -76,13 +76,17 @@ export class StorefrontContentService {
   }
 
   async page(slug: string) {
-    const { settings } = RequestContext.requireStorefront();
+    const { settings, preview } = RequestContext.requireStorefront();
     const features = resolveSiteFeatures(settings.site);
     return this.db.run(async (tx) => {
+      // A preview also shows pages not published yet: designing one before it goes live is the point.
       const page = await tx.query.storefrontPages.findFirst({
-        where: (t, { and: a, eq: e }) => a(e(t.slug, slug), e(t.isPublished, true)),
+        where: (t, { and: a, eq: e }) => (preview ? e(t.slug, slug) : a(e(t.slug, slug), e(t.isPublished, true))),
       });
       if (!page) throw new AppError(ERROR_CODES.NOT_FOUND, "That page does not exist.");
+      // A drafted design applies to pages (a text page being turned into a sections page included), never to a guide.
+      const drafted = page.kind === "page" ? preview?.pages[page.id] : undefined;
+      const sections = drafted?.sections ?? page.sections;
       return {
         id: page.id,
         slug: page.slug,
@@ -97,8 +101,8 @@ export class StorefrontContentService {
         seoDescription: page.seoDescription,
         createdAt: page.createdAt,
         // null = a plain text page; a page with sections is rendered from them.
-        sections: page.sections ? visibleSections(page.sections, features) : null,
-        layout: page.layout,
+        sections: sections ? visibleSections(sections, features) : null,
+        layout: drafted?.layout ?? page.layout,
         updatedAt: page.updatedAt,
       };
     });

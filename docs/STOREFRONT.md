@@ -668,6 +668,15 @@ adds a "Preview" bar, marks sections with `data-section-id` and mounts the
 editor bridge. `/api/preview/exit` drops the cookie. A shop that is switched
 off can be previewed but not otherwise reached.
 
+**Custom pages in the draft.** A page's design (its sections and frame) is
+drafted like the rest of the look: `storefront_drafts.settings.pages` holds the
+pages edited since the last publish, keyed by id, and publishing writes each
+back to its `storefront_pages` row (a drafted text page becomes a sections
+page). Preview overlays drafted pages, and also shows pages not yet published.
+A page's title, address, SEO and publishing switch are page details, saved at
+once in Pages & banners, which links each page to the editor with
+`?page=<id>`. Guides (blog posts) are articles and are never drafted.
+
 **Admin: Design and the editor.** The look has one home in the admin,
 Website → **Design** (`online-store/design`): the current theme with a single
 Customize button, the draft bar (Preview, History, Discard, Publish) and the
@@ -676,7 +685,8 @@ Appearance, Home page and Navigation screens are gone; their addresses redirect
 to Design (`apps/admin/next.config.ts`).
 
 Customize opens the **editor** (`online-store/editor`), which edits the whole
-draft in four tabs: Home page (sections), Theme (style, colours, type, Foundry's
+draft in four tabs: Pages (the home page and every custom page; a text page
+can be designed with sections, its text becoming the first section), Theme (style, colours, type, Foundry's
 layouts, the theme's options, page width), Menus (header, footer columns, legal
 links, footer note) and Brand (announcement, favicon, share image, social
 links). On a computer the real shop sits in an iframe beside it; on a phone the
@@ -710,7 +720,8 @@ still publish; restyling it is refused.
 - **Courier APIs** are not integrated; staff add the tracking number by hand.
 - **Payment credentials are plaintext** in `storefront_payment_accounts`, the
   same known gap as `whatsapp_accounts`.
-- **Themes** draft only the home page, theme and menus; custom pages publish
-  directly. No Arabic / right-to-left theme yet (the storefront has no RTL).
+- **Themes:** no Arabic / right-to-left theme yet (the storefront has no RTL).
+  Restoring a version that turned a text page into a sections page does not
+  turn it back; switch it to text in Pages & banners (its text is kept).
 - Settings changes reach shoppers within a minute: the API caches resolved
   storefronts for 60 s.

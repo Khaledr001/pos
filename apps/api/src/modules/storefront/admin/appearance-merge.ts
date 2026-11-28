@@ -1,5 +1,5 @@
 import type { Transaction } from "@devsfleet/db";
-import { THEMES, resolvePlan, type StorefrontDraftSettings, type ThemeId } from "@devsfleet/shared-types";
+import { THEMES, resolvePlan, type PageDraft, type StorefrontDraftSettings, type ThemeId } from "@devsfleet/shared-types";
 import { AppError, ERROR_CODES } from "@devsfleet/shared-utils";
 import type { HomeSectionsSchema, NavigationDto, ThemeDto } from "./appearance.dto.js";
 import type { z } from "zod";
@@ -8,6 +8,8 @@ export interface AppearancePatch {
   theme?: ThemeDto;
   homeSections?: z.infer<typeof HomeSectionsSchema>;
   navigation?: NavigationDto;
+  /** Draft saves only: custom pages, each replaced whole. A live settings save has no pages. */
+  pages?: Record<string, PageDraft>;
 }
 
 /**

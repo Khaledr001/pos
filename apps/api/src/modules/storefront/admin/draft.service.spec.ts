@@ -8,7 +8,18 @@ import type { PreviewTokens } from "../context/preview-tokens.service.js";
 import type { StorefrontResolver } from "../context/storefront-resolver.service.js";
 import { DraftService, previewOrigin } from "./draft.service.js";
 
+interface PageRow {
+  id: string;
+  slug: string;
+  title: string;
+  kind: string;
+  isPublished: boolean;
+  sections: unknown[] | null;
+  layout: "standard" | "full";
+}
+
 interface Seed {
+  pages?: PageRow[];
   live?: Partial<StorefrontSettings>;
   draft?: StorefrontDraftSettings;
   planId?: string;
@@ -21,6 +32,7 @@ function setup(seed: Seed = {}) {
     live: { ...DEFAULT_STOREFRONT_SETTINGS, ...seed.live } as StorefrontSettings,
     draft: seed.draft ? { id: "draft-1", settings: seed.draft as unknown, updatedAt: new Date() } : undefined,
     versions: Array.from({ length: seed.versions ?? 0 }, (_, i) => ({ id: `v${i}`, label: "Published", settings: {} as unknown })),
+    pages: seed.pages ?? [],
   };
 
   const tx = {
@@ -29,6 +41,8 @@ function setup(seed: Seed = {}) {
       tenants: { findFirst: async () => ({ planId: seed.planId ?? "pro" }) },
       storefrontDrafts: { findFirst: async () => state.draft },
       storefrontDomains: { findMany: async () => [{ domain: "shop.example.ae", isPrimary: true }] },
+      // The fake ignores filters: the service filters what it needs from the rows it is given.
+      storefrontPages: { findMany: async () => state.pages },
       storefrontSettingsVersions: {
         findFirst: async (arg?: { where?: unknown }) => (arg?.where ? state.versions.find((v) => v.id === "v-restore") : state.versions[0]),
       },
@@ -47,6 +61,8 @@ function setup(seed: Seed = {}) {
       set: (v: Record<string, unknown>) => ({
         where: async () => {
           if (table === schema.storefronts) state.live = v.settings as StorefrontSettings;
+          // The fake has one page per test that publishes; update it.
+          if (table === schema.storefrontPages) state.pages = state.pages.map((p) => ({ ...p, ...(v as Partial<PageRow>) }));
         },
       }),
     }),
@@ -177,6 +193,82 @@ describe("DraftService", () => {
     expect(url.pathname).toBe("/api/preview");
     expect(url.searchParams.get("token")).toBe("tok");
     expect(url.searchParams.get("path")).toBe("/category/paint");
+  });
+});
+
+describe("DraftService pages", () => {
+  const about = (over: Partial<PageRow> = {}): PageRow => ({
+    id: "11111111-1111-4111-8111-111111111111",
+    slug: "about",
+    title: "About us",
+    kind: "page",
+    isPublished: true,
+    sections: [{ id: "rt", type: "rich_text", enabled: true, settings: { title: "Live" } }],
+    layout: "full",
+    ...over,
+  });
+  const drafted = [{ id: "rt", type: "rich_text", enabled: true, settings: { title: "Draft" } }] as never;
+
+  it("lists every sections page, and text pages apart", async () => {
+    const text = about({ id: "22222222-2222-4222-8222-222222222222", slug: "terms", title: "Terms", sections: null });
+    const { service, asStaff } = setup({ pages: [about(), text] });
+    const out = await asStaff(() => service.get());
+    expect(out.pages.map((p) => p.slug)).toEqual(["about"]);
+    expect(out.textPages.map((p) => p.slug)).toEqual(["terms"]);
+  });
+
+  it("saves a page's design into the draft and leaves the live page alone", async () => {
+    const page = about();
+    const { service, state, asStaff } = setup({ pages: [page] });
+    const out = await asStaff(() => service.update({ pages: { [page.id]: { sections: drafted, layout: "standard" } } }));
+    expect(out.changed).toEqual(["pages"]);
+    expect(out.pages[0]).toMatchObject({ changed: true, layout: "standard" });
+    expect((state.pages[0]!.sections as { settings: { title: string } }[])[0]!.settings.title).toBe("Live");
+  });
+
+  it("refuses to draft a guide: it is an article, not a designed page", async () => {
+    const guide = about({ kind: "blog", sections: null });
+    const { service, asStaff } = setup({ pages: [guide] });
+    await expect(asStaff(() => service.update({ pages: { [guide.id]: { sections: drafted, layout: "full" } } }))).rejects.toMatchObject({
+      code: ERROR_CODES.VALIDATION_FAILED,
+    });
+  });
+
+  it("turns a text page into a sections page in the draft, and on publish", async () => {
+    const page = about({ sections: null, layout: "standard" });
+    const { service, state, asStaff } = setup({ pages: [page] });
+    const out = await asStaff(() => service.update({ pages: { [page.id]: { sections: drafted, layout: "standard" } } }));
+    expect(out.pages[0]).toMatchObject({ converted: true, changed: true });
+    expect(out.textPages).toEqual([]);
+    expect(state.pages[0]!.sections).toBeNull();
+    await asStaff(() => service.publish());
+    expect(state.pages[0]!.sections).toEqual(drafted);
+  });
+
+  it("refuses a page that does not exist", async () => {
+    const { service, asStaff } = setup({ pages: [] });
+    await expect(
+      asStaff(() => service.update({ pages: { "33333333-3333-4333-8333-333333333333": { sections: drafted, layout: "full" } } })),
+    ).rejects.toMatchObject({ code: ERROR_CODES.NOT_FOUND });
+  });
+
+  it("publishes a drafted page into its own row, never into the settings", async () => {
+    const page = about();
+    const { service, state, asStaff } = setup({ pages: [page] });
+    await asStaff(() => service.update({ pages: { [page.id]: { sections: drafted, layout: "standard" } } }));
+    await asStaff(() => service.publish());
+    expect((state.pages[0]!.sections as { settings: { title: string } }[])[0]!.settings.title).toBe("Draft");
+    expect(state.pages[0]!.layout).toBe("standard");
+    expect((state.live as unknown as { pages?: unknown }).pages).toBeUndefined();
+  });
+
+  it("keeps the page as it was before the first publish, so that can be undone too", async () => {
+    const page = about();
+    const { service, state, asStaff } = setup({ pages: [page] });
+    await asStaff(() => service.update({ pages: { [page.id]: { sections: drafted, layout: "standard" } } }));
+    await asStaff(() => service.publish());
+    const before = state.versions.find((v) => v.label === "Before first publish")!;
+    expect((before.settings as { pages: Record<string, { layout: string }> }).pages[page.id]!.layout).toBe("full");
   });
 });
 

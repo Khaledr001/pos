@@ -7,6 +7,7 @@ import {
   MAX_FOOTER_COLUMNS,
   MAX_HEADLESS_ORIGINS,
   MAX_NAV_LINKS,
+  PAGE_LAYOUTS,
   PRODUCT_CARD_LAYOUTS,
   RADIUS_STYLES,
   SOCIAL_NETWORKS,
@@ -18,7 +19,7 @@ import {
 } from "@devsfleet/shared-types";
 import { z } from "zod";
 import { href, https, imageUrl, label, text } from "./field-rules.js";
-import { HomeSectionsSchema } from "./sections.dto.js";
+import { HomeSectionsSchema, PageSectionsSchema } from "./sections.dto.js";
 
 /**
  * Shape rules for the storefront's appearance, home sections, navigation,
@@ -169,6 +170,11 @@ export const DraftPatchSchema = z
     theme: ThemeSchema.optional(),
     homeSections: HomeSectionsSchema.optional(),
     navigation: NavigationSchema.optional(),
+    /** Custom pages' designs, by page id. Each named page is replaced whole; pages not named are left as they are. */
+    pages: z
+      .record(z.string().uuid(), z.object({ sections: PageSectionsSchema, layout: z.enum(PAGE_LAYOUTS) }).strict())
+      .refine((pages) => Object.keys(pages).length <= 100, { message: "Save at most 100 pages at a time" })
+      .optional(),
   })
   .strict();
 export type DraftPatchDto = z.infer<typeof DraftPatchSchema>;

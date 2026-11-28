@@ -6,6 +6,7 @@ import {
   resolveDraftSettings,
   resolvePlan,
   resolveStorefrontSettings,
+  type PageDraft,
   type StorefrontDraftSettings,
 } from "@devsfleet/shared-types";
 import { AppError, ERROR_CODES } from "@devsfleet/shared-utils";
@@ -51,7 +52,9 @@ export class DraftService {
       const storefront = await requireStorefront(tx);
       const existing = await tx.query.storefrontDrafts.findFirst();
       const base = existing ? resolveDraftSettings(existing.settings) : draftBlocks(resolveStorefrontSettings(storefront.settings));
-      const settings = mergeAppearance(base, patch);
+      if (patch.pages) await assertDesignablePages(tx, Object.keys(patch.pages));
+      const pages = { ...base.pages, ...patch.pages };
+      const settings: StorefrontDraftSettings = { ...mergeAppearance(base, patch), ...(Object.keys(pages).length ? { pages } : {}) };
       await tx
         .insert(schema.storefrontDrafts)
         .values({ tenantId, storefrontId: storefront.id, settings, updatedBy: userId })
@@ -86,6 +89,25 @@ export class DraftService {
       const draft = resolveDraftSettings(row.settings);
       await assertThemeChangeAllowed(tx, current.theme, draft.theme);
 
+      // Pages deleted, or turned into text pages, since they were drafted are skipped, not resurrected.
+      const draftPages = Object.entries(draft.pages ?? {});
+      const pageRows = draftPages.length
+        ? await tx.query.storefrontPages.findMany({
+            where: (t, { inArray: within }) => within(t.id, draftPages.map(([id]) => id)),
+            columns: { id: true, kind: true, sections: true, layout: true },
+          })
+        : [];
+      // A drafted text page is published as a sections page: designing it in the editor is how it becomes one.
+      const livePages = new Map(pageRows.filter((p) => p.kind === "page").map((p) => [p.id, p]));
+      const publishing = draftPages.filter(([id]) => livePages.has(id));
+      // History keeps what a sections page looked like before. A converted text page has no
+      // "before" sections; its text is still on the page, and Pages & banners turns it back.
+      const before: Record<string, PageDraft> = Object.fromEntries(
+        publishing
+          .filter(([id]) => livePages.get(id)!.sections !== null)
+          .map(([id]) => [id, { sections: livePages.get(id)!.sections ?? [], layout: livePages.get(id)!.layout }]),
+      );
+
       // The look the shop had before its first publish is kept too, so the
       // very first publish can also be undone.
       const anyVersion = await tx.query.storefrontSettingsVersions.findFirst({ columns: { id: true } });
@@ -93,7 +115,7 @@ export class DraftService {
         await tx.insert(schema.storefrontSettingsVersions).values({
           tenantId,
           storefrontId: storefront.id,
-          settings: draftBlocks(current),
+          settings: { ...draftBlocks(current), ...(Object.keys(before).length ? { pages: before } : {}) },
           label: "Before first publish",
           publishedBy: null,
           // Both rows are written in one transaction, where now() is one instant;
@@ -102,11 +124,21 @@ export class DraftService {
         });
       }
 
-      await tx.update(schema.storefronts).set({ settings: { ...current, ...draft } }).where(eq(schema.storefronts.id, storefront.id));
+      await tx
+        .update(schema.storefronts)
+        .set({ settings: { ...current, theme: draft.theme, homeSections: draft.homeSections, navigation: draft.navigation } })
+        .where(eq(schema.storefronts.id, storefront.id));
+      for (const [id, page] of publishing) {
+        await tx.update(schema.storefrontPages).set({ sections: page.sections, layout: page.layout }).where(eq(schema.storefrontPages.id, id));
+      }
+      const published: StorefrontDraftSettings = {
+        ...draftBlocks({ ...current, theme: draft.theme, homeSections: draft.homeSections, navigation: draft.navigation }),
+        ...(publishing.length ? { pages: Object.fromEntries(publishing) } : {}),
+      };
       await tx.insert(schema.storefrontSettingsVersions).values({
         tenantId,
         storefrontId: storefront.id,
-        settings: draft,
+        settings: published,
         label: "Published",
         publishedBy: userId,
       });
@@ -136,7 +168,13 @@ export class DraftService {
         .limit(MAX_SETTINGS_VERSIONS);
       return rows.map(({ settings, ...row }) => {
         const resolved = resolveDraftSettings(settings);
-        return { ...row, themeId: resolved.theme.id, preset: resolved.theme.preset, sections: resolved.homeSections.length };
+        return {
+          ...row,
+          themeId: resolved.theme.id,
+          preset: resolved.theme.preset,
+          sections: resolved.homeSections.length,
+          pages: Object.keys(resolved.pages ?? {}).length,
+        };
       });
     });
   }
@@ -189,11 +227,46 @@ export class DraftService {
       tx.query.tenants.findFirst({ columns: { planId: true } }),
     ]);
     const draft = row ? resolveDraftSettings(row.settings) : liveBlocks;
-    const changed = DRAFT_SETTINGS_KEYS.filter((key) => !sameValue(draft[key], liveBlocks[key]));
+
+    // Every page built from sections, as the draft would show it, including a text
+    // page the draft turns into one. Text pages are listed apart, with their text,
+    // so the editor can offer to design one. Guides are articles, and stay out.
+    const pageRows = await tx.query.storefrontPages.findMany({
+      where: (t, { eq: e }) => e(t.kind, "page"),
+      columns: { id: true, slug: true, title: true, isPublished: true, sections: true, layout: true, body: true },
+      orderBy: (t, { asc }) => asc(t.title),
+      limit: 500,
+    });
+    const drafted = draft.pages ?? {};
+    const pages = pageRows
+      .filter((p) => p.sections !== null || drafted[p.id])
+      .map((p) => {
+        const d = drafted[p.id];
+        const live = { sections: p.sections ?? [], layout: p.layout };
+        return {
+          /** A text page the draft turns into a sections page. */
+          converted: p.sections === null,
+          id: p.id,
+          slug: p.slug,
+          title: p.title,
+          isPublished: p.isPublished,
+          sections: d?.sections ?? live.sections,
+          layout: d?.layout ?? live.layout,
+          changed: !!d && (p.sections === null || !sameValue(d, live)),
+        };
+      });
+
+    const changed: ("theme" | "homeSections" | "navigation" | "pages")[] = DRAFT_SETTINGS_KEYS.filter((key) => !sameValue(draft[key], liveBlocks[key]));
+    if (pages.some((p) => p.changed)) changed.push("pages");
     return {
       storefront: { id: storefront.id, name: live.displayName ?? storefront.name, isActive: storefront.isActive },
       site: live.site,
       draft,
+      /** Pages built from sections, with their drafted design where there is one. */
+      pages,
+      textPages: pageRows
+        .filter((p) => p.sections === null && !drafted[p.id])
+        .map((p) => ({ id: p.id, slug: p.slug, title: p.title, isPublished: p.isPublished, body: p.body })),
       /** Which blocks differ from what shoppers see; empty means publishing would change nothing. */
       changed,
       hasDraft: !!row,
@@ -221,6 +294,28 @@ export class DraftService {
         ),
       ),
     );
+  }
+}
+
+/**
+ * Pages are designed in the editor; a guide is an article, written in Pages &
+ * banners. Drafting a text page's sections is how it becomes a sections page,
+ * on publish. Refused rather than stored, since a draft for a guide would never
+ * be shown or published.
+ */
+async function assertDesignablePages(tx: Transaction, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const rows = await tx.query.storefrontPages.findMany({
+    where: (t, { inArray: within }) => within(t.id, ids),
+    columns: { id: true, kind: true, sections: true },
+  });
+  const found = new Map(rows.map((r) => [r.id, r]));
+  for (const id of ids) {
+    const row = found.get(id);
+    if (!row) throw new AppError(ERROR_CODES.NOT_FOUND, "One of those pages no longer exists. Reload the editor.");
+    if (row.kind !== "page") {
+      throw new AppError(ERROR_CODES.VALIDATION_FAILED, "Guides are articles, written in Pages & banners. Only pages are designed in the editor.");
+    }
   }
 }
 

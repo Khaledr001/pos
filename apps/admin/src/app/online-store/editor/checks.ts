@@ -37,9 +37,16 @@ export type ProblemArea = "sections" | "theme" | "menus" | "brand";
  * editor tab that fixes it. The editor holds autosave back while any remain,
  * rather than send a save it knows will fail on every keystroke.
  */
-export function draftProblems(doc: StorefrontDraftSettings, mode: SiteMode | null): { area: ProblemArea; text: string }[] {
+export function draftProblems(
+  doc: StorefrontDraftSettings,
+  mode: SiteMode | null,
+  pageTitles: Record<string, string> = {},
+): { area: ProblemArea; text: string }[] {
   const out: { area: ProblemArea; text: string }[] = [];
-  for (const text of listProblems(doc.homeSections, mode)) out.push({ area: "sections", text });
+  for (const text of listProblems(doc.homeSections, mode)) out.push({ area: "sections", text: `Home page: ${text}` });
+  for (const [id, page] of Object.entries(doc.pages ?? {})) {
+    for (const text of listProblems(page.sections, mode)) out.push({ area: "sections", text: `${pageTitles[id] ?? "A page"}: ${text}` });
+  }
 
   for (const f of COLOR_FIELDS) if (!HEX_COLOR.test(doc.theme.colors[f.key])) out.push({ area: "theme", text: `${f.label} must be a hex colour like #0e6b53.` });
 
@@ -83,5 +90,7 @@ export function toDraftPatch(doc: StorefrontDraftSettings): StorefrontDraftSetti
     },
     homeSections: doc.homeSections,
     navigation: { ...doc.navigation, footerNote: doc.navigation.footerNote.trim() },
+    // Only the pages edited since the last publish; the rest stay as they are live.
+    ...(doc.pages && Object.keys(doc.pages).length ? { pages: doc.pages } : {}),
   };
 }
