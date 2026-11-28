@@ -24,6 +24,12 @@ export interface StorefrontScope {
   settings: StorefrontSettings;
   tenantName: string;
   tenantSettings: TenantSettings;
+  /**
+   * Set when a valid preview token came with the request: `settings` then
+   * carries the store's DRAFT look (theme, home sections, menus) instead of
+   * the published one. Operational settings are always the live ones.
+   */
+  preview?: { expiresAt: Date };
 }
 
 export interface RequestContextStore {

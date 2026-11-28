@@ -26,6 +26,15 @@ export class StorefrontContentController {
     return this.content.store();
   }
 
+  /**
+   * Whether this request is a verified preview. The storefront asks before it
+   * sets its preview cookie, so it never has to verify a token itself.
+   */
+  @Get("preview")
+  preview() {
+    return this.content.preview();
+  }
+
   @Get("branches")
   branches() {
     return this.content.branches();

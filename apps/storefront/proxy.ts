@@ -38,9 +38,26 @@ function forApi(request: NextRequest) {
   return NextResponse.next({ request: { headers } });
 }
 
+/**
+ * Who may put a page of this shop in a frame. Nobody else's site may (that is
+ * clickjacking); while a staff member previews a draft, the admin panel's
+ * editor may, so it can show the real shop beside its settings. Only the
+ * preview cookie widens it, and that cookie is set only after the API has
+ * verified a preview token for this shop.
+ */
+function withFrameAncestors(request: NextRequest, response: NextResponse): NextResponse {
+  const previewing = request.cookies.has("sf_preview");
+  const admin = (process.env.ADMIN_ORIGIN ?? "http://localhost:3000").replace(/\/+$/, "");
+  response.headers.set("Content-Security-Policy", previewing ? `frame-ancestors 'self' ${admin}` : "frame-ancestors 'self'");
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith("/api/v1/")) return forApi(request);
+  return withFrameAncestors(request, await pageProxy(request));
+}
 
+async function pageProxy(request: NextRequest): Promise<NextResponse> {
   const setCookies: string[] = [];
   const cookieHeader = new Map(request.cookies.getAll().map((c) => [c.name, c.value]));
 

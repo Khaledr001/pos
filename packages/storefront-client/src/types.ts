@@ -535,6 +535,11 @@ export interface StoreInfo {
   site: SiteSettings;
   /** What the site can do, derived from `site`. Navigation follows it; the API enforces it. */
   features: SiteFeatures;
+  /**
+   * Present when this response was rendered for a verified preview: `theme`,
+   * `navigation` and the home sections are the store's unpublished draft.
+   */
+  preview?: { expiresAt: string } | null;
 }
 
 // ── back-in-stock alerts ──

@@ -19,5 +19,6 @@ export * from "./storefront-appearance.js";
 export * from "./storefront-notifications.js";
 export * from "./storefront-forms.js";
 export * from "./storefront-site.js";
+export * from "./storefront-themes.js";
 export * from "./site-templates.js";
 export * from "./einvoice.js";

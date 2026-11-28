@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty";
 import { Pagination } from "@/components/ui/pagination";
 import { cn } from "@/lib/cn";
 import { activeFilterCount, type ListingQuery, toggle, toSearch } from "@/lib/listing";
-import { ProductGrid } from "./product-card";
+import { ProductGrid } from "./product-grid";
 import { SortSelect } from "./sort-select";
 import { getFormat, getStore } from "@/lib/data";
 import { displayName } from "@/lib/format";

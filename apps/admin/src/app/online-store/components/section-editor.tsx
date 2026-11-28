@@ -57,7 +57,7 @@ export function useSectionLookups(): Lookups {
 const BG_LABELS: Record<string, string> = { none: "Page background", surface: "Card colour", tint: "Soft tint", accent: "Accent colour", dark: "Dark" };
 const SPACE_LABELS: Record<string, string> = { none: "None", sm: "Small", md: "Medium", lg: "Large" };
 
-function StylePanel({ style, onChange }: { style: SectionStyle | undefined; onChange: (s: SectionStyle | undefined) => void }) {
+export function StylePanel({ style, onChange }: { style: SectionStyle | undefined; onChange: (s: SectionStyle | undefined) => void }) {
   const st = style ?? {};
   const set = (patch: Partial<SectionStyle>) => {
     const next: Record<string, unknown> = { ...st, ...patch };

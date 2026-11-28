@@ -1,17 +1,6 @@
 "use client";
 
-import {
-  Bell,
-  ClipboardList,
-  FileText,
-  Inbox,
-  LayoutTemplate,
-  ListTree,
-  Palette,
-  Settings,
-  Shapes,
-  type LucideIcon,
-} from "lucide-react";
+import { Bell, ClipboardList, FileText, Palette, Settings, Shapes, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -19,23 +8,26 @@ import { cn } from "@/lib/utils";
 
 /**
  * The screens that shape the website, as tabs under the one "Website" entry in
- * the sidebar. `exact` keeps "Settings" (the section's landing page) from
- * lighting up on every other tab.
+ * the sidebar. One tab per job: everything about the shop's LOOK (theme,
+ * colours, home page, menus, brand) lives under Design, which opens the visual
+ * editor; it used to be spread over five tabs that all edited the same draft.
+ *
+ * `exact` keeps "Settings" (the section's landing page) from lighting up on
+ * every other tab; `also` lights a tab for screens it covers (Leads is the
+ * inbox of Forms).
  */
-const TABS: readonly { href: string; label: string; icon: LucideIcon; exact?: boolean }[] = [
+const TABS: readonly { href: string; label: string; icon: LucideIcon; exact?: boolean; also?: readonly string[] }[] = [
   { href: "/online-store", label: "Settings", icon: Settings, exact: true },
   { href: "/online-store/site", label: "Site type", icon: Shapes },
-  { href: "/online-store/appearance", label: "Appearance", icon: Palette },
-  { href: "/online-store/home", label: "Home page", icon: LayoutTemplate },
-  { href: "/online-store/navigation", label: "Navigation", icon: ListTree },
+  { href: "/online-store/design", label: "Design", icon: Palette },
   { href: "/online-store/content", label: "Pages & banners", icon: FileText },
-  { href: "/online-store/forms", label: "Forms", icon: ClipboardList },
-  { href: "/online-store/leads", label: "Leads", icon: Inbox },
+  { href: "/online-store/forms", label: "Forms & leads", icon: ClipboardList, also: ["/online-store/leads"] },
   { href: "/online-store/notifications", label: "Notifications", icon: Bell },
 ];
 
+const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 const isActive = (pathname: string, tab: (typeof TABS)[number]) =>
-  tab.exact ? pathname === tab.href : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+  tab.exact ? pathname === tab.href : under(pathname, tab.href) || (tab.also ?? []).some((href) => under(pathname, href));
 
 /** Width of the soft edge that tells you there are more tabs off-screen. */
 const FADE = 28;
@@ -46,7 +38,7 @@ const FADE = 28;
  * configuration screens — orders, listings, promo codes and the other day-to-day
  * store screens have their own sidebar entries and no tabs.
  *
- * Nine tabs do not fit a phone, so the bar scrolls sideways. Three things keep
+ * Six tabs do not fit every phone, so the bar scrolls sideways. Three things keep
  * that honest: the scrollbar is hidden but the strip still scrolls by touch,
  * wheel and keyboard focus; a fade on whichever edge has more tabs beyond it
  * says "there is more"; and the current tab is scrolled into view on arrival, so

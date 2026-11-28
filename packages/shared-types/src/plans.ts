@@ -40,6 +40,11 @@ export interface Plan {
     financialReports: boolean;
     /** A storefront on the tenant's own domain, selling from the same catalogue and stock. */
     onlineStore: boolean;
+    /**
+     * May PUBLISH a premium storefront theme (THEMES[id].tier). Previewing one
+     * needs nothing: trying it on your own products is the reason to upgrade.
+     */
+    premiumThemes: boolean;
   };
 }
 
@@ -59,6 +64,7 @@ export const PLANS: Record<PlanId, Plan> = {
       apiAccess: false,
       financialReports: false,
       onlineStore: false,
+      premiumThemes: false,
     },
   },
   trial: {
@@ -78,6 +84,7 @@ export const PLANS: Record<PlanId, Plan> = {
       apiAccess: false,
       financialReports: true,
       onlineStore: true,
+      premiumThemes: true,
     },
   },
   starter: {
@@ -95,6 +102,7 @@ export const PLANS: Record<PlanId, Plan> = {
       apiAccess: false,
       financialReports: true,
       onlineStore: false,
+      premiumThemes: false,
     },
   },
   pro: {
@@ -112,6 +120,7 @@ export const PLANS: Record<PlanId, Plan> = {
       apiAccess: true,
       financialReports: true,
       onlineStore: true,
+      premiumThemes: true,
     },
   },
   enterprise: {
@@ -129,6 +138,7 @@ export const PLANS: Record<PlanId, Plan> = {
       apiAccess: true,
       financialReports: true,
       onlineStore: true,
+      premiumThemes: true,
     },
   },
 };

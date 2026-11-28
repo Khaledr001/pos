@@ -4,9 +4,29 @@ import { ShoppingCart, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useCart, useMe } from "@/lib/hooks/store";
 
-export function CartButton() {
+/**
+ * `solid` is Foundry's dark cart button; `icon` is a bare icon with a count,
+ * for themes whose header is quiet (Atelier, Studio).
+ */
+export function CartButton({ variant = "solid" }: { variant?: "solid" | "icon" }) {
   const { data } = useCart();
   const count = data?.itemCount ?? 0;
+  if (variant === "icon") {
+    return (
+      <Link
+        href="/cart"
+        className="relative inline-flex size-11 cursor-pointer items-center justify-center rounded-[var(--radius-tag)] transition-colors hover:bg-sheet active:bg-galv"
+      >
+        <ShoppingCart className="size-5" aria-hidden />
+        <span className="sr-only">{`Cart, ${count} ${count === 1 ? "item" : "items"}`}</span>
+        {count > 0 && (
+          <span aria-hidden className="absolute right-1 top-1 min-w-4 rounded-full bg-pipe px-1 text-center text-[11px] font-bold leading-4 text-white">
+            {count}
+          </span>
+        )}
+      </Link>
+    );
+  }
   return (
     <Link
       href="/cart"
@@ -27,8 +47,19 @@ export function CartButton() {
   );
 }
 
-export function AccountButton() {
+export function AccountButton({ variant = "labelled" }: { variant?: "labelled" | "icon" }) {
   const { data: me } = useMe();
+  if (variant === "icon") {
+    return (
+      <Link
+        href={me ? "/account" : "/login"}
+        aria-label={me ? "Your account" : "Log in"}
+        className="inline-flex size-11 cursor-pointer items-center justify-center rounded-[var(--radius-tag)] transition-colors hover:bg-sheet active:bg-galv"
+      >
+        <UserRound className="size-5" aria-hidden />
+      </Link>
+    );
+  }
   return (
     <Link
       href={me ? "/account" : "/login"}

@@ -29,7 +29,7 @@ interface Seed {
 function setup(seed: Seed = {}) {
   const forms = new Map<string, Record<string, unknown>>((seed.forms ?? []).map((slug) => [slug, { slug, isActive: true }]));
   const pages = new Map<string, Record<string, unknown>>((seed.pages ?? []).map((p) => [p.slug, { id: p.id ?? `id-${p.slug}`, kind: "page", publishedAt: null, ...p }]));
-  const writes = { forms: [] as Record<string, unknown>[], pagesInserted: [] as Record<string, unknown>[], pagesUpdated: [] as Record<string, unknown>[], settings: [] as StorefrontSettings[] };
+  const writes = { forms: [] as Record<string, unknown>[], pagesInserted: [] as Record<string, unknown>[], pagesUpdated: [] as Record<string, unknown>[], settings: [] as StorefrontSettings[], draftsDeleted: 0 };
   let stored: unknown = { checkout: { ...DEFAULT_STOREFRONT_SETTINGS.checkout, deliveryVariantId: "v1" }, ...seed.settings };
 
   const tx = {
@@ -59,6 +59,9 @@ function setup(seed: Seed = {}) {
         }
       },
     }),
+    delete: async (table: unknown) => {
+      if (table === schema.storefrontDrafts) writes.draftsDeleted += 1;
+    },
     update: (table: unknown) => ({
       set: (v: Record<string, unknown>) => ({
         where: async () => {
@@ -185,6 +188,14 @@ describe("SiteAdminService.applyTemplate", () => {
     expect(theme.faviconUrl).toBe("https://x.test/f.png");
     expect(theme.social).toEqual({ x: "https://x.com/me" });
     expect(theme.announcement.text).toBe("Sale");
+  });
+
+  it("takes the template style's theme, and drops a draft started from the look it replaced", async () => {
+    const atelier = { ...DEFAULT_STOREFRONT_SETTINGS.theme, id: "atelier" as const };
+    const store = setup({ settings: { theme: atelier } });
+    await store.apply("landing", { applyTheme: true });
+    expect(store.latest().theme.id).toBe("foundry");
+    expect(store.writes.draftsDeleted).toBe(1);
   });
 
   it("does not let two applies share state: the stored sections are copies of the template's", async () => {

@@ -1,6 +1,6 @@
 import type { HomeSectionSettings } from "@devsfleet/shared-types";
 import type { HomeData, ProductCard, ProductList, StoreInfo } from "@devsfleet/storefront-client";
-import { ProductGrid } from "@/components/store/product-card";
+import { ProductGrid } from "@/components/store/product-grid";
 import { cached, publicApi, tags } from "@/lib/api-server";
 import { orFallback } from "@/lib/fallback";
 import { SectionFrame, SectionHeader } from "./section-header";

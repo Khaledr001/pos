@@ -616,6 +616,88 @@ verification step before custom domains are offered widely.
 
 ---
 
+## Themes, drafts and preview
+
+Decision: D22. Plan and remaining work: [THEMES_PLAN.md](THEMES_PLAN.md).
+
+**Themes.** `theme.id` picks one of the designs the storefront ships
+(`THEME_IDS` in `packages/shared-types/src/storefront-themes.ts`):
+
+| Theme | Draws its own | Tier |
+|---|---|---|
+| Foundry | — (the original design; keeps the header/card/footer layout variants) | standard |
+| Atelier | header (optionally over the hero photo), footer, card (portrait or square), editorial hero | premium |
+| Bazaar | header with a coloured search bar, footer with a service strip, dense card, 5-column grid | premium |
+| Studio | slim header, sign-off footer, photo-first card, airy grid | standard |
+
+Each theme's slots live in `apps/storefront/themes/<id>/`, registered in
+`themes/index.ts`; everything else (product page, cart, checkout, account,
+the sections a theme does not redraw) is shared and styled by the theme's
+rules in `themes/themes.css`, scoped by `<body data-theme>`. A stored id this
+build does not know draws as Foundry. Styles (`THEME_PRESETS`, each tagged
+with its theme) are starting colours/font/corners; Foundry's five keep their
+old ids. A theme's options are declared once in `THEMES[id].options` and
+validated strictly by `appearance.dto.ts`.
+
+**Draft and publish.** The look — `theme`, `homeSections`, `navigation`
+(`DRAFT_SETTINGS_KEYS`) — is edited as a draft in `storefront_drafts`:
+
+| Route | Does |
+|---|---|
+| `GET /storefront-admin/draft` | the draft (or live, if none), which blocks differ, `premiumThemes` |
+| `PATCH /storefront-admin/draft` | the same merge as a live save (`mergeAppearance`) |
+| `POST /storefront-admin/draft/publish` | draft → live + a version row, one transaction; audited |
+| `DELETE /storefront-admin/draft` | discard |
+| `GET /storefront-admin/versions`, `POST …/versions/:id/restore` | history (last 30); restore goes into the draft |
+| `POST /storefront-admin/preview` `{ path }` | a 30-minute preview link on the shop's own origin |
+
+The old `PATCH /storefront-admin/settings` still accepts `theme`,
+`homeSections` and `navigation` (it goes live at once, as before); the admin
+screens now use the draft. Applying a site template writes live and discards
+any draft, which would otherwise undo it on its next publish.
+
+**Preview.** The link opens `https://<shop>/api/preview?token=…&path=…`.
+That route asks the API (`GET /storefront/content/preview` with
+`x-storefront-preview`) whether the token holds for this host and only then
+sets the httpOnly `sf_preview` cookie (`SameSite=None; Secure` on https, so it
+also works framed from the admin on a tenant's own domain). While the cookie
+is present, `publicApi` sends the token on every server read and bypasses the
+fetch cache; `StorefrontGuard` verifies it each time and overlays the draft on
+a copy of the cached store. `/content/store` then carries `preview`, which
+adds a "Preview" bar, marks sections with `data-section-id` and mounts the
+editor bridge. `/api/preview/exit` drops the cookie. A shop that is switched
+off can be previewed but not otherwise reached.
+
+**Admin: Design and the editor.** The look has one home in the admin,
+Website → **Design** (`online-store/design`): the current theme with a single
+Customize button, the draft bar (Preview, History, Discard, Publish) and the
+other themes, each with "Try on my shop". The old Themes, Visual editor,
+Appearance, Home page and Navigation screens are gone; their addresses redirect
+to Design (`apps/admin/next.config.ts`).
+
+Customize opens the **editor** (`online-store/editor`), which edits the whole
+draft in four tabs: Home page (sections), Theme (style, colours, type, Foundry's
+layouts, the theme's options, page width), Menus (header, footer columns, legal
+links, footer note) and Brand (announcement, favicon, share image, social
+links). On a computer the real shop sits in an iframe beside it; on a phone the
+controls fill the screen and Preview opens the shop in a tab. Edits autosave to
+the draft ~0.8 s after the last change, held back while `editor/checks.ts`
+finds anything the API would refuse (shown on the tab that fixes it); then the
+frame refreshes, and colours, font and corners repaint instantly through a
+`theme` message. Hovering a section in the frame shows an "Edit" chip that
+selects it. Undo/redo, device widths and a page switcher. Messages are typed in
+`storefront-themes.ts` (`EditorToPreviewMessage`, `PreviewToEditorMessage`);
+both sides check origins (`ADMIN_ORIGIN` on the storefront, the preview link's
+origin in the admin). The editor has its own Content-Security-Policy with
+`frame-src` for shop origins, so links into it are full page loads.
+
+**Framing.** Shop pages send `Content-Security-Policy: frame-ancestors 'self'`,
+plus `ADMIN_ORIGIN` while the preview cookie is set (`proxy.ts`).
+
+**Plans.** `premiumThemes` gates publishing a premium theme, never previewing
+it. After a downgrade the live premium theme stays and its home page and menus
+still publish; restyling it is refused.
+
 ## Known gaps
 
 - **Quote *requested*, and staff-side alerts for new web orders, are not messaged.** Only the
@@ -628,7 +710,7 @@ verification step before custom domains are offered widely.
 - **Courier APIs** are not integrated; staff add the tracking number by hand.
 - **Payment credentials are plaintext** in `storefront_payment_accounts`, the
   same known gap as `whatsapp_accounts`.
-- **Theming** is name, tagline and logo per tenant; colours and fonts are the
-  storefront's own.
+- **Themes** draft only the home page, theme and menus; custom pages publish
+  directly. No Arabic / right-to-left theme yet (the storefront has no RTL).
 - Settings changes reach shoppers within a minute: the API caches resolved
   storefronts for 60 s.

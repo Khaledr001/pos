@@ -184,8 +184,8 @@ const NAV_SECTIONS: NavSection[] = [
         icon: Globe,
         permission: "storefront:read",
         children: [
-          // Everything that shapes the website (site type, appearance, home page,
-          // navigation, pages, forms, leads, notifications, settings) is one entry:
+          // Everything that shapes the website (settings, site type, design,
+          // pages, forms and leads, notifications) is one entry:
           // its screens are tabs inside it. Active on every /online-store/* path no
           // sibling below claims, since the longest matching href wins.
           { label: "Website", href: "/online-store", icon: Globe, permission: "storefront:read" },

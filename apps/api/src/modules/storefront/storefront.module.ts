@@ -3,6 +3,8 @@ import { OrdersModule } from "../orders/orders.module.js";
 import { PricingModule } from "../pricing/pricing.module.js";
 import { AccountController } from "./account/account.controller.js";
 import { ContentAdminService } from "./admin/content-admin.service.js";
+import { DraftController } from "./admin/draft.controller.js";
+import { DraftService } from "./admin/draft.service.js";
 import { FormsAdminService } from "./admin/forms-admin.service.js";
 import { LeadsAdminService } from "./admin/leads-admin.service.js";
 import { SiteAdminService } from "./admin/site-admin.service.js";
@@ -35,6 +37,7 @@ import { StorefrontContentController } from "./content/storefront-content.contro
 import { StorefrontContentService } from "./content/storefront-content.service.js";
 import { DomainCheckController } from "./context/domain-check.controller.js";
 import { SessionCookies } from "./context/session-cookies.service.js";
+import { PreviewTokens } from "./context/preview-tokens.service.js";
 import { ShopperTokens } from "./context/shopper-tokens.service.js";
 import { StorefrontGuard } from "./context/storefront.guard.js";
 import { StorefrontResolver } from "./context/storefront-resolver.service.js";
@@ -99,12 +102,14 @@ import { StockAlertsService } from "./stock-alerts/stock-alerts.service.js";
     FormsAdminController,
     LeadsAdminController,
     SiteAdminController,
+    DraftController,
     // Public: render a form, take a submission.
     FormsController,
   ],
   providers: [
     StorefrontResolver,
     ShopperTokens,
+    PreviewTokens,
     SessionCookies,
     StorefrontGuard,
     StorefrontPricing,
@@ -137,6 +142,7 @@ import { StockAlertsService } from "./stock-alerts/stock-alerts.service.js";
     FormsAdminService,
     LeadsAdminService,
     SiteAdminService,
+    DraftService,
   ],
   exports: [StorefrontResolver, WebOrdersService],
 })

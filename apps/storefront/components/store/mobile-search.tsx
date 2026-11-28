@@ -12,7 +12,11 @@ import { SearchBox } from "./search-box";
  * On the home page the hero has its own large search, so the icon only fades in
  * once that has scrolled up under the header.
  */
-export function MobileSearch() {
+/**
+ * `everywhere` keeps the icon on wide screens too, for headers that have no
+ * search box of their own (Atelier, Studio).
+ */
+export function MobileSearch({ everywhere = false }: { everywhere?: boolean } = {}) {
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const onHome = pathname === "/";
@@ -30,8 +34,9 @@ export function MobileSearch() {
       const header = buttonRef.current?.closest("header");
       if (!header) return;
       if (!hero) {
-        // Anywhere but the home page there is no hero search to wait for.
-        setPassed(!onHome);
+        // Anywhere but the home page there is no hero search to wait for; nor
+        // on a home page whose theme's hero has no search box.
+        setPassed(!onHome || everywhere);
         return;
       }
       setPassed(hero.getBoundingClientRect().bottom < header.getBoundingClientRect().bottom);
@@ -50,7 +55,7 @@ export function MobileSearch() {
       // Going anywhere, or searching again, leaves the bar nothing to do.
       setOpen(false);
     };
-  }, [onHome, pathname, search]);
+  }, [onHome, pathname, search, everywhere]);
 
   // Back at the hero, its own search is on screen again; the dropped-down bar has nothing left to do.
   if (!passed && open) setOpen(false);
@@ -88,7 +93,8 @@ export function MobileSearch() {
         inert={!passed}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "inline-flex size-11 cursor-pointer items-center justify-center rounded-[var(--radius-tag)] transition-[opacity,transform,background-color] duration-200 ease-out active:bg-galv motion-reduce:transition-none md:hidden",
+          "inline-flex size-11 cursor-pointer items-center justify-center rounded-[var(--radius-tag)] transition-[opacity,transform,background-color] duration-200 ease-out active:bg-galv motion-reduce:transition-none",
+          !everywhere && "md:hidden",
           open && "bg-sheet",
           passed ? "scale-100 opacity-100" : "pointer-events-none scale-75 opacity-0",
         )}
@@ -102,7 +108,8 @@ export function MobileSearch() {
         ref={barRef}
         inert={!open}
         className={cn(
-          "pointer-events-none absolute inset-x-0 top-full px-4 py-2 transition-[opacity,transform] ease-out motion-reduce:transition-none md:hidden",
+          "pointer-events-none absolute inset-x-0 top-full px-4 py-2 transition-[opacity,transform] ease-out motion-reduce:transition-none",
+          everywhere ? "mx-auto max-w-2xl" : "md:hidden",
           open ? "translate-y-0 opacity-100 duration-200" : "-translate-y-2 opacity-0 duration-150",
         )}
       >

@@ -1,7 +1,15 @@
 import { DEFAULT_HOME_SECTIONS, MAX_HOME_SECTIONS, THEME_PRESETS } from "@devsfleet/shared-types";
 import { describe, expect, it } from "vitest";
 import { UpdateSettingsSchema } from "./dto.js";
-import { HeadlessSchema, HomeSectionsSchema, NavigationSchema, RegionSchema, ThemeSchema } from "./appearance.dto.js";
+import {
+  DraftPatchSchema,
+  HeadlessSchema,
+  HomeSectionsSchema,
+  NavigationSchema,
+  PreviewLinkSchema,
+  RegionSchema,
+  ThemeSchema,
+} from "./appearance.dto.js";
 
 const ok = (schema: { safeParse: (v: unknown) => { success: boolean } }, value: unknown) => schema.safeParse(value).success;
 
@@ -10,6 +18,20 @@ describe("ThemeSchema", () => {
     for (const [id, preset] of Object.entries(THEME_PRESETS)) {
       expect(ok(ThemeSchema, { preset: id, colors: preset.colors, font: preset.font, radius: preset.radius, layout: preset.layout })).toBe(true);
     }
+  });
+
+  it("accepts the shipped themes and refuses any other", () => {
+    for (const id of ["foundry", "atelier", "bazaar", "studio"]) expect(ok(ThemeSchema, { id })).toBe(true);
+    expect(ok(ThemeSchema, { id: "my-uploaded-theme" })).toBe(false);
+  });
+
+  it("validates each theme's options against that theme's own declaration", () => {
+    expect(ok(ThemeSchema, { options: { atelier: { imageRatio: "square", overlayHeader: false } } })).toBe(true);
+    expect(ok(ThemeSchema, { options: { atelier: { imageRatio: "panorama" } } })).toBe(false);
+    expect(ok(ThemeSchema, { options: { atelier: { overlayHeader: "yes" } } })).toBe(false);
+    // An option another theme declares is not this one's.
+    expect(ok(ThemeSchema, { options: { atelier: { denseGrid: true } } })).toBe(false);
+    expect(ok(ThemeSchema, { options: { neon: {} } })).toBe(false);
   });
 
   it("lower-cases colours and refuses anything but six-digit hex", () => {
@@ -143,5 +165,24 @@ describe("ThemeSchema — site layout options", () => {
     expect(ThemeSchema.safeParse({ layout: { footer: "tall" } }).success).toBe(false);
     expect(ThemeSchema.safeParse({ layout: { container: "full" } }).success).toBe(false);
     expect(ThemeSchema.safeParse({ layout: { stickyHeader: "yes" } }).success).toBe(false);
+  });
+});
+
+describe("DraftPatchSchema", () => {
+  it("takes only the blocks a draft covers", () => {
+    expect(ok(DraftPatchSchema, { theme: { id: "studio" }, navigation: { footerNote: "Hi" } })).toBe(true);
+    // Operational settings never go through a draft.
+    expect(ok(DraftPatchSchema, { checkout: { cod: { enabled: false } } })).toBe(false);
+    expect(ok(DraftPatchSchema, { region: { country: "AE" } })).toBe(false);
+  });
+});
+
+describe("PreviewLinkSchema", () => {
+  it("opens a path on the shop, never another site", () => {
+    expect(PreviewLinkSchema.parse({}).path).toBe("/");
+    expect(ok(PreviewLinkSchema, { path: "/category/paint?page=2" })).toBe(true);
+    for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "category"]) {
+      expect(ok(PreviewLinkSchema, { path: bad })).toBe(false);
+    }
   });
 });

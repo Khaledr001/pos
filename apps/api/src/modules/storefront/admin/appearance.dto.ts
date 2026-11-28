@@ -10,11 +10,15 @@ import {
   PRODUCT_CARD_LAYOUTS,
   RADIUS_STYLES,
   SOCIAL_NETWORKS,
+  THEME_IDS,
   THEME_PRESET_IDS,
+  THEMES,
   ZONE_CODE,
+  type ThemeId,
 } from "@devsfleet/shared-types";
 import { z } from "zod";
 import { href, https, imageUrl, label, text } from "./field-rules.js";
+import { HomeSectionsSchema } from "./sections.dto.js";
 
 /**
  * Shape rules for the storefront's appearance, home sections, navigation,
@@ -27,8 +31,30 @@ const hex = z.string().trim().regex(HEX_COLOR, "Use a six-digit hex colour like 
 
 // ── theme ────────────────────────────────────────────────────────────────
 
+/**
+ * One theme's options, built from the theme's own declaration (THEMES[id]),
+ * so a field the admin shows is exactly a field the API accepts. Strict: an
+ * option the theme does not declare is an error, not silently stored.
+ */
+function themeOptionsSchema(id: ThemeId) {
+  const shape = Object.fromEntries(
+    THEMES[id].options.map((field) => [
+      field.key,
+      field.type === "boolean" ? z.boolean() : z.enum(field.choices.map((c) => c.value) as [string, ...string[]]),
+    ]),
+  );
+  return z.object(shape).strict().partial();
+}
+
+/** Per theme, merged one theme at a time: saving Atelier's options never touches Bazaar's. */
+export const ThemeOptionsSchema = z
+  .object(Object.fromEntries(THEME_IDS.map((id) => [id, themeOptionsSchema(id)])) as Record<ThemeId, ReturnType<typeof themeOptionsSchema>>)
+  .strict()
+  .partial();
+
 export const ThemeSchema = z
   .object({
+    id: z.enum(THEME_IDS),
     preset: z.enum(THEME_PRESET_IDS),
     colors: z.object({ ink: hex, accent: hex, highlight: hex, background: hex, surface: hex }).partial(),
     font: z.enum(FONT_PAIR_IDS),
@@ -50,6 +76,7 @@ export const ThemeSchema = z
       .refine((a) => !a.enabled || (a.text ?? "").length > 0, { message: "An announcement needs some text", path: ["text"] }),
     /** Replaced wholesale: to remove a network, leave it out. */
     social: z.object(Object.fromEntries(SOCIAL_NETWORKS.map((n) => [n, https.optional()]))).strict(),
+    options: ThemeOptionsSchema,
   })
   .partial();
 export type ThemeDto = z.infer<typeof ThemeSchema>;
@@ -57,7 +84,7 @@ export type ThemeDto = z.infer<typeof ThemeSchema>;
 // ── home sections ────────────────────────────────────────────────────────
 
 /** The section schemas live in sections.dto.ts: the home page and custom pages share them. */
-export { HomeSectionsSchema } from "./sections.dto.js";
+export { HomeSectionsSchema };
 
 // ── navigation ───────────────────────────────────────────────────────────
 
@@ -133,3 +160,26 @@ export const HeadlessSchema = z
   })
   .partial();
 export type HeadlessDto = z.infer<typeof HeadlessSchema>;
+
+// ── draft ────────────────────────────────────────────────────────────────
+
+/** A save into the draft: the same blocks, with the same rules, as a live save of the look. */
+export const DraftPatchSchema = z
+  .object({
+    theme: ThemeSchema.optional(),
+    homeSections: HomeSectionsSchema.optional(),
+    navigation: NavigationSchema.optional(),
+  })
+  .strict();
+export type DraftPatchDto = z.infer<typeof DraftPatchSchema>;
+
+/** Where in the shop the preview opens. A site path only: never another origin. */
+export const PreviewLinkSchema = z.object({
+  path: z
+    .string()
+    .trim()
+    .max(300)
+    .regex(/^\/(?![/\\])[^\s]*$/, "A path on the shop, like /category/paint")
+    .default("/"),
+});
+export type PreviewLinkDto = z.infer<typeof PreviewLinkSchema>;

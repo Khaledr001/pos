@@ -64,6 +64,10 @@ export class SiteAdminService {
         const next = this.nextSettings(current, template, dto);
         if (dto.applyContent) await assertSiteConsistent(tx, next.site);
         await tx.update(schema.storefronts).set({ settings: next }).where(eq(schema.storefronts.id, storefront.id));
+        // The template has just rewritten the live look. A draft started
+        // from the look before it would quietly undo the template on its
+        // next publish, so it goes.
+        await tx.delete(schema.storefrontDrafts);
       }
       return result;
     });
@@ -78,6 +82,8 @@ export class SiteAdminService {
       // Colours, type and shape only: the logo, favicon, share image, announcement and social links are the tenant's own.
       next.theme = {
         ...next.theme,
+        // A template's style belongs to one theme; taking the style takes the theme.
+        id: preset.theme,
         preset: template.themePreset,
         colors: { ...preset.colors },
         font: preset.font,

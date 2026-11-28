@@ -14,8 +14,11 @@ const POPULAR_LINKS = 6;
 
 type Props = { settings: HomeSectionSettings["hero"]; home: HomeData; store: StoreInfo };
 
-/** What the hero says: the shop's own words first, then the lead banner, then the store's name. */
-function copy({ settings, home, store }: Props) {
+/**
+ * What the hero says: the shop's own words first, then the lead banner, then
+ * the store's name. Exported so a theme's own hero says the same thing.
+ */
+export function heroCopy({ settings, home, store }: Props) {
   const lead = home.hero[0];
   const cta = safeHref(settings.ctaHref ?? lead?.linkUrl);
   const secondary = safeHref(settings.secondaryHref);
@@ -157,7 +160,7 @@ function ShortcutPanel({ store }: { store: StoreInfo }) {
 const HEIGHT = { sm: "min-h-72", md: "min-h-[28rem]", lg: "min-h-[38rem]" } as const;
 
 /** A full-width photo with the words over it; the one hero that needs no catalogue, search or banners. */
-function ImageHero({ settings, headline, sub, cta, secondary }: Pick<ReturnType<typeof copy>, "headline" | "sub" | "cta" | "secondary"> & { settings: Props["settings"] }) {
+function ImageHero({ settings, headline, sub, cta, secondary }: Pick<ReturnType<typeof heroCopy>, "headline" | "sub" | "cta" | "secondary"> & { settings: Props["settings"] }) {
   const image = safeImageSrc(settings.imageUrl);
   const centered = settings.align === "center";
   return (
@@ -197,7 +200,7 @@ function ImageHero({ settings, headline, sub, cta, secondary }: Pick<ReturnType<
 
 export function Hero(props: Props) {
   const { settings, home, store } = props;
-  const { lead, headline, sub, cta, secondary } = copy(props);
+  const { lead, headline, sub, cta, secondary } = heroCopy(props);
   const promo = home.strip[0];
   const variant = settings.variant ?? "banner";
   const { features } = store;

@@ -13,6 +13,7 @@ import type {
   Emirate,
   ProductLinkKind,
   StockAlertStatus,
+  StorefrontDraftSettings,
   StorefrontPageKind,
   StorefrontSettings,
   TradeStatus,
@@ -70,6 +71,56 @@ export const storefronts = pgTable(
   // One per tenant for now. A second brand on one tenant is a real request
   // some day; until then every "this tenant's store" lookup stays one row.
   (t) => [uniqueIndex("uq_storefronts_tenant").on(t.tenantId)],
+);
+
+/**
+ * Unpublished changes to a storefront's look: theme, home sections and menus.
+ *
+ * Kept OUT of `storefronts` on purpose. Revalidation is driven by
+ * `storefronts.updated_at`, and an editor autosaving every second would
+ * otherwise purge the live shop's cache on every keystroke for a change no
+ * shopper can see yet. One row per storefront; no row = nothing unpublished.
+ *
+ * `settings` holds whole blocks (`theme`, `homeSections`, `navigation`), copied
+ * from the live settings when the draft is started, so publishing is a plain
+ * copy and never a merge against whatever live has become since.
+ */
+export const storefrontDrafts = pgTable(
+  "storefront_drafts",
+  {
+    id: primaryId(),
+    ...tenantScope(),
+    storefrontId: uuid()
+      .notNull()
+      .references(() => storefronts.id, { onDelete: "cascade" }),
+    settings: jsonb().$type<StorefrontDraftSettings>().notNull(),
+    updatedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    ...timestamps(),
+  },
+  (t) => [uniqueIndex("uq_storefront_drafts_storefront").on(t.storefrontId)],
+);
+
+/**
+ * Every published look, newest first, so a bad publish is one click to undo.
+ * Restoring copies a version into the DRAFT: it is previewed and published
+ * like any other change, never applied blind. Older rows are pruned on
+ * publish (MAX_SETTINGS_VERSIONS); this is a convenience history, not a ledger.
+ */
+export const storefrontSettingsVersions = pgTable(
+  "storefront_settings_versions",
+  {
+    id: primaryId(),
+    ...tenantScope(),
+    storefrontId: uuid()
+      .notNull()
+      .references(() => storefronts.id, { onDelete: "cascade" }),
+    settings: jsonb().$type<StorefrontDraftSettings>().notNull(),
+    /** "Published", or "Before first publish" for the look the shop had before drafts existed. */
+    label: varchar({ length: 80 }).notNull(),
+    publishedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_storefront_settings_versions_storefront").on(t.storefrontId, t.createdAt)],
 );
 
 /**
@@ -789,6 +840,8 @@ export const webShipmentsRelations = relations(webShipments, ({ one }) => ({
 
 export type Storefront = typeof storefronts.$inferSelect;
 export type StorefrontDomain = typeof storefrontDomains.$inferSelect;
+export type StorefrontDraft = typeof storefrontDrafts.$inferSelect;
+export type StorefrontSettingsVersion = typeof storefrontSettingsVersions.$inferSelect;
 export type ProductListing = typeof productListings.$inferSelect;
 export type NewProductListing = typeof productListings.$inferInsert;
 export type ProductLink = typeof productLinks.$inferSelect;

@@ -13,6 +13,7 @@ const FONT_STACKS: Record<FontPairId, { sans: string; cond: string }> = {
   inter: { sans: "var(--font-inter)", cond: "var(--font-inter)" },
   poppins: { sans: "var(--font-poppins)", cond: "var(--font-poppins)" },
   serif: { sans: "var(--font-inter)", cond: "var(--font-playfair)" },
+  jakarta: { sans: "var(--font-jakarta)", cond: "var(--font-jakarta)" },
 };
 
 /** The next/font variable names each pair needs on <html>. */
@@ -21,6 +22,7 @@ export const FONT_VARIABLES: Record<FontPairId, string[]> = {
   inter: ["--font-inter"],
   poppins: ["--font-poppins"],
   serif: ["--font-inter", "--font-playfair"],
+  jakarta: ["--font-jakarta"],
 };
 
 const hex = (value: string, fallback: string) => (HEX_COLOR.test(value) ? value.toLowerCase() : fallback);

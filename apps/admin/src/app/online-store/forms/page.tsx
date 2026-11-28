@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/ui/select";
 import { MobileEmpty, MobileList, MobileRow } from "@/components/ui/mobile-list";
 import { Table, TableBody, TableContainer, TableEmpty, TableHead, Th } from "@/components/ui/data-table";
+import { FormsLeadsSwitch } from "../forms-leads-switch";
 import { Field, Loading, Notice, PageHeader, errorText, textareaClass } from "../shared";
 
 const MAX_NOTIFY = 5;
@@ -241,6 +242,7 @@ export default function FormsPage() {
 
   return (
     <div className="space-y-6">
+      <FormsLeadsSwitch />
       <PageHeader title="Forms" description="Contact, quote and enquiry forms for your website. Every submission arrives in Leads.">
         {mayWrite && <Button size="sm" onClick={() => setEditing(blankForm())}><Plus className="h-4 w-4" /> New form</Button>}
       </PageHeader>

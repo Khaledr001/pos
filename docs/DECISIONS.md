@@ -507,6 +507,50 @@ fix reset the customer's type and payment terms; a VAT-category fix would have
 wiped the product's attributes). Update schemas are now built from a
 defaults-free base — keep them that way.
 
+## D22 — Storefront themes are platform code; tenants change settings, never templates
+
+**Decided**, when Shopify-style themes were added ([THEMES_PLAN.md](THEMES_PLAN.md)).
+
+- **A theme is code we ship** in the one storefront deployment: its header,
+  footer, product card, optionally its hero, and a stylesheet scoped by
+  `<body data-theme>`. The set is closed (`THEME_IDS`: Foundry, Atelier,
+  Bazaar, Studio). Every tenant's shop runs on that deployment, so a template
+  a tenant uploaded (Liquid, React, raw HTML) would run beside every other
+  shop and its shoppers' sessions. A design settings cannot express is a
+  headless build (D20, HEADLESS.md), not a tenant theme.
+- **What a tenant stores is data**: `theme.id`, the style it started from,
+  colours/font/corners, and the options the theme declares in
+  `THEMES[id].options`. That one declaration builds the API's Zod schema, the
+  admin form and the defaults, so they cannot disagree. Options are kept per
+  theme, so trying another theme and coming back restores them.
+- **Content belongs to no theme.** Sections, pages and menus are the same data
+  whichever theme draws them; switching never loses any.
+- **The money path is never a theme slot.** Buy box, cart, checkout and
+  account are shared; a theme restyles around them through CSS variables.
+- **The look goes live through a draft.** `storefront_drafts` (one row per
+  store) holds the theme, home sections and menus being edited; publishing
+  copies it into `storefronts.settings` in one transaction that also writes a
+  `storefront_settings_versions` row, and restoring a version puts it back in
+  the draft, never straight live. The draft lives in its own table because
+  revalidation is driven by `storefronts.updated_at`: an autosaving editor
+  must not purge the live shop's cache on every keystroke.
+- **Preview is a signed token the API verifies.** `POST
+  /storefront-admin/preview` mints a 30-minute token signed with a key derived
+  for previews alone (not a staff or shopper key). The storefront stores it in
+  an httpOnly cookie only after the API accepts it, forwards it on server
+  reads with `no-store`, and the API checks it on every request, overlaying the
+  draft on a COPY of the cached scope. A shop that is not open yet can be
+  previewed (designing before launch is the point) but not reached otherwise.
+- **Framing is closed except for the editor.** Shop pages send
+  `frame-ancestors 'self'`; with a preview cookie, also `ADMIN_ORIGIN`. Editor
+  and shop talk by `postMessage`, each checking the other's origin, and the
+  editor sends theme data, never CSS: the shop builds the CSS with the same
+  validating `themeCss` it renders with.
+- **Premium themes are gated at publish, not preview** (`premiumThemes` plan
+  feature). After a downgrade the live premium theme stays and its content
+  (home sections, menus) still publishes; restyling it or switching to another
+  premium theme is refused (`PLAN_LIMIT_EXCEEDED`).
+
 ---
 
 ## Still open

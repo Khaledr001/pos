@@ -142,6 +142,26 @@ export class StorefrontResolver {
     }
   }
 
+  /**
+   * The store at `host` even while it is switched off, for a PREVIEW only:
+   * staff design a shop before opening it. Never cached, and only reached
+   * after a preview token has verified for this very storefront.
+   */
+  async resolveForPreview(rawHost: string | undefined | null): Promise<StorefrontScope | null> {
+    const host = normalizeHost(rawHost);
+    if (!host) return null;
+    const row = await this.db.runAsPlatformAdmin(async (tx) => {
+      const [found] = await this.scopeQuery(tx)
+        .innerJoin(schema.storefrontDomains, eq(schema.storefrontDomains.storefrontId, schema.storefronts.id))
+        .where(eq(schema.storefrontDomains.domain, host))
+        .limit(1);
+      return found;
+    });
+    // A suspended or deleted business previews nothing; a shop that is merely not open yet does.
+    if (!row || !row.tenantActive || row.tenantDeletedAt || row.suspendedAt) return null;
+    return this.toScope(row, host, true);
+  }
+
   private async load(host: string): Promise<StorefrontScope | null> {
     const row = await this.db.runAsPlatformAdmin(async (tx) => {
       const [found] = await this.scopeQuery(tx)

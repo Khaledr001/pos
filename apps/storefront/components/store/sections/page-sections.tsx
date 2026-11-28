@@ -1,8 +1,9 @@
-import { COMMERCE_SECTION_TYPES, type HomeSection } from "@devsfleet/shared-types";
+import { COMMERCE_SECTION_TYPES, HOME_SECTION_LABELS, resolveThemeOptions, type HomeSection } from "@devsfleet/shared-types";
 import type { HomeData, StoreInfo } from "@devsfleet/storefront-client";
 import type { ReactNode } from "react";
 import { getHome } from "@/lib/data";
 import { orFallback } from "@/lib/fallback";
+import { themeKit } from "@/themes";
 import { BannerStrip } from "./banner-strip";
 import { Brands } from "./brands";
 import { Cards } from "./cards";
@@ -62,14 +63,22 @@ export async function PageSections({ sections, store }: { sections: HomeSection[
   const home = visible.some(needsHome) ? await getHome().catch(orFallback(EMPTY_HOME)) : EMPTY_HOME;
 
   let productRows = 0;
+  const kit = themeKit(store.theme.id);
+  const themeOptions = resolveThemeOptions(store.theme.id, store.theme.options);
+  // Only a preview marks sections up for the editor; the live page's HTML is exactly what it was.
+  const preview = !!store.preview;
   return (
     <>
-      {visible.map((section) => {
+      {visible.map((section, index) => {
         const align = section.style?.align;
         let body: ReactNode;
         switch (section.type) {
           case "hero":
-            body = <Hero settings={section.settings} home={home} store={store} />;
+            body = kit.Hero ? (
+              <kit.Hero settings={section.settings} home={home} store={store} options={themeOptions} first={index === 0} />
+            ) : (
+              <Hero settings={section.settings} home={home} store={store} />
+            );
             break;
           case "trust_badges":
             body = <TrustBadges settings={section.settings} />;
@@ -140,10 +149,17 @@ export async function PageSections({ sections, store }: { sections: HomeSection[
           default:
             return null;
         }
-        return (
+        const band = (
           <SectionBand key={section.id} style={section.style}>
             {body}
           </SectionBand>
+        );
+        return preview ? (
+          <div key={section.id} data-section-id={section.id} data-section-label={HOME_SECTION_LABELS[section.type]}>
+            {band}
+          </div>
+        ) : (
+          band
         );
       })}
     </>

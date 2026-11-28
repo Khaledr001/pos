@@ -1,6 +1,7 @@
 import { eq, schema, type Transaction } from "@devsfleet/db";
 import {
   DEFAULT_STOREFRONT_SETTINGS,
+  draftBlocks,
   resolvePlan,
   resolveStorefrontSettings,
   resolveTenantSettings,
@@ -15,6 +16,7 @@ import { TenantDatabase } from "../../../database/tenant-database.service.js";
 import { StorefrontResolver } from "../context/storefront-resolver.service.js";
 import { assertZonesConsistent, defaultRegionCode, defaultShippingRates, regionPreset } from "../region.js";
 import { checkStorefrontHostname, subdomainLabelProblem, suggestSubdomainLabel } from "../platform-subdomain.js";
+import { assertThemeChangeAllowed, mergeAppearance } from "./appearance-merge.js";
 import type { DomainDto, PaymentAccountDto, SetupStorefrontDto, UpdateSettingsDto } from "./dto.js";
 
 const DELIVERY_SKU = "WEB-DELIVERY";
@@ -124,27 +126,20 @@ export class SettingsAdminService {
     await this.db.run(async (tx) => {
       const storefront = await this.requireStorefront(tx);
       const current = resolveStorefrontSettings(storefront.settings);
-      const { name, isActive, checkout, theme, region, headless, navigation, notifications, site, ...rest } = dto;
+      const { name, isActive, checkout, theme, homeSections, region, headless, navigation, notifications, site, ...rest } = dto;
 
       if (checkout?.fulfilmentBranchId) await this.assertBranch(tx, checkout.fulfilmentBranchId);
       for (const branch of dto.branches ?? []) await this.assertBranch(tx, branch.branchId);
 
       if (headless?.enabled) await this.assertHeadlessAllowed(tx);
 
+      const appearance = mergeAppearance(draftBlocks(current), { theme, homeSections, navigation });
+      await assertThemeChangeAllowed(tx, current.theme, appearance.theme);
+
       const next: StorefrontSettings = {
         ...current,
         ...rest,
-        theme: theme
-          ? {
-              ...current.theme,
-              ...theme,
-              colors: { ...current.theme.colors, ...theme.colors },
-              layout: { ...current.theme.layout, ...theme.layout },
-              announcement: { ...current.theme.announcement, ...theme.announcement },
-              social: theme.social ?? current.theme.social,
-            }
-          : current.theme,
-        navigation: { ...current.navigation, ...navigation },
+        ...appearance,
         site: site
           ? {
               ...current.site,

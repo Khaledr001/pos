@@ -13,6 +13,7 @@ export function ProductImage({
   sizes = "(min-width: 1024px) 25vw, 50vw",
   priority,
   className,
+  frame = "aspect-square bg-paper",
 }: {
   image: { url: string; alt: string } | null;
   name: string;
@@ -20,9 +21,11 @@ export function ProductImage({
   sizes?: string;
   priority?: boolean;
   className?: string;
+  /** Shape and backdrop. Replaces the default rather than adding to it: two aspect classes would fight. */
+  frame?: string;
 }) {
   return (
-    <div className={cn("relative aspect-square overflow-hidden bg-paper", className)}>
+    <div className={cn("relative overflow-hidden", frame, className)}>
       {image ? (
         <Image src={image.url} alt={image.alt} fill sizes={sizes} priority={priority} className="object-contain p-4" />
       ) : (

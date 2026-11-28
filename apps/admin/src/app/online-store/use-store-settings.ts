@@ -16,9 +16,10 @@ export interface StoreOverview {
 }
 
 /**
- * The storefront's settings document for the screens that edit one block of
- * it (appearance, home page, navigation). Each saves only the block it owns,
- * so two tabs open at once cannot overwrite each other's changes.
+ * The storefront's live settings document, for the screens that edit one
+ * operational block of it (site type, notifications). Each saves only the
+ * block it owns, so two tabs open at once cannot overwrite each other's
+ * changes. The LOOK goes through the draft instead: see useStoreDraft.
  */
 export function useStoreSettings() {
   const { tokens } = useAuth();

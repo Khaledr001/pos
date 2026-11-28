@@ -12,7 +12,7 @@ import { EnquiryBox } from "@/components/store/product/enquiry-box";
 import { Gallery } from "@/components/store/product/gallery";
 import { TrackView } from "@/components/store/product/track-view";
 import { RecentlyViewed } from "@/components/store/recently-viewed";
-import { ProductGrid } from "@/components/store/product-card";
+import { ProductGrid } from "@/components/store/product-grid";
 import { cached, publicApi, tags } from "@/lib/api-server";
 import { getForm, getStore } from "@/lib/data";
 import { displayName } from "@/lib/format";

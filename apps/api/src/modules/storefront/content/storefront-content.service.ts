@@ -164,8 +164,13 @@ export class StorefrontContentService {
   }
 
   /** Who the shop is: printed in the footer, on invoices, and on the checkout's COD limit. */
+  preview() {
+    const { preview } = RequestContext.requireStorefront();
+    return { preview: !!preview, expiresAt: preview?.expiresAt ?? null };
+  }
+
   store() {
-    const { name, tenantName, settings, tenantSettings } = RequestContext.requireStorefront();
+    const { name, tenantName, settings, tenantSettings, preview } = RequestContext.requireStorefront();
     const codMax = Money.toMinor(settings.checkout.cod.maxTotal);
     return {
       name: settings.displayName ?? name,
@@ -185,6 +190,7 @@ export class StorefrontContentService {
       site: settings.site,
       // Derived here once so the storefront never re-implements the mode rules; the API enforces the same flags.
       features: resolveSiteFeatures(settings.site),
+      preview: preview ? { expiresAt: preview.expiresAt.toISOString() } : null,
       cod: {
         enabled: settings.checkout.cod.enabled,
         max: Money.toDecimalString(codMax, 2),

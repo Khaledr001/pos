@@ -8,15 +8,36 @@
  * gets its own code — that is what keeps one deployment serving every shop.
  */
 
+import { DEFAULT_THEME_ID, isThemeId, type ThemeId, type ThemeOptions } from "./storefront-themes.js";
+
 const asConst = <const T extends readonly string[]>(values: T) => values;
 
 // ── theme ────────────────────────────────────────────────────────────────
 
-export const THEME_PRESET_IDS = asConst(["workshop", "ocean", "boutique", "fresh", "midnight"]);
+/**
+ * Colour styles. Each belongs to one theme (`THEME_PRESETS[id].theme`); the
+ * first five are Foundry's and predate themes, so their ids never change.
+ */
+export const THEME_PRESET_IDS = asConst([
+  "workshop",
+  "ocean",
+  "boutique",
+  "fresh",
+  "midnight",
+  "ivory",
+  "stone",
+  "gallery",
+  "market",
+  "signal",
+  "volt",
+  "paper",
+  "clay",
+  "sage",
+]);
 export type ThemePresetId = (typeof THEME_PRESET_IDS)[number];
 
 /** Fonts the storefront build ships. A tenant picks one; it cannot load its own. */
-export const FONT_PAIR_IDS = asConst(["barlow", "inter", "poppins", "serif"]);
+export const FONT_PAIR_IDS = asConst(["barlow", "inter", "poppins", "serif", "jakarta"]);
 export type FontPairId = (typeof FONT_PAIR_IDS)[number];
 
 export const RADIUS_STYLES = asConst(["sharp", "soft", "round"]);
@@ -58,7 +79,9 @@ export interface ThemeColors {
 }
 
 export interface StorefrontTheme {
-  /** The preset the colours started from; informational, the colours are what render. */
+  /** The design: which header, footer, product card and stylesheet the shop is drawn with. */
+  id: ThemeId;
+  /** The style the colours started from; informational, the colours are what render. */
   preset: ThemePresetId;
   colors: ThemeColors;
   font: FontPairId;
@@ -76,6 +99,12 @@ export interface StorefrontTheme {
   shareImageUrl: string | null;
   announcement: { enabled: boolean; text: string; href: string | null };
   social: SocialLinks;
+  /**
+   * Each theme's own settings (see THEMES[id].options), kept per theme so
+   * trying another theme and coming back restores them. Read through
+   * `resolveThemeOptions`.
+   */
+  options: Partial<Record<ThemeId, ThemeOptions>>;
 }
 
 export interface SocialLinks {
@@ -89,8 +118,23 @@ export interface SocialLinks {
 }
 export const SOCIAL_NETWORKS = asConst(["instagram", "facebook", "x", "tiktok", "youtube", "linkedin", "snapchat"]);
 
-export const THEME_PRESETS: Record<ThemePresetId, { label: string; blurb: string; colors: ThemeColors; font: FontPairId; radius: RadiusStyle; layout: StorefrontTheme["layout"] }> = {
+export interface ThemePreset {
+  /** The theme this style belongs to. */
+  theme: ThemeId;
+  label: string;
+  blurb: string;
+  colors: ThemeColors;
+  font: FontPairId;
+  radius: RadiusStyle;
+  layout: StorefrontTheme["layout"];
+}
+
+/** Layout for the themes that draw their own header, card and footer: only width and stickiness apply. */
+const OWN_LAYOUT: StorefrontTheme["layout"] = { header: "classic", productCard: "standard", footer: "dark", container: "boxed", stickyHeader: true };
+
+export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
   workshop: {
+    theme: "foundry",
     label: "Workshop",
     blurb: "Graphite and green. Trade counters, tools, building supply.",
     colors: { ink: "#1c2530", accent: "#0e6b53", highlight: "#c9971c", background: "#f4f6f7", surface: "#ffffff" },
@@ -99,6 +143,7 @@ export const THEME_PRESETS: Record<ThemePresetId, { label: string; blurb: string
     layout: { header: "classic", productCard: "standard", footer: "dark", container: "boxed", stickyHeader: true },
   },
   ocean: {
+    theme: "foundry",
     label: "Ocean",
     blurb: "Clean blue on white. Electronics, general retail.",
     colors: { ink: "#10243e", accent: "#1d5fd6", highlight: "#f59e0b", background: "#f5f8fc", surface: "#ffffff" },
@@ -107,6 +152,7 @@ export const THEME_PRESETS: Record<ThemePresetId, { label: string; blurb: string
     layout: { header: "classic", productCard: "bordered", footer: "dark", container: "boxed", stickyHeader: true },
   },
   boutique: {
+    theme: "foundry",
     label: "Boutique",
     blurb: "Warm neutrals and serif headings. Fashion, home, gifts.",
     colors: { ink: "#2b2622", accent: "#8a5a44", highlight: "#b8860b", background: "#faf7f2", surface: "#ffffff" },
@@ -115,6 +161,7 @@ export const THEME_PRESETS: Record<ThemePresetId, { label: string; blurb: string
     layout: { header: "centered", productCard: "minimal", footer: "light", container: "boxed", stickyHeader: true },
   },
   fresh: {
+    theme: "foundry",
     label: "Fresh",
     blurb: "Bright green and rounded corners. Grocery, pharmacy, food.",
     colors: { ink: "#14291d", accent: "#16a34a", highlight: "#f97316", background: "#f6faf6", surface: "#ffffff" },
@@ -123,6 +170,7 @@ export const THEME_PRESETS: Record<ThemePresetId, { label: string; blurb: string
     layout: { header: "compact", productCard: "standard", footer: "light", container: "boxed", stickyHeader: true },
   },
   midnight: {
+    theme: "foundry",
     label: "Midnight",
     blurb: "Near-black with a vivid accent. Gadgets, gaming, auto.",
     colors: { ink: "#0f1115", accent: "#e11d48", highlight: "#facc15", background: "#eef0f3", surface: "#ffffff" },
@@ -130,11 +178,109 @@ export const THEME_PRESETS: Record<ThemePresetId, { label: string; blurb: string
     radius: "soft",
     layout: { header: "compact", productCard: "bordered", footer: "dark", container: "boxed", stickyHeader: true },
   },
+  ivory: {
+    theme: "atelier",
+    label: "Ivory",
+    blurb: "Warm cream, charcoal and bronze.",
+    colors: { ink: "#23201c", accent: "#7a5230", highlight: "#b08d57", background: "#faf7f1", surface: "#ffffff" },
+    font: "serif",
+    radius: "sharp",
+    layout: { ...OWN_LAYOUT, container: "wide" },
+  },
+  stone: {
+    theme: "atelier",
+    label: "Stone",
+    blurb: "Cool greys with a deep teal.",
+    colors: { ink: "#1f2427", accent: "#1d5c63", highlight: "#a2845e", background: "#f3f3f1", surface: "#ffffff" },
+    font: "serif",
+    radius: "sharp",
+    layout: { ...OWN_LAYOUT, container: "wide" },
+  },
+  gallery: {
+    theme: "atelier",
+    label: "Gallery",
+    blurb: "White walls, black type, a brass accent.",
+    colors: { ink: "#111111", accent: "#111111", highlight: "#b8902f", background: "#ffffff", surface: "#ffffff" },
+    font: "serif",
+    radius: "sharp",
+    layout: { ...OWN_LAYOUT, container: "wide" },
+  },
+  market: {
+    theme: "bazaar",
+    label: "Market",
+    blurb: "Trusted blue with a yellow deal colour.",
+    colors: { ink: "#14213d", accent: "#1f4fd1", highlight: "#f2b705", background: "#f2f4f8", surface: "#ffffff" },
+    font: "inter",
+    radius: "soft",
+    layout: { ...OWN_LAYOUT, container: "wide" },
+  },
+  signal: {
+    theme: "bazaar",
+    label: "Signal",
+    blurb: "Bold red for a deals-first shop.",
+    colors: { ink: "#1b1b1f", accent: "#c8102e", highlight: "#f59e0b", background: "#f4f4f5", surface: "#ffffff" },
+    font: "inter",
+    radius: "soft",
+    layout: { ...OWN_LAYOUT, container: "wide" },
+  },
+  volt: {
+    theme: "bazaar",
+    label: "Volt",
+    blurb: "Electric green on graphite.",
+    colors: { ink: "#16181d", accent: "#0b7a3e", highlight: "#e0b100", background: "#f1f3f2", surface: "#ffffff" },
+    font: "barlow",
+    radius: "sharp",
+    layout: { ...OWN_LAYOUT, container: "wide" },
+  },
+  paper: {
+    theme: "studio",
+    label: "Paper",
+    blurb: "Black on white, nothing else.",
+    colors: { ink: "#141414", accent: "#141414", highlight: "#c2410c", background: "#ffffff", surface: "#ffffff" },
+    font: "jakarta",
+    radius: "soft",
+    layout: OWN_LAYOUT,
+  },
+  clay: {
+    theme: "studio",
+    label: "Clay",
+    blurb: "Terracotta on a warm off-white.",
+    colors: { ink: "#2a211c", accent: "#a8452a", highlight: "#d08a2e", background: "#fbf8f4", surface: "#ffffff" },
+    font: "jakarta",
+    radius: "round",
+    layout: OWN_LAYOUT,
+  },
+  sage: {
+    theme: "studio",
+    label: "Sage",
+    blurb: "Muted green, soft and calm.",
+    colors: { ink: "#1e2a24", accent: "#3f6b55", highlight: "#b7791f", background: "#f7f9f7", surface: "#ffffff" },
+    font: "jakarta",
+    radius: "round",
+    layout: OWN_LAYOUT,
+  },
 };
+
+/** The styles a theme offers, its default first. */
+export function presetsForTheme(theme: ThemeId): ThemePresetId[] {
+  return THEME_PRESET_IDS.filter((id) => THEME_PRESETS[id].theme === theme);
+}
+
+/**
+ * The look a theme starts with: its first style's colours, font, corners and
+ * layout, over what the shop already has. Brand assets, the announcement,
+ * social links and every theme's saved options belong to the shop and are kept.
+ */
+export function switchTheme(current: StorefrontTheme, theme: ThemeId): StorefrontTheme {
+  const presetId = presetsForTheme(theme)[0]!;
+  const p = THEME_PRESETS[presetId];
+  return { ...current, id: theme, preset: presetId, colors: { ...p.colors }, font: p.font, radius: p.radius, layout: { ...p.layout } };
+}
 
 export const DEFAULT_THEME_PRESET: ThemePresetId = "workshop";
 
 export const DEFAULT_THEME: StorefrontTheme = {
+  id: DEFAULT_THEME_ID,
   preset: DEFAULT_THEME_PRESET,
   colors: THEME_PRESETS.workshop.colors,
   font: THEME_PRESETS.workshop.font,
@@ -144,6 +290,7 @@ export const DEFAULT_THEME: StorefrontTheme = {
   shareImageUrl: null,
   announcement: { enabled: false, text: "", href: null },
   social: {},
+  options: {},
 };
 
 // ── page sections ────────────────────────────────────────────────────────
@@ -598,6 +745,9 @@ export function resolveTheme(stored: Partial<StorefrontTheme> | undefined): Stor
     layout: { ...d.layout, ...s.layout },
     announcement: { ...d.announcement, ...s.announcement },
     social: { ...d.social, ...s.social },
+    // A theme this build does not ship (removed, or saved by a newer build) draws as the default.
+    id: isThemeId(s.id) ? s.id : DEFAULT_THEME_ID,
+    options: { ...s.options },
   };
 }
 

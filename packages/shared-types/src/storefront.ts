@@ -229,6 +229,24 @@ export interface StorefrontSettings {
   site: SiteSettings;
 }
 
+/**
+ * The blocks a draft covers: how the shop looks, not how it operates. Site
+ * mode, region, payments, domains and notifications are switches that take
+ * effect at once and never go through a draft.
+ */
+export const DRAFT_SETTINGS_KEYS = ["theme", "homeSections", "navigation"] as const;
+export type StorefrontDraftSettings = Pick<StorefrontSettings, (typeof DRAFT_SETTINGS_KEYS)[number]>;
+
+/** The draft-covered blocks of a settings document, resolved. */
+export function draftBlocks(settings: StorefrontSettings): StorefrontDraftSettings {
+  return { theme: settings.theme, homeSections: settings.homeSections, navigation: settings.navigation };
+}
+
+/** A stored draft or version, resolved over the defaults like live settings are. */
+export function resolveDraftSettings(stored: unknown): StorefrontDraftSettings {
+  return draftBlocks(resolveStorefrontSettings(stored));
+}
+
 export const DEFAULT_SHIPPING_RATES: ShippingRate[] = [
   { emirate: "DUBAI", baseFee: "20.00", baseWeightKg: 5, perKgFee: "2.00", freeOver: "300.00", maxWeightKg: 30, etaDays: 1, active: true },
   { emirate: "SHARJAH", baseFee: "20.00", baseWeightKg: 5, perKgFee: "2.00", freeOver: "300.00", maxWeightKg: 30, etaDays: 1, active: true },

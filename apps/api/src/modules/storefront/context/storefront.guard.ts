@@ -1,3 +1,4 @@
+import { resolveDraftSettings } from "@devsfleet/shared-types";
 import { AppError, ERROR_CODES } from "@devsfleet/shared-utils";
 import {
   applyDecorators,
@@ -9,10 +10,12 @@ import {
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { Request } from "express";
-import { RequestContext } from "../../../common/context/request-context.js";
+import { RequestContext, type StorefrontScope } from "../../../common/context/request-context.js";
 import { Public } from "../../../common/decorators/index.js";
+import { TenantDatabase } from "../../../database/tenant-database.service.js";
 import { readCookie, SHOPPER_ACCESS_COOKIE, storefrontHost } from "./cookies.js";
 import { assertSiteFeature, type SiteFeatureKey } from "./site-features.js";
+import { PREVIEW_HEADER, PreviewTokens } from "./preview-tokens.service.js";
 import { ShopperTokens } from "./shopper-tokens.service.js";
 import { StorefrontResolver } from "./storefront-resolver.service.js";
 
@@ -38,13 +41,26 @@ export class StorefrontGuard implements CanActivate {
     private readonly resolver: StorefrontResolver,
     private readonly tokens: ShopperTokens,
     private readonly reflector: Reflector,
+    private readonly previews: PreviewTokens,
+    private readonly db: TenantDatabase,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
 
-    const storefront = await this.resolver.resolve(storefrontHost(request));
-    if (!storefront) {
+    const previewHeader = request.headers[PREVIEW_HEADER];
+    const previewToken = typeof previewHeader === "string" ? previewHeader : undefined;
+    const host = storefrontHost(request);
+
+    const live = await this.resolver.resolve(host);
+    const found = live ?? (previewToken ? await this.resolver.resolveForPreview(host) : null);
+    if (!found) {
+      throw new AppError(ERROR_CODES.STOREFRONT_NOT_FOUND, "No online store is set up at this address.");
+    }
+    const storefront = await this.withPreview(found, previewToken);
+    // A shop that is not open yet is reachable only AS a preview: a token
+    // that fails to verify must not open it to the public.
+    if (!live && !storefront.preview) {
       throw new AppError(ERROR_CODES.STOREFRONT_NOT_FOUND, "No online store is set up at this address.");
     }
     RequestContext.setStorefront(storefront);
@@ -69,6 +85,26 @@ export class StorefrontGuard implements CanActivate {
       throw new AppError(ERROR_CODES.SHOPPER_AUTH_REQUIRED, "Sign in to continue.");
     }
     return true;
+  }
+
+  /**
+   * The store as its preview token asks to see it: the draft look over the
+   * live settings. Anything short of a valid token for THIS storefront is
+   * ignored, not refused, so a stale preview cookie shows the live shop.
+   *
+   * Returns a copy: the resolver's scope is cached and shared by every
+   * visitor, and a preview must never leak into it.
+   */
+  private async withPreview(storefront: StorefrontScope, token: string | undefined): Promise<StorefrontScope> {
+    if (!token) return storefront;
+    const preview = await this.previews.verify(token);
+    if (!preview || preview.tenantId !== storefront.tenantId || preview.storefrontId !== storefront.id) return storefront;
+    const draft = await this.db.runAs(storefront.tenantId, (tx) => tx.query.storefrontDrafts.findFirst({ columns: { settings: true } }));
+    return {
+      ...storefront,
+      settings: draft ? { ...storefront.settings, ...resolveDraftSettings(draft.settings) } : storefront.settings,
+      preview: { expiresAt: preview.expiresAt },
+    };
   }
 }
 

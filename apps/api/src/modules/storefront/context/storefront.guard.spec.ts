@@ -1,7 +1,7 @@
 import { DEFAULT_STOREFRONT_SETTINGS, DEFAULT_TENANT_SETTINGS } from "@devsfleet/shared-types";
 import { AppError, ERROR_CODES } from "@devsfleet/shared-utils";
 import { Reflector } from "@nestjs/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { RequestContext, type StorefrontScope } from "../../../common/context/request-context.js";
 import type { ShopperTokens } from "./shopper-tokens.service.js";
 import { RequireShopper, StorefrontGuard } from "./storefront.guard.js";
@@ -37,7 +37,7 @@ describe("StorefrontGuard", () => {
           : null,
   } as unknown as ShopperTokens;
 
-  const guard = new StorefrontGuard(resolver, tokens, new Reflector());
+  const guard = new StorefrontGuard(resolver, tokens, new Reflector(), { verify: vi.fn(async () => null) } as never, {} as never);
 
   const contextFor = (headers: Record<string, string>, requireShopper = false) => {
     class Decorated {
@@ -99,6 +99,49 @@ describe("StorefrontGuard", () => {
     const attempt = run(() => guard.canActivate(contextFor({ host: "shop-a.example", cookie: "sf_at=b" }, true)));
     await expect(attempt).rejects.toBeInstanceOf(AppError);
     await expect(attempt).rejects.toMatchObject({ code: ERROR_CODES.SHOPPER_AUTH_REQUIRED });
+  });
+
+  describe("preview", () => {
+    const draftTheme = { ...DEFAULT_STOREFRONT_SETTINGS.theme, id: "atelier" as const };
+    /** "p-a" previews shop A; "p-other" is a valid preview token for a different storefront of tenant A. */
+    const previews = {
+      verify: async (token: string) =>
+        token === "p-a"
+          ? { tenantId: "tenant-a", storefrontId: "sf-a", expiresAt: new Date(Date.now() + 60_000) }
+          : token === "p-other"
+            ? { tenantId: "tenant-a", storefrontId: "sf-other", expiresAt: new Date(Date.now() + 60_000) }
+            : null,
+    };
+    const db = {
+      runAs: vi.fn(async (_tenant: string, fn: (tx: unknown) => Promise<unknown>) =>
+        fn({ query: { storefrontDrafts: { findFirst: async () => ({ settings: { theme: draftTheme } }) } } }),
+      ),
+    };
+    const previewGuard = new StorefrontGuard(resolver, tokens, new Reflector(), previews as never, db as never);
+
+    it("renders the draft look for a valid preview token for this storefront", async () => {
+      const { store } = await run(() => previewGuard.canActivate(contextFor({ host: "shop-a.example", "x-storefront-preview": "p-a" })));
+      expect(store.storefront?.settings.theme.id).toBe("atelier");
+      expect(store.storefront?.preview).toBeDefined();
+      expect(db.runAs).toHaveBeenCalledWith("tenant-a", expect.any(Function));
+    });
+
+    it("never writes the draft into the cached scope every visitor shares", async () => {
+      await run(() => previewGuard.canActivate(contextFor({ host: "shop-a.example", "x-storefront-preview": "p-a" })));
+      expect(shopA.settings.theme.id).toBe("foundry");
+      expect(shopA.preview).toBeUndefined();
+    });
+
+    it("shows the live shop for a token minted for another storefront", async () => {
+      const { store } = await run(() => previewGuard.canActivate(contextFor({ host: "shop-a.example", "x-storefront-preview": "p-other" })));
+      expect(store.storefront?.settings.theme.id).toBe("foundry");
+      expect(store.storefront?.preview).toBeUndefined();
+    });
+
+    it("shows the live shop for a forged or expired token", async () => {
+      const { store } = await run(() => previewGuard.canActivate(contextFor({ host: "shop-a.example", "x-storefront-preview": "forged" })));
+      expect(store.storefront?.preview).toBeUndefined();
+    });
   });
 });
 

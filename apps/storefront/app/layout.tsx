@@ -1,10 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Barlow_Condensed, Inter, Playfair_Display, Poppins } from "next/font/google";
+import { Barlow, Barlow_Condensed, Inter, Playfair_Display, Plus_Jakarta_Sans, Poppins } from "next/font/google";
+import { Suspense } from "react";
+import { PreviewBar } from "@/components/store/preview-bar";
+import { PreviewBridge } from "@/components/store/preview-bridge";
 import { StoreConfigProvider } from "@/lib/store-config";
 import { getStore } from "@/lib/data";
 import { siteOrigin } from "@/lib/site";
+import { adminOrigin } from "@/lib/preview";
 import { FONT_VARIABLES, themeColor, themeCss } from "@/lib/theme";
 import "./globals.css";
+import "../themes/themes.css";
 
 // Only the pair a shop chose is applied to <html> below, and only Barlow (the
 // default pair) is preloaded, so a shop never downloads fonts it does not use.
@@ -23,6 +28,7 @@ const barlowCondensed = Barlow_Condensed({
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], preload: false });
 const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight: ["400", "500", "600", "700"], preload: false });
 const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"], preload: false });
+const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], weight: ["400", "500", "600", "700"], preload: false });
 
 const FONT_CLASS: Record<string, string> = {
   "--font-barlow": barlow.variable,
@@ -30,6 +36,7 @@ const FONT_CLASS: Record<string, string> = {
   "--font-inter": inter.variable,
   "--font-poppins": poppins.variable,
   "--font-playfair": playfair.variable,
+  "--font-jakarta": jakarta.variable,
 };
 
 /** Titled with the tenant's own store name: one storefront build serves every shop. */
@@ -69,6 +76,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       {/* Browser extensions (Grammarly, password managers) stamp attributes onto <body> before React hydrates. */}
       <body
         className="min-h-full flex flex-col"
+        data-theme={theme.id}
+        data-preview={store.preview ? "true" : undefined}
         data-header={theme.layout.header}
         data-card={theme.layout.productCard}
         data-footer={theme.layout.footer}
@@ -84,6 +93,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           {children}
         </StoreConfigProvider>
+        {store.preview && (
+          <>
+            <PreviewBar />
+            <Suspense>
+              <PreviewBridge adminOrigin={adminOrigin()} />
+            </Suspense>
+          </>
+        )}
       </body>
     </html>
   );
