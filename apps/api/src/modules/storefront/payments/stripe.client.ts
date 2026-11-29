@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { PaymentProvider, PaymentSession, PaymentSessionRequest } from "./payment-provider.js";
+import type { PaymentProvider, PaymentSession, PaymentSessionRequest, RefundTarget } from "./payment-provider.js";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 /** Stripe's own recommendation: refuse a signature older than five minutes. */
@@ -53,7 +53,7 @@ export class StripeClient implements PaymentProvider {
     return { providerRef: session.id, redirectUrl: session.url };
   }
 
-  async refund(providerRef: string, amountMinor: number): Promise<void> {
+  async refund({ providerRef }: RefundTarget, amountMinor: number): Promise<void> {
     const session = await this.call<{ payment_intent: string | { id: string } | null }>("GET", `/checkout/sessions/${encodeURIComponent(providerRef)}`);
     const intent = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
     if (!intent) throw new Error("That Stripe session has no payment to refund.");

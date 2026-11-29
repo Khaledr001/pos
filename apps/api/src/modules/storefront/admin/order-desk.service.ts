@@ -9,7 +9,7 @@ import { OrdersService } from "../../orders/orders.service.js";
 import { StorefrontResolver } from "../context/storefront-resolver.service.js";
 import { canTransition, HANDOVER, nextStatuses } from "../orders/web-order-status.js";
 import { WebOrdersService } from "../orders/web-orders.service.js";
-import { StripeClient } from "../payments/stripe.client.js";
+import { StorefrontPaymentsService } from "../payments/payments.service.js";
 import { toWire } from "../wire.js";
 import type { ListWebOrdersDto, ShipmentDto, TransitionDto } from "./dto.js";
 
@@ -30,6 +30,7 @@ export class OrderDeskService {
     private readonly orders: OrdersService,
     private readonly webOrders: WebOrdersService,
     private readonly resolver: StorefrontResolver,
+    private readonly payments: StorefrontPaymentsService,
   ) {}
 
   async list(dto: ListWebOrdersDto) {
@@ -134,6 +135,7 @@ export class OrderDeskService {
             id: p.id,
             provider: p.provider,
             providerRef: p.providerRef,
+            providerTxnId: p.providerTxnId,
             method: toWire(p.method),
             amount: p.amount,
             status: toWire(p.status),
@@ -176,7 +178,10 @@ export class OrderDeskService {
               events: s.events.map((e) => ({ status: e.status, rawStatus: e.rawStatus, note: e.note, source: e.source, at: e.occurredAt, codCollected: e.codCollected })),
             };
           }),
-          canRefund: web.status === "cancelled" && web.paymentStatus === "paid" && payments.some((p) => p.status === "paid" && p.provider !== "cod"),
+          canRefund:
+            web.status === "cancelled" &&
+            (web.paymentStatus === "paid" || web.paymentStatus === "partially_paid") &&
+            payments.some((p) => p.status === "paid" && p.provider !== "cod"),
         };
       }),
     );
@@ -205,7 +210,7 @@ export class OrderDeskService {
             await this.orders.markReadyInTransaction(tx, id);
           }
           await tx.update(schema.webOrders).set({ status: to }).where(eq(schema.webOrders.orderId, id));
-          const refundNote = to === "cancelled" && web.paymentStatus === "paid" ? " Paid online — refund it from this order." : "";
+          const refundNote = to === "cancelled" && (web.paymentStatus === "paid" || web.paymentStatus === "partially_paid") ? " Paid online — refund it from this order if it should be returned." : "";
           await this.webOrders.recordEvent(tx, id, to, `${dto.note ?? ""}${refundNote}`.trim() || null, user.id);
         }),
       );
@@ -233,37 +238,46 @@ export class OrderDeskService {
   }
 
   /**
-   * Return an online payment for a cancelled order, through the gateway it
-   * was taken on. Cash on delivery has nothing to return — it was never
-   * collected.
+   * Return the online payments of a cancelled order, through the gateway each
+   * was taken on: the whole order, or the bKash advance of a cash-on-delivery
+   * order. Cash on delivery has nothing to return — it was never collected.
    */
   async refund(id: string) {
     const user = RequestContext.requireUser();
     return this.withStorefront(async () => {
-      const { web, payment, account } = await this.db.run(async (tx) => {
+      const { web, paid } = await this.db.run(async (tx) => {
         const web = await this.requireWeb(tx, id);
-        const payment = await tx.query.webPayments.findFirst({
-          where: (t, { and: a, eq: e }) => a(e(t.orderId, id), e(t.status, "paid")),
+        const paid = await tx.query.webPayments.findMany({
+          where: (t, { and: a, eq: e, ne: n }) => a(e(t.orderId, id), e(t.status, "paid"), n(t.provider, "cod")),
         });
-        const account = await tx.query.storefrontPaymentAccounts.findFirst({
-          where: (t, { and: a, eq: e }) => a(e(t.provider, "stripe"), e(t.isActive, true)),
-        });
-        return { web, payment, account };
+        return { web, paid };
       });
       if (web.status !== "cancelled") throw new AppError(ERROR_CODES.CONFLICT, "Cancel the order before refunding it.");
-      if (!payment || payment.provider === "cod") throw new AppError(ERROR_CODES.CONFLICT, "This order has no online payment to refund.");
+      if (paid.length === 0) throw new AppError(ERROR_CODES.CONFLICT, "This order has no online payment to refund.");
 
-      const amountMinor = Number(Money.roundTo(Money.toMinor(payment.amount), 2) / 100n);
-      if (payment.provider === "stripe") {
-        if (!account) throw new AppError(ERROR_CODES.PAYMENT_FAILED, "The Stripe account this was paid on is no longer connected. Refund it from Stripe.");
-        await new StripeClient(account.secretKey).refund(payment.providerRef!, amountMinor);
+      for (const payment of paid) {
+        const amountMinor = Number(Money.roundTo(Money.toMinor(payment.amount), 2) / 100n);
+        const gateway = await this.db.run((tx) => this.payments.gatewayFor(tx, payment.provider));
+        if (!gateway) {
+          const name = payment.provider === "bkash" ? "bKash" : "Stripe";
+          throw new AppError(ERROR_CODES.PAYMENT_FAILED, `The ${name} account this was paid on is no longer connected. Refund it from ${name}.`);
+        }
+        try {
+          await gateway.refund({ providerRef: payment.providerRef!, providerTxnId: payment.providerTxnId }, amountMinor, `Order cancelled (${web.trackingToken.slice(0, 8)})`);
+        } catch (error) {
+          throw new AppError(ERROR_CODES.PAYMENT_FAILED, `The refund was not accepted: ${error instanceof Error ? error.message : "gateway error"}`);
+        }
+        // One payment at a time, so a refund that fails half way leaves the ones already returned recorded.
+        await this.db.run((tx) =>
+          tx.update(schema.webPayments).set({ status: "refunded", refundedAmount: payment.amount }).where(eq(schema.webPayments.id, payment.id)),
+        );
       }
-      // devpay: nothing moved, nothing to send back.
 
+      const { tenantSettings } = RequestContext.requireStorefront();
+      const total = paid.reduce((sum, p) => Money.add(sum, Money.toMinor(p.amount)), 0n);
       await this.db.run(async (tx) => {
-        await tx.update(schema.webPayments).set({ status: "refunded" }).where(eq(schema.webPayments.id, payment.id));
         await tx.update(schema.webOrders).set({ status: "refunded", paymentStatus: "refunded" }).where(eq(schema.webOrders.orderId, id));
-        await this.webOrders.recordEvent(tx, id, "refunded", `Refunded ${payment.amount} to the original payment.`, user.id);
+        await this.webOrders.recordEvent(tx, id, "refunded", `Refunded ${Money.formatMoney(total, { currency: tenantSettings.currency.base })} to the original payment.`, user.id);
       });
       return this.detail(id);
     });
@@ -278,24 +292,29 @@ export class OrderDeskService {
    */
   private async handOver(id: string, web: typeof schema.webOrders.$inferSelect, dto: TransitionDto) {
     const user = RequestContext.requireUser();
-    const { items, total, providerRef } = await this.withStorefront(() =>
+    const { items, total, online } = await this.withStorefront(() =>
       this.db.run(async (tx) => {
         const order = await tx.query.orders.findFirst({ where: (t, { eq: e }) => e(t.id, id) });
         const items = await tx.query.orderItems.findMany({ where: (t, { eq: e }) => e(t.orderId, id) });
-        const paid = await tx.query.webPayments.findFirst({
-          where: (t, { and: a, eq: e }) => a(e(t.orderId, id), e(t.status, "paid")),
+        const online = await tx.query.webPayments.findMany({
+          where: (t, { and: a, eq: e, ne: n }) => a(e(t.orderId, id), e(t.status, "paid"), n(t.provider, "cod")),
         });
-        return { items, total: order!.total, providerRef: paid?.providerRef ?? null };
+        return { items, total: order!.total, online };
       }),
     );
 
-    const prepaid = web.paymentStatus === "paid";
-    if (!prepaid && !dto.payment) {
-      throw new AppError(ERROR_CODES.VALIDATION_FAILED, "Record how this cash-on-delivery order was paid.");
+    // What was paid online (all of it, or a bKash advance), then whatever is still owed in cash.
+    const payments: { method: "cash" | "card" | "bank_transfer"; amount: string; reference?: string }[] = online.map((p) => onlineTender(p, web.trackingToken));
+    const rest = online.reduce((owed, p) => Money.subtract(owed, Money.toMinor(p.amount)), Money.toMinor(total));
+    if (Money.isPositive(rest)) {
+      if (!dto.payment) throw new AppError(ERROR_CODES.VALIDATION_FAILED, "Record how this cash-on-delivery order was paid.");
+      payments.push({
+        method: dto.payment.method,
+        amount: Money.toDecimalString(rest, 4),
+        ...(dto.payment.reference ? { reference: dto.payment.reference } : {}),
+      });
     }
-    const payment = prepaid
-      ? { method: "card" as const, amount: String(total), reference: providerRef ?? `web:${web.trackingToken}` }
-      : { method: dto.payment!.method, amount: String(total), ...(dto.payment!.reference ? { reference: dto.payment!.reference } : {}) };
+    const prepaid = !Money.isPositive(rest);
 
     await this.withStorefront(() =>
       this.orders.fulfill(id, {
@@ -306,7 +325,7 @@ export class OrderDeskService {
           }))
           .filter((line) => line.quantity > 0),
         cashSessionId: dto.payment?.cashSessionId ?? null,
-        payments: [payment],
+        payments,
       }),
     );
 
@@ -352,4 +371,16 @@ export class OrderDeskService {
     }
     return fn();
   }
+}
+
+/**
+ * An online payment as a tender on the sale. A wallet payment lands in the
+ * shop's bank like a transfer, and the POS has no wallet tender yet, so bKash
+ * is recorded as a bank transfer carrying its transaction id.
+ */
+function onlineTender(p: { provider: string; providerRef: string | null; providerTxnId: string | null; amount: string }, trackingToken: string) {
+  if (p.provider === "bkash" || p.provider === "devbkash") {
+    return { method: "bank_transfer" as const, amount: p.amount, reference: `bkash:${p.providerTxnId ?? p.providerRef ?? trackingToken}`.slice(0, 100) };
+  }
+  return { method: "card" as const, amount: p.amount, reference: p.providerRef ?? `web:${trackingToken}` };
 }

@@ -5,6 +5,7 @@ import {
   resolvePlan,
   resolveStorefrontSettings,
   resolveTenantSettings,
+  type PaymentGateway,
   type StorefrontSettings,
 } from "@devsfleet/shared-types";
 import { AppError, ERROR_CODES, variantSearchKey } from "@devsfleet/shared-utils";
@@ -17,7 +18,8 @@ import { StorefrontResolver } from "../context/storefront-resolver.service.js";
 import { assertZonesConsistent, defaultRegionCode, defaultShippingRates, regionPreset } from "../region.js";
 import { checkStorefrontHostname, subdomainLabelProblem, suggestSubdomainLabel } from "../platform-subdomain.js";
 import { assertThemeChangeAllowed, mergeAppearance } from "./appearance-merge.js";
-import type { DomainDto, PaymentAccountDto, SetupStorefrontDto, UpdateSettingsDto } from "./dto.js";
+import { PaymentAccountsService } from "../payments/payment-accounts.service.js";
+import type { BkashAccountDto, DomainDto, PaymentAccountDto, SetupStorefrontDto, UpdateSettingsDto } from "./dto.js";
 
 const DELIVERY_SKU = "WEB-DELIVERY";
 
@@ -29,6 +31,7 @@ export class SettingsAdminService {
   constructor(
     private readonly db: TenantDatabase,
     private readonly resolver: StorefrontResolver,
+    private readonly paymentAccounts: PaymentAccountsService,
     config: ConfigService<Env, true>,
   ) {
     this.baseDomain = config.get("STOREFRONT_BASE_DOMAIN", { infer: true }) ?? null;
@@ -52,10 +55,7 @@ export class SettingsAdminService {
       const platform = this.platformDomain(tenant?.name);
       if (!storefront) return { storefront: null, planAllows, planAllowsHeadless, platform };
 
-      const [domains, account] = await Promise.all([
-        tx.query.storefrontDomains.findMany({ orderBy: (t, { desc }) => desc(t.isPrimary) }),
-        tx.query.storefrontPaymentAccounts.findFirst({ where: (t, { eq: e }) => e(t.provider, "stripe") }),
-      ]);
+      const domains = await tx.query.storefrontDomains.findMany({ orderBy: (t, { desc }) => desc(t.isPrimary) });
       return {
         planAllows,
         planAllowsHeadless,
@@ -63,15 +63,7 @@ export class SettingsAdminService {
         storefront: { id: storefront.id, name: storefront.name, isActive: storefront.isActive },
         settings: resolveStorefrontSettings(storefront.settings),
         domains: domains.map((d) => ({ id: d.id, domain: d.domain, isPrimary: d.isPrimary })),
-        // The secrets themselves are never sent back, only whether they are set.
-        paymentAccount: account
-          ? {
-              provider: account.provider,
-              isActive: account.isActive,
-              keyHint: `${account.secretKey.slice(0, 8)}…${account.secretKey.slice(-4)}`,
-              webhookPath: `/storefront/payments/stripe/webhook/${account.id}`,
-            }
-          : null,
+        ...(await this.paymentAccounts.view()),
       };
     });
   }
@@ -165,6 +157,7 @@ export class SettingsAdminService {
           ...checkout,
           cod: { ...current.checkout.cod, ...checkout?.cod },
           card: { ...current.checkout.card, ...checkout?.card },
+          bkash: { ...current.checkout.bkash, ...checkout?.bkash },
           // Not editable here: it must stay the tenant's own non-stock delivery line.
           deliveryVariantId: current.checkout.deliveryVariantId ?? (await this.ensureDeliveryVariant(tx, tenantId)),
         },
@@ -217,23 +210,21 @@ export class SettingsAdminService {
   }
 
   async setPaymentAccount(dto: PaymentAccountDto) {
-    await this.db.run(async (tx) => {
-      const tenantId = RequestContext.requireTenantId();
-      await tx
-        .insert(schema.storefrontPaymentAccounts)
-        .values({ tenantId, provider: "stripe", secretKey: dto.secretKey, webhookSecret: dto.webhookSecret })
-        .onConflictDoUpdate({
-          target: [schema.storefrontPaymentAccounts.tenantId, schema.storefrontPaymentAccounts.provider],
-          set: { secretKey: dto.secretKey, webhookSecret: dto.webhookSecret, isActive: true, updatedAt: new Date() },
-        });
-    });
+    await this.paymentAccounts.saveStripe(RequestContext.requireTenantId(), { secretKey: dto.secretKey, webhookSecret: dto.webhookSecret });
     return this.get();
   }
 
-  async removePaymentAccount() {
-    await this.db.run((tx) =>
-      tx.update(schema.storefrontPaymentAccounts).set({ isActive: false }).where(eq(schema.storefrontPaymentAccounts.provider, "stripe")),
-    );
+  async setBkashAccount(dto: BkashAccountDto) {
+    await this.paymentAccounts.saveBkash(RequestContext.requireTenantId(), dto);
+    return this.get();
+  }
+
+  async testBkashAccount() {
+    return this.paymentAccounts.testBkash();
+  }
+
+  async removePaymentAccount(provider: PaymentGateway = "stripe") {
+    await this.paymentAccounts.deactivate(provider);
     return this.get();
   }
 

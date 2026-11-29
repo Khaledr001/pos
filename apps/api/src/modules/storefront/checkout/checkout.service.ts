@@ -70,9 +70,10 @@ export class CheckoutService {
       const issues = (await this.carts.issues(tx, priced, { branchIds })).filter(
         (issue) => !(issue.code === "PICKUP_ONLY_ITEMS" && method === "pickup"),
       );
-      const gateway = await this.payments.gateway(tx);
+      const gateways = await this.payments.gateways(tx);
       const money = this.carts.moneyOf();
       const deliveryNet = deliveryLine ? this.deliveryNet(deliveryLine) : 0n;
+      const advance = this.payments.codAdvance(method, deliveryLine ? this.lineGross(deliveryLine) : 0n, gateways);
 
       return {
         deliveryMethod: toWire(method),
@@ -90,7 +91,7 @@ export class CheckoutService {
         couponCode: priced.cart?.couponCode ?? null,
         couponError: priced.couponError,
         totals: this.carts.totalsView(totals, deliveryNet),
-        paymentMethods: this.payments.options(totals.total, method, gateway),
+        paymentMethods: this.payments.options(totals.total, method, gateways, advance),
         issues,
         canPlace:
           priced.lines.length > 0 &&
@@ -155,7 +156,11 @@ export class CheckoutService {
         throw new AppError(ERROR_CODES.PRICE_CHANGED, "Your order total has changed. Please review your order.");
       }
 
-      const option = this.payments.options(totals.total, delivery.method, await this.payments.gateway(tx)).find(
+      const gateways = await this.payments.gateways(tx);
+      // The delivery charge paid upfront by bKash on a cash-on-delivery order, from this order's own delivery line.
+      const advance =
+        dto.paymentMethod === "cod" ? this.payments.codAdvance(delivery.method, delivery.line ? this.lineGross(delivery.line) : 0n, gateways) : 0n;
+      const option = this.payments.options(totals.total, delivery.method, gateways, advance).find(
         (o) => o.method === toWire(dto.paymentMethod),
       );
       if (!option?.available) {
@@ -204,7 +209,8 @@ export class CheckoutService {
       if (order.totals.total !== totals.total) throw new Error("Order total diverged from the checkout total");
       await this.orders.confirmInTransaction(tx, order.id);
 
-      const isCod = dto.paymentMethod === "cod";
+      // Placed now only when nothing is owed online first.
+      const isCod = dto.paymentMethod === "cod" && !Money.isPositive(advance);
       const tenantId = RequestContext.requireTenantId();
       const { id: storefrontId } = RequestContext.requireStorefront();
       const [web] = await tx
@@ -236,14 +242,20 @@ export class CheckoutService {
         })
         .returning();
 
-      await this.webOrders.recordEvent(tx, order.id, isCod ? "placed" : "pending_payment", isCod ? "Order placed online." : "Awaiting online payment.");
-      if (isCod) {
+      await this.webOrders.recordEvent(
+        tx,
+        order.id,
+        isCod ? "placed" : "pending_payment",
+        isCod ? "Order placed online." : Money.isPositive(advance) ? "Awaiting the delivery charge by bKash." : "Awaiting online payment.",
+      );
+      if (dto.paymentMethod === "cod") {
+        // The cash the courier or the counter collects: everything but the advance.
         await tx.insert(schema.webPayments).values({
           tenantId,
           orderId: order.id,
           provider: "cod",
           method: "cod",
-          amount: Money.toDecimalString(totals.total, 4),
+          amount: Money.toDecimalString(Money.subtract(totals.total, advance), 4),
           status: "pending",
         });
       }
@@ -390,6 +402,12 @@ export class CheckoutService {
     return { variantId: variant.id, unitPrice: Money.toDecimalString(unitPrice, 4), taxPercent };
   }
 
+  /** The delivery line as the shopper pays it, VAT included: the same figure the order's own document gives it. */
+  private lineGross(line: DeliveryLine): bigint {
+    const { tenantSettings } = RequestContext.requireStorefront();
+    return calculateLine({ quantity: "1", unitPrice: line.unitPrice, taxPercent: line.taxPercent }, tenantSettings.tax.mode, tenantSettings.currency.decimals).total;
+  }
+
   private deliveryNet(line: DeliveryLine): bigint {
     const { tenantSettings } = RequestContext.requireStorefront();
     return calculateLine({ quantity: "1", unitPrice: line.unitPrice, taxPercent: line.taxPercent }, tenantSettings.tax.mode, tenantSettings.currency.decimals).net;
@@ -397,9 +415,7 @@ export class CheckoutService {
 
   private async deliveryGross(tx: Transaction, netFee: bigint): Promise<bigint> {
     const line = await this.deliveryLine(tx, netFee);
-    if (!line) return 0n;
-    const { tenantSettings } = RequestContext.requireStorefront();
-    return calculateLine({ quantity: "1", unitPrice: line.unitPrice, taxPercent: line.taxPercent }, tenantSettings.tax.mode, tenantSettings.currency.decimals).total;
+    return line ? this.lineGross(line) : 0n;
   }
 
   private async deliveryVariantExists(tx: Transaction): Promise<boolean> {

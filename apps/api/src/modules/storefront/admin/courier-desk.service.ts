@@ -52,7 +52,7 @@ export class CourierDeskService {
           orderBy: (t, { asc }) => [asc(t.label)],
         });
         const suggested = accounts.find((a) => a.branchId === order.branchId) ?? accounts.find((a) => a.isDefault) ?? accounts[0] ?? null;
-        const cod = this.codFor(web, order.total);
+        const cod = await this.codFor(tx, web, order.total);
         const { tenantSettings } = RequestContext.requireStorefront();
         return {
           accounts: accounts.map((a) => ({
@@ -84,7 +84,7 @@ export class CourierDeskService {
       this.db.run(async (tx) => {
         const { web, order } = await this.requireCourierOrder(tx, orderId);
         const { tenantSettings } = RequestContext.requireStorefront();
-        const cod = dto.collectCod === false ? 0n : this.codFor(web, order.total);
+        const cod = dto.collectCod === false ? 0n : await this.codFor(tx, web, order.total);
         return {
           merchantRef: order.orderNumber,
           parcel: this.parcelFor(web, order.total),
@@ -115,7 +115,7 @@ export class CourierDeskService {
           throw new AppError(ERROR_CODES.COURIER_NOT_CONFIGURED, "Add the pickup address to this courier account first, in Settings → Couriers.");
         }
         const { tenantSettings } = RequestContext.requireStorefront();
-        const cod = dto.collectCod === false ? 0n : this.codFor(web, order.total);
+        const cod = dto.collectCod === false ? 0n : await this.codFor(tx, web, order.total);
         const [{ value: earlier } = { value: 0 }] = await tx.select({ value: count() }).from(schema.webShipments).where(eq(schema.webShipments.orderId, orderId));
         const parcel: ShipmentParcel = { ...this.parcelFor(web, order.total), ...(dto.note ? { note: dto.note } : {}), ...(dto.description ? { description: dto.description } : {}) };
         try {
@@ -247,7 +247,7 @@ export class CourierDeskService {
           .update(schema.webShipments)
           .set({ handoverState: "done", needsAttention: false, attentionReason: null })
           .where(and(eq(schema.webShipments.id, shipment.id), eq(schema.webShipments.orderId, orderId)));
-        const refundNote = web.paymentStatus === "paid" ? " Paid online — refund it from this order." : "";
+        const refundNote = web.paymentStatus === "paid" || web.paymentStatus === "partially_paid" ? " Paid online — refund it from this order if it should be returned." : "";
         await this.webOrders.recordEvent(tx, orderId, "cancelled", `${dto.note ?? `Returned by ${shipment.courier}.`}${refundNote}`, user.id);
       }),
     );
@@ -274,9 +274,18 @@ export class CourierDeskService {
     return shipment;
   }
 
-  /** Cash to collect: the whole order for an unpaid cash-on-delivery order, nothing otherwise. */
-  private codFor(web: { paymentMethod: string; paymentStatus: string }, total: string): bigint {
-    return web.paymentMethod === "cod" && web.paymentStatus !== "paid" ? Money.toMinor(total) : 0n;
+  /**
+   * Cash to collect: what a cash-on-delivery order still owes — the whole
+   * total, or the rest after a delivery charge paid upfront by bKash.
+   */
+  private async codFor(tx: Transaction, web: { orderId: string; paymentMethod: string; paymentStatus: string }, total: string): Promise<bigint> {
+    if (web.paymentMethod !== "cod" || web.paymentStatus === "paid") return 0n;
+    const paid = await tx.query.webPayments.findMany({
+      where: (t, { and: a, eq: e, ne: n }) => a(e(t.orderId, web.orderId), e(t.status, "paid"), n(t.provider, "cod")),
+      columns: { amount: true },
+    });
+    const owed = paid.reduce((rest, p) => Money.subtract(rest, Money.toMinor(p.amount)), Money.toMinor(total));
+    return Money.isPositive(owed) ? owed : 0n;
   }
 
   /** The recipient and address, as checkout captured them. */

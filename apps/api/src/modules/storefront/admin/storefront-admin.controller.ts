@@ -25,6 +25,8 @@ import {
   ListWebOrdersSchema,
   PageSchema,
   PaymentAccountSchema,
+  BkashAccountSchema,
+  type BkashAccountDto,
   ProductLinksSchema,
   RejectTradeSchema,
   SetupStorefrontSchema,
@@ -390,7 +392,28 @@ export class SettingsAdminController {
   @RequirePermissions("storefront:write", "settings:write")
   @Audited("storefront_payment_accounts", "remove")
   removePaymentAccount() {
-    return this.settings.removePaymentAccount();
+    return this.settings.removePaymentAccount("stripe");
+  }
+
+  /** The shop's bKash merchant account. Credentials are write-only and encrypted. */
+  @Put("payment-account/bkash")
+  @RequirePermissions("storefront:write", "settings:write")
+  @Audited("storefront_payment_accounts", "set_bkash")
+  setBkashAccount(@Body(zodPipe(BkashAccountSchema)) dto: BkashAccountDto) {
+    return this.settings.setBkashAccount(dto);
+  }
+
+  @Post("payment-account/bkash/test")
+  @RequirePermissions("storefront:write", "settings:write")
+  testBkashAccount() {
+    return this.settings.testBkashAccount();
+  }
+
+  @Delete("payment-account/bkash")
+  @RequirePermissions("storefront:write", "settings:write")
+  @Audited("storefront_payment_accounts", "remove_bkash")
+  removeBkashAccount() {
+    return this.settings.removePaymentAccount("bkash");
   }
 }
 

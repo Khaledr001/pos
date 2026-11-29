@@ -136,6 +136,16 @@ export function CheckoutForm({ offerWhatsappUpdates = false }: { offerWhatsappUp
   const availablePayments = quote?.paymentMethods.filter((p) => p.available) ?? [];
   const payment = availablePayments.some((p) => p.method === chosenPayment) ? chosenPayment : (availablePayments[0]?.method ?? null);
 
+  const payNow = quote?.paymentMethods.find((p) => p.method === payment)?.payNow;
+  const payLabel =
+    payment === "BKASH" && quote
+      ? `Pay ${quote.totals.total.formatted} with bKash`
+      : payNow
+        ? `Place order and pay ${payNow.formatted} by bKash`
+        : payment === "COD"
+          ? "Place order"
+          : "Place order and pay";
+
   const courierBlocked = method === "COURIER" && quote && !quote.courier.available && quote.courier.reason !== "NO_ADDRESS";
   const courierMessage = useMemo(() => {
     switch (quote?.courier.reason) {
@@ -345,6 +355,12 @@ export function CheckoutForm({ offerWhatsappUpdates = false }: { offerWhatsappUp
               {quote?.paymentMethods.map((p) => (
                 <Choice key={p.method} name="payment" checked={payment === p.method} onChange={() => setPayment(p.method)} disabled={!p.available}>
                   <span className="font-medium">{p.label}</span>
+                  {p.payNow && p.available && (
+                    <span className="block text-sm text-steel">
+                      Pay the {p.payNow.formatted} delivery charge now by bKash, the rest on delivery
+                    </span>
+                  )}
+                  {p.method === "BKASH" && p.available && <span className="block text-sm text-steel">Pay from your bKash account</span>}
                   {p.reason && <span className="block text-sm text-steel">{p.reason}</span>}
                 </Choice>
               ))}
@@ -405,14 +421,17 @@ export function CheckoutForm({ offerWhatsappUpdates = false }: { offerWhatsappUp
             disabled={!quote || !payment || !method || !!courierBlocked || !contact.fullName || !contact.email || !contact.phone}
           >
             <Lock className="size-4" aria-hidden />
-            {payment === "COD" ? "Place order" : "Place order and pay"}
+            {payLabel}
           </Button>
           <p className="text-sm text-steel">
             By placing your order you agree to our{" "}
             <Link href="/pages/terms" className="underline">
               terms
             </Link>
-            . Card payments are handled by our payment provider; we never see your card number.
+            .{" "}
+            {payment === "BKASH" || payNow
+              ? "You'll approve the payment in bKash with your wallet number, code and PIN; we never see your PIN."
+              : "Card payments are handled by our payment provider; we never see your card number."}
           </p>
         </aside>
       </div>

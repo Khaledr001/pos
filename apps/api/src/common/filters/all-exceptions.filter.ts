@@ -269,6 +269,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         return HttpStatus.SERVICE_UNAVAILABLE;
       case ERROR_CODES.STORAGE_UNAVAILABLE:
       case ERROR_CODES.COURIER_UNAVAILABLE:
+      case ERROR_CODES.PAYMENT_GATEWAY_UNAVAILABLE:
         // 503: the courier is down or slow; nothing about the request is wrong.
         return HttpStatus.SERVICE_UNAVAILABLE;
       case ERROR_CODES.IMAGE_FETCH_FAILED:

@@ -11,6 +11,7 @@ import type {
   CouponType,
   DeliveryMethod,
   Emirate,
+  PaymentGateway,
   ProductLinkKind,
   StockAlertStatus,
   CourierCode,
@@ -588,12 +589,17 @@ export const webPayments = pgTable(
     method: varchar({ length: 20 }).$type<WebPaymentMethod>().notNull(),
     amount: money().notNull(),
     status: varchar({ length: 20 }).$type<WebPaymentStatus>().notNull(),
+    /** The gateway's transaction id once money moved (bKash `trxID`); what a refund and the shop's statement name. */
+    providerTxnId: varchar({ length: 64 }),
+    refundedAmount: money().notNull().default("0"),
     raw: jsonb(),
     ...timestamps(),
   },
   (t) => [
     uniqueIndex("uq_web_payments_provider_ref").on(t.provider, t.providerRef),
     index("idx_web_payments_order").on(t.orderId),
+    // The bKash sweep: payments still waiting for the shopper or for us to execute.
+    index("idx_web_payments_pending").on(t.provider, t.createdAt).where(sql`status = 'pending'`),
   ],
 );
 
@@ -710,26 +716,37 @@ export const courierShipmentEvents = pgTable(
 );
 
 /**
- * A tenant's own card gateway account. A row per tenant, never an env var: on
- * a platform, one key would put every shop's takings into one merchant
- * account.
+ * A tenant's own payment gateway account (Stripe, bKash). A row per tenant and
+ * gateway, never an env var: on a platform, one key would put every shop's
+ * takings into one merchant account.
  *
  * Stripe calls back at `/storefront/payments/stripe/webhook/:id`, and that id
  * is how a webhook — which carries no storefront host — finds its tenant
  * before any tenant context exists, through runAsPlatformAdmin, exactly like a
  * WhatsApp phone number id.
  *
- * SECRETS ARE STORED IN PLAINTEXT — the same known, deliberate gap as
- * `whatsapp_accounts`, closed by the same future envelope-encryption work.
+ * Credentials live in `credentialsEnc` (SecretBox, JSON). `secretKey` and
+ * `webhookSecret` are the old plaintext Stripe columns: the API encrypts any
+ * row still using them at boot and empties them; a later migration drops them.
  */
 export const storefrontPaymentAccounts = pgTable(
   "storefront_payment_accounts",
   {
     id: primaryId(),
     ...tenantScope(),
-    provider: varchar({ length: 30 }).notNull(),
-    secretKey: text().notNull(),
-    webhookSecret: text().notNull(),
+    provider: varchar({ length: 30 }).$type<PaymentGateway>().notNull(),
+    mode: varchar({ length: 10 }).$type<"sandbox" | "live">().notNull().default("live"),
+    credentialsEnc: text(),
+    /** Legacy plaintext (Stripe). Emptied at boot once encrypted into `credentialsEnc`. */
+    secretKey: text(),
+    webhookSecret: text(),
+    /** A gateway's cached access token (bKash grant token), encrypted; shared by every API instance. */
+    tokenCacheEnc: text(),
+    tokenExpiresAt: timestamp({ withTimezone: true }),
+    refreshExpiresAt: timestamp({ withTimezone: true }),
+    lastTestAt: timestamp({ withTimezone: true }),
+    lastTestOk: boolean(),
+    lastTestMessage: varchar({ length: 300 }),
     ...activeFlag(),
     ...timestamps(),
   },

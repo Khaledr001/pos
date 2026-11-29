@@ -93,7 +93,7 @@ interface Overview {
   storefront: { id: string; name: string; isActive: boolean } | null;
   settings?: Settings;
   domains?: { id: string; domain: string; isPrimary: boolean }[];
-  paymentAccount?: { provider: string; isActive: boolean; keyHint: string; webhookPath: string } | null;
+  paymentAccount?: { provider: string; isActive: boolean; keyHint: string | null; webhookPath: string } | null;
 }
 
 interface Branch { id: string; name: string; code: string }
@@ -122,7 +122,6 @@ export default function OnlineStorePage() {
   const [newAddress, setNewAddress] = useState<ShopAddress>(null);
   // Bumped after a domain is added, so the picker remounts empty.
   const [pickerKey, setPickerKey] = useState(0);
-  const [stripe, setStripe] = useState({ secretKey: "", webhookSecret: "" });
   const [setupCountry, setSetupCountry] = useState<string | null>(null);
   const [newZone, setNewZone] = useState("");
   const [originsText, setOriginsText] = useState("");
@@ -223,7 +222,8 @@ export default function OnlineStorePage() {
 
   const save = () => {
     if (!draft) return;
-    const { deliveryVariantId: _fixed, ...checkout } = draft.checkout;
+    // Only what this page edits: the payment switches belong to the Payments tab, and sending them back would undo a change made there.
+    const checkout = { stockSafetyBuffer: draft.checkout.stockSafetyBuffer, fulfilmentBranchId: draft.checkout.fulfilmentBranchId };
     return run(
       () =>
         api.patch<Overview>(
@@ -467,9 +467,7 @@ export default function OnlineStorePage() {
 
           <Card className="space-y-4 p-5">
             <h2 className="text-sm font-semibold">Checkout</h2>
-            <div className="grid gap-4 md:grid-cols-4">
-              <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" className="h-4 w-4" checked={draft.checkout.cod.enabled} onChange={(e) => setDraft({ ...draft, checkout: { ...draft.checkout, cod: { ...draft.checkout.cod, enabled: e.target.checked } } })} /> Cash on delivery</label>
-              <Field label={`Cash on delivery up to (incl. ${taxLabel})`}><Input inputMode="decimal" value={draft.checkout.cod.maxTotal} onChange={(e) => setDraft({ ...draft, checkout: { ...draft.checkout, cod: { ...draft.checkout.cod, maxTotal: e.target.value } } })} /></Field>
+            <div className="grid gap-4 md:grid-cols-2">
               <Field label="Stock held back from the website" hint="Units per branch the counter keeps, so both cannot sell the last one."><Input type="number" min={0} value={draft.checkout.stockSafetyBuffer} onChange={(e) => setDraft({ ...draft, checkout: { ...draft.checkout, stockSafetyBuffer: Number(e.target.value) } })} /></Field>
               <Field label="Courier orders ship from">
                 {/* With none set, the placeholder says so — the native select showed
@@ -486,30 +484,15 @@ export default function OnlineStorePage() {
             </div>
           </Card>
 
-          <Card className="space-y-4 p-5">
-            <div className="flex items-center gap-2"><CreditCard className="h-4 w-4" /><h2 className="text-sm font-semibold">Card payments (Stripe)</h2></div>
-            <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" className="h-4 w-4" checked={draft.checkout.card.enabled} onChange={(e) => setDraft({ ...draft, checkout: { ...draft.checkout, card: { enabled: e.target.checked } } })} /> Offer card, Apple Pay and Google Pay</label>
-            {overview.paymentAccount?.isActive ? (
-              <div className="space-y-2 text-xs">
-                <div>Connected: <span className="font-mono">{overview.paymentAccount.keyHint}</span></div>
-                <Field label="Webhook URL" hint="In Stripe → Developers → Webhooks, send checkout.session.* events here.">
-                  <Input readOnly value={`${getApiOrigin()}/api/v1${overview.paymentAccount.webhookPath}`} onFocus={(e) => e.currentTarget.select()} />
-                </Field>
-                {mayWrite && maySettings && (
-                  <Button size="sm" variant="outline" onClick={() => void run(() => api.delete<Overview>("/storefront-admin/settings/payment-account", auth), "Stripe disconnected.")}>Disconnect</Button>
-                )}
+          <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+            <div className="flex items-center gap-2">
+              <CreditCard className="h-4 w-4" aria-hidden />
+              <div>
+                <h2 className="text-sm font-semibold">Payments</h2>
+                <p className="text-xs text-muted-foreground">Cash on delivery, cards and wallets, by country, are set up on their own tab.</p>
               </div>
-            ) : (
-              mayWrite && maySettings && (
-                <div className="grid max-w-2xl gap-3 md:grid-cols-3">
-                  <Input type="password" placeholder="sk_live_…" value={stripe.secretKey} onChange={(e) => setStripe({ ...stripe, secretKey: e.target.value })} />
-                  <Input type="password" placeholder="whsec_…" value={stripe.webhookSecret} onChange={(e) => setStripe({ ...stripe, webhookSecret: e.target.value })} />
-                  <Button size="sm" disabled={!stripe.secretKey || !stripe.webhookSecret || saving} onClick={() => void run(() => api.put<Overview>("/storefront-admin/settings/payment-account", stripe, auth), "Stripe connected.").then(() => setStripe({ secretKey: "", webhookSecret: "" }))}>
-                    Connect Stripe
-                  </Button>
-                </div>
-              )
-            )}
+            </div>
+            <Button asChild size="sm" variant="outline"><Link href="/online-store/payments">Manage payments</Link></Button>
           </Card>
 
           {/* min-w-0: a wide table inside would otherwise stretch the card,

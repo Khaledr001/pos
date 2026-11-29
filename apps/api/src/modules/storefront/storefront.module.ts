@@ -53,7 +53,9 @@ import { MailService } from "./notifications/mail.service.js";
 import { NotificationEnqueueService } from "./notifications/notification-enqueue.service.js";
 import { NotificationSweepService } from "./notifications/notification-sweep.service.js";
 import { PaymentExpiryService } from "./payments/payment-expiry.service.js";
-import { DevPaymentsController, StripeWebhookController } from "./payments/payments.controller.js";
+import { StorefrontPaymentsController, StripeWebhookController } from "./payments/payments.controller.js";
+import { PaymentAccountsService } from "./payments/payment-accounts.service.js";
+import { SecretBoxService } from "../../common/crypto/secret-box.service.js";
 import { StorefrontPaymentsService } from "./payments/payments.service.js";
 import { StorefrontPricing } from "./pricing/storefront-pricing.service.js";
 import { QuotesAdminController } from "./admin/quotes-admin.controller.js";
@@ -89,7 +91,7 @@ import { StockAlertsService } from "./stock-alerts/stock-alerts.service.js";
     CheckoutController,
     WebOrdersController,
     StripeWebhookController,
-    DevPaymentsController,
+    StorefrontPaymentsController,
     DomainCheckController,
     StockAlertsController,
     QuotesController,
@@ -125,6 +127,8 @@ import { StockAlertsService } from "./stock-alerts/stock-alerts.service.js";
     CheckoutService,
     WebOrdersService,
     StorefrontPaymentsService,
+    PaymentAccountsService,
+    SecretBoxService,
     PaymentExpiryService,
     RevalidationService,
     OrderDeskService,

@@ -52,7 +52,7 @@ are checked against the resolved one.
 | `web_orders`, `web_order_events`, `web_payments`, `web_shipments` | The shopper's side of an `orders` row: contact, delivery, payment, timeline |
 | `stock_alert_subscriptions` | "Notify me when it's back": variant, lowercased email, optional phone, status `pending` / `notified` / `cancelled`, unsubscribe token |
 | `web_quotes`, `web_quote_items` | A trade buyer's request for a price, snapshotted like an order; staff-set `quoted_unit_price` per line |
-| `storefront_payment_accounts` | The tenant's own Stripe account |
+| `storefront_payment_accounts` | The tenant's own gateway accounts (Stripe, bKash); credentials encrypted |
 
 `categories` and `brands` gained `description`/SEO/`is_featured` columns.
 
@@ -105,7 +105,17 @@ are checked against the resolved one.
 
 ## Payments
 
-- Each tenant connects **its own** Stripe account (Admin → Online Store). There
+- **Website → Payments** lists every gateway, labelled by country and currency
+  (`PAYMENT_GATEWAY_CATALOG` in `shared-types/payment-gateways.ts`). A business
+  may sell in several countries, so any gateway can be connected and switched
+  on. The labels only say where each one works; the shop's own country decides
+  the sort order, not what is allowed.
+  - Filters: search, country, type and status, kept in the URL.
+  - A gateway that can't charge in the shop's currency is flagged, and the
+    checkout never shows it to shoppers.
+  - Coming-soon gateways (Nagad, SSLCommerz, Tabby, Tamara) are listed but
+    can't be switched on.
+- Each tenant connects **its own** Stripe account (Website → Payments). There
   is no platform-wide key. Stripe calls
   `/api/v1/storefront/payments/stripe/webhook/<account id>`. The id routes the
   webhook to its tenant, and the signature is checked with that account's own
@@ -113,7 +123,13 @@ are checked against the resolved one.
 - Card orders reserve stock at placement. An unpaid one is cancelled, and its
   stock released, after the payment window (45 min) plus 15 min.
 - `STOREFRONT_DEV_PAYMENTS=true` sends card checkouts to a test page with
-  "Pay" and "Decline". The API refuses to boot with it in production.
+  "Pay" and "Decline", and bKash checkouts to a bKash simulator (approve,
+  cancel, low balance). The API refuses to boot with it in production.
+- **bKash** (Bangladesh): full payment, or cash on delivery with the delivery
+  charge paid upfront. See [BKASH.md](BKASH.md).
+- Gateway credentials are encrypted (SecretBox, `APP_ENCRYPTION_KEY`) in
+  `credentials_enc` and never returned. Old plaintext Stripe keys are encrypted
+  when the API starts; a later migration drops the two plaintext columns.
 
 ## Back-in-stock alerts
 
@@ -720,8 +736,8 @@ still publish; restyling it is refused.
 - **Couriers:** only the built-in test courier is bookable through the API so far
   (see [COURIERS.md](COURIERS.md)); real couriers follow per phase. Typing a
   courier and tracking number by hand still works for any courier.
-- **Payment credentials are plaintext** in `storefront_payment_accounts`, the
-  same known gap as `whatsapp_accounts`.
+- **WhatsApp credentials are plaintext** in `whatsapp_accounts` (payment
+  credentials are encrypted now).
 - **Themes:** no Arabic / right-to-left theme yet (the storefront has no RTL).
   Restoring a version that turned a text page into a sections page does not
   turn it back; switch it to text in Pages & banners (its text is kept).

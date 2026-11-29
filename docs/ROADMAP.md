@@ -169,8 +169,12 @@ checks pass.
 - [ ] Fixed-amount coupons (needs a line discount amount on sales)
 - [x] Courier integrations, Phase 0 ([COURIERS.md](COURIERS.md)) — courier accounts, booking from the order, status by webhook + polling, delivery confirmation, returns, COD remittance; built-in test courier
 - [ ] Couriers Phase 1–3: Steadfast + Aramex, then Pathao + RedX, then Paperfly, Jeebly, Quiqup, iMile (each needs a merchant account and API docs)
+- [x] bKash ([BKASH.md](BKASH.md)) — full payment and cash on delivery with the delivery charge upfront; return + sweep settlement, retry, refunds; simulator. Needs a bKash merchant account for sandbox/live
+- [ ] Nagad
+- [ ] A "mobile wallet" POS tender with its own day-close total (bKash is recorded as a bank transfer today)
 - [ ] Tabby / Tamara
-- [ ] Encrypt payment credentials at rest (with `whatsapp_accounts`)
+- [x] Encrypt payment credentials at rest
+- [ ] Encrypt `whatsapp_accounts` credentials; drop the plaintext Stripe columns
 
 ## UAE e-invoicing (PINT AE) — see [EINVOICING.md](EINVOICING.md)
 

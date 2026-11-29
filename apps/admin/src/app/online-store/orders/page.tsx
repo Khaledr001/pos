@@ -60,7 +60,9 @@ interface WebOrderDetail {
   shipments: { courier: string; trackingNumber: string | null; trackingUrl: string | null; createdAt: string }[];
   timeline: { status: string; note: string | null; at: string }[];
   invoice: { number: string; issuedAt: string } | null;
-  payments: { provider: string; method: string; amount: string; status: string }[];
+  payments: { provider: string; providerTxnId?: string | null; method: string; amount: string; status: string }[];
+  amountPaid?: { formatted: string; amount: string };
+  amountDue?: { formatted: string; amount: string };
   nextStatuses: string[];
   canRefund: boolean;
   courierShipments: CourierShipment[];
@@ -425,6 +427,16 @@ export default function OnlineOrdersPage() {
                 <Row label={taxLabel} value={selected.totals.vat.formatted} />
                 <Row label="Total" value={selected.totals.total.formatted} strong />
                 {selected.invoice && <Row label="Tax invoice" value={selected.invoice.number} />}
+                {selected.payments
+                  .filter((p) => p.provider !== "cod" && (p.status === "PAID" || p.status === "REFUNDED"))
+                  .map((p, i) => (
+                    <Row
+                      key={i}
+                      label={`${p.status === "REFUNDED" ? "Refunded" : "Paid"} by ${p.provider === "bkash" || p.provider === "devbkash" ? "bKash" : "card"}${p.providerTxnId ? ` · ${p.providerTxnId}` : ""}`}
+                      value={formatMoney(p.amount)}
+                    />
+                  ))}
+                {selected.paymentStatus === "PARTIALLY_PAID" && selected.amountDue && <Row label="Cash to collect" value={selected.amountDue.formatted} strong />}
               </div>
 
               {selected.notes && <p className="rounded-lg bg-secondary/50 p-3 text-xs">{selected.notes}</p>}

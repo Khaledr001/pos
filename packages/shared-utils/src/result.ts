@@ -163,6 +163,8 @@ export const ERROR_CODES = {
   COURIER_REJECTED: "COURIER_REJECTED",
   /** The courier could not be reached or failed; try again later. */
   COURIER_UNAVAILABLE: "COURIER_UNAVAILABLE",
+  /** The payment gateway (bKash) could not be reached or is under maintenance; try again shortly. */
+  PAYMENT_GATEWAY_UNAVAILABLE: "PAYMENT_GATEWAY_UNAVAILABLE",
   /** This courier needs its own city/zone/area chosen for the address. */
   COURIER_LOCATION_REQUIRED: "COURIER_LOCATION_REQUIRED",
   /** The order already has a live courier booking. */

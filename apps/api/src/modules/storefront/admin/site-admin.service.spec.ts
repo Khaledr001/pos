@@ -76,7 +76,7 @@ function setup(seed: Seed = {}) {
   const db = { run: async (fn: (t: unknown) => unknown) => fn(tx) } as unknown as TenantDatabase;
   const resolver = { invalidateTenant: () => undefined } as unknown as StorefrontResolver;
   const config = { get: () => undefined } as never;
-  const settingsService = new SettingsAdminService(db, resolver, config);
+  const settingsService = new SettingsAdminService(db, resolver, { view: async () => ({}) } as never, config);
   const service = new SiteAdminService(db, resolver, settingsService);
 
   const apply = (template: SiteTemplateId, over: Partial<ApplyTemplateDto> = {}) =>

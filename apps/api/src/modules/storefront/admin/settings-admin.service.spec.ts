@@ -35,7 +35,7 @@ function setup(stored: Partial<StorefrontSettings> = {}, planId = "pro", forms: 
   const db = { run: async (fn: (t: unknown) => unknown) => fn(tx) } as unknown as TenantDatabase;
   const resolver = { invalidateTenant: () => undefined } as unknown as StorefrontResolver;
   const config = { get: () => undefined } as never;
-  const service = new SettingsAdminService(db, resolver, config);
+  const service = new SettingsAdminService(db, resolver, { view: async () => ({}) } as never, config);
   const update = (dto: UpdateSettingsDto) =>
     RequestContext.run({ requestId: "t", startedAt: 0, tenantId: "tenant-1" } as never, () => service.update(dto));
   return { update, writes, latest: () => writes.at(-1)!.settings };

@@ -52,6 +52,11 @@ export default async function SuccessPage({ searchParams }: PageProps<"/checkout
           <div>
             <dt className="text-steel">Payment</dt>
             <dd className="font-medium">{PAYMENT_METHOD[order.paymentMethod]}</dd>
+            {order.paymentStatus === "PARTIALLY_PAID" && order.amountPaid && order.amountDue && (
+              <dd className="text-sm text-steel">
+                {order.amountPaid.formatted} paid by bKash, {order.amountDue.formatted} on delivery
+              </dd>
+            )}
           </div>
           <div>
             <dt className="text-steel">{DELIVERY_METHOD[order.deliveryMethod]}</dt>

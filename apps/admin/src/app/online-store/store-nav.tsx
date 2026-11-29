@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ClipboardList, FileText, Palette, Settings, Shapes, type LucideIcon } from "lucide-react";
+import { Bell, ClipboardList, CreditCard, FileText, Palette, Settings, Shapes, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
  */
 const TABS: readonly { href: string; label: string; icon: LucideIcon; exact?: boolean; also?: readonly string[] }[] = [
   { href: "/online-store", label: "Settings", icon: Settings, exact: true },
+  { href: "/online-store/payments", label: "Payments", icon: CreditCard },
   { href: "/online-store/site", label: "Site type", icon: Shapes },
   { href: "/online-store/design", label: "Design", icon: Palette },
   { href: "/online-store/content", label: "Pages & banners", icon: FileText },

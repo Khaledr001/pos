@@ -1,4 +1,5 @@
 import {
+  BKASH_COD_ADVANCES,
   BANNER_PLACEMENTS,
   CUSTOMER_TYPES,
   PAGE_LAYOUTS,
@@ -277,6 +278,7 @@ export const UpdateSettingsSchema = z.object({
     .object({
       cod: z.object({ enabled: z.boolean(), maxTotal: decimal }).optional(),
       card: z.object({ enabled: z.boolean() }).optional(),
+      bkash: z.object({ enabled: z.boolean(), codAdvance: z.enum(BKASH_COD_ADVANCES) }).optional(),
       stockSafetyBuffer: z.coerce.number().int().min(0).max(100_000).optional(),
       fulfilmentBranchId: z.string().uuid().nullable().optional(),
     })
@@ -320,3 +322,14 @@ export const PaymentAccountSchema = z.object({
   webhookSecret: z.string().trim().regex(/^whsec_[A-Za-z0-9]{10,}$/, "A Stripe webhook secret starts whsec_"),
 });
 export type PaymentAccountDto = z.infer<typeof PaymentAccountSchema>;
+
+/** bKash merchant credentials. Write-only: a blank field keeps what is stored. */
+const bkashField = z.string().trim().max(500).optional().transform((v) => v || undefined);
+export const BkashAccountSchema = z.object({
+  mode: z.enum(["sandbox", "live"]),
+  appKey: bkashField,
+  appSecret: bkashField,
+  username: bkashField,
+  password: bkashField,
+});
+export type BkashAccountDto = z.infer<typeof BkashAccountSchema>;

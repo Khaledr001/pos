@@ -160,7 +160,8 @@ export function OrderDetail({
   const f = makeFormatFor(store);
   const message = statusMessage(order, f);
   const addr = order.shippingAddress;
-  const cod = order.paymentMethod === "COD" && order.paymentStatus === "PENDING";
+  const cod = order.paymentMethod === "COD" && (order.paymentStatus === "PENDING" || order.paymentStatus === "PARTIALLY_PAID");
+  const advance = order.paymentStatus === "PARTIALLY_PAID" && order.amountPaid && order.amountDue ? { paid: order.amountPaid, due: order.amountDue } : null;
   const endTime = order.pickup?.slotEnd ? f.time(order.pickup.slotEnd) : null;
   const { totals } = order;
 
@@ -328,8 +329,11 @@ export function OrderDetail({
 
           <Panel title="Payment">
             <p className="font-medium">{PAYMENT_METHOD[order.paymentMethod]}</p>
+            {advance && <p className="text-steel">Delivery charge paid by bKash: {advance.paid.formatted}</p>}
             <p className="text-steel">
-              {cod ? (pickup ? "Pay at the counter when you collect" : "Pay the driver on delivery") : PAYMENT_STATUS[order.paymentStatus]}
+              {cod
+                ? `${pickup ? "Pay at the counter when you collect" : "Pay the driver on delivery"}${advance ? `: ${advance.due.formatted}` : ""}`
+                : PAYMENT_STATUS[order.paymentStatus]}
             </p>
           </Panel>
 

@@ -176,7 +176,7 @@ export class WebOrdersService {
     });
     if (!order || !web) throw new AppError(ERROR_CODES.NOT_FOUND, "We could not find that order.");
 
-    const [items, pickupBranch, invoice] = await Promise.all([
+    const [items, pickupBranch, invoice, paidOnline] = await Promise.all([
       tx
         .select({
           id: schema.orderItems.id,
@@ -209,6 +209,9 @@ export class WebOrdersService {
           })
         : null,
       this.invoiceSale(tx, orderId),
+      tx.query.webPayments
+        .findMany({ where: (t, { and: a, eq: e, ne: n }) => a(e(t.orderId, orderId), e(t.status, "paid"), n(t.provider, "cod")), columns: { amount: true } })
+        .then((rows) => rows.reduce((sum, r) => Money.add(sum, Money.toMinor(r.amount)), 0n)),
     ]);
 
     const packagingUnitIds = [...new Set(items.map((i) => i.unitId).filter((id): id is string => !!id))];
@@ -230,6 +233,9 @@ export class WebOrdersService {
       status: toWire(web.status),
       paymentStatus: toWire(web.paymentStatus),
       paymentMethod: toWire(web.paymentMethod),
+      // Paid online so far (all of it, or a bKash delivery-charge advance), and what is left for delivery.
+      amountPaid: money(paidOnline),
+      amountDue: money(Money.isPositive(Money.subtract(Money.toMinor(order.total), paidOnline)) ? Money.subtract(Money.toMinor(order.total), paidOnline) : 0n),
       deliveryMethod: toWire(web.deliveryMethod),
       placedAt: web.placedAt,
       createdAt: web.createdAt,

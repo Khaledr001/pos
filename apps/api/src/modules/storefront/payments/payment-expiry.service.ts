@@ -5,9 +5,12 @@ import { StorefrontPaymentsService } from "./payments.service.js";
 import { PAYMENT_WINDOW_MINUTES } from "./stripe.client.js";
 
 const SWEEP_EVERY_MS = 5 * 60_000;
+/** bKash payments are asked about more often: a shopper who closed the tab after the PIN is waiting for their order. */
+const RECONCILE_EVERY_MS = 2 * 60_000;
 
 /**
- * Releases the stock held by card checkouts nobody paid for.
+ * Releases the stock held by online checkouts nobody paid for, and settles
+ * bKash payments whose shopper never came back to the shop.
  *
  * A plain interval rather than a queue: cancelling is idempotent (it skips an
  * order that is no longer pending_payment), so two API instances sweeping at
@@ -18,6 +21,7 @@ const SWEEP_EVERY_MS = 5 * 60_000;
 export class PaymentExpiryService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(PaymentExpiryService.name);
   private timer: NodeJS.Timeout | null = null;
+  private reconcileTimer: NodeJS.Timeout | null = null;
 
   constructor(
     private readonly payments: StorefrontPaymentsService,
@@ -28,10 +32,22 @@ export class PaymentExpiryService implements OnModuleInit, OnModuleDestroy {
     if (this.config.get("NODE_ENV", { infer: true }) === "test") return;
     this.timer = setInterval(() => void this.sweep(), SWEEP_EVERY_MS);
     this.timer.unref();
+    this.reconcileTimer = setInterval(() => void this.reconcile(), RECONCILE_EVERY_MS);
+    this.reconcileTimer.unref();
   }
 
   onModuleDestroy(): void {
     if (this.timer) clearInterval(this.timer);
+    if (this.reconcileTimer) clearInterval(this.reconcileTimer);
+  }
+
+  async reconcile(): Promise<void> {
+    try {
+      const settled = await this.payments.reconcilePending();
+      if (settled > 0) this.logger.log(`Settled ${settled} bKash payment(s) the shopper never came back from`);
+    } catch (error) {
+      this.logger.error({ err: error }, "bKash payment reconciliation failed");
+    }
   }
 
   async sweep(): Promise<void> {

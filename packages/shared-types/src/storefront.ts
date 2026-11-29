@@ -71,18 +71,27 @@ export type TradeStatus = (typeof TRADE_STATUSES)[number];
 export const DELIVERY_METHODS = asConst(["courier", "pickup"]);
 export type DeliveryMethod = (typeof DELIVERY_METHODS)[number];
 
-export const WEB_PAYMENT_METHODS = asConst(["card", "apple_pay", "google_pay", "cod"]);
+export const WEB_PAYMENT_METHODS = asConst(["card", "apple_pay", "google_pay", "bkash", "cod"]);
 export type WebPaymentMethod = (typeof WEB_PAYMENT_METHODS)[number];
 
 export const WEB_PAYMENT_STATUSES = asConst([
   "pending",
   "authorized",
   "paid",
+  /** An order whose advance (the delivery charge, by bKash) is paid; the rest is cash on delivery. */
+  "partially_paid",
   "failed",
   "refunded",
   "partially_refunded",
 ]);
 export type WebPaymentStatus = (typeof WEB_PAYMENT_STATUSES)[number];
+
+export const BKASH_COD_ADVANCES = asConst(["off", "delivery"]);
+export type BkashCodAdvance = (typeof BKASH_COD_ADVANCES)[number];
+
+/** Online gateways a shop connects its own merchant account for. */
+export const PAYMENT_GATEWAYS = asConst(["stripe", "bkash"]);
+export type PaymentGateway = (typeof PAYMENT_GATEWAYS)[number];
 
 /**
  * What the shopper sees on the tracking page.
@@ -184,6 +193,12 @@ export interface StorefrontSettings {
   checkout: {
     cod: { enabled: boolean; /** VAT-inclusive cap. */ maxTotal: string };
     card: { enabled: boolean };
+    /**
+     * bKash (Bangladesh). `codAdvance: "delivery"` asks a cash-on-delivery
+     * shopper to pay the delivery charge upfront by bKash, which keeps fake
+     * orders away; the courier then collects only the rest.
+     */
+    bkash: { enabled: boolean; codAdvance: BkashCodAdvance };
     /** Units held back from what the POS shows, so a counter sale cannot oversell online. */
     stockSafetyBuffer: number;
     /** The branch whose stock a courier order ships from. */
@@ -295,6 +310,7 @@ export const DEFAULT_STOREFRONT_SETTINGS: StorefrontSettings = {
   checkout: {
     cod: { enabled: true, maxTotal: "2000.00" },
     card: { enabled: false },
+    bkash: { enabled: false, codAdvance: "off" },
     stockSafetyBuffer: 0,
     fulfilmentBranchId: null,
     deliveryVariantId: null,
@@ -324,6 +340,7 @@ export function resolveStorefrontSettings(stored: unknown): StorefrontSettings {
       ...s.checkout,
       cod: { ...d.checkout.cod, ...s.checkout?.cod },
       card: { ...d.checkout.card, ...s.checkout?.card },
+      bkash: { ...d.checkout.bkash, ...s.checkout?.bkash },
     },
     shipping: { ...d.shipping, ...s.shipping },
     pickup: { ...d.pickup, ...s.pickup },
