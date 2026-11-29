@@ -44,9 +44,11 @@ export class PaymentExpiryService implements OnModuleInit, OnModuleDestroy {
   async reconcile(): Promise<void> {
     try {
       const settled = await this.payments.reconcilePending();
-      if (settled > 0) this.logger.log(`Settled ${settled} bKash payment(s) the shopper never came back from`);
+      if (settled > 0) this.logger.log(`Settled ${settled} online payment(s) the shopper never came back from`);
+      const refunds = await this.payments.reconcileRefunds();
+      if (refunds > 0) this.logger.log(`Settled ${refunds} refund(s) a gateway was still processing`);
     } catch (error) {
-      this.logger.error({ err: error }, "bKash payment reconciliation failed");
+      this.logger.error({ err: error }, "Online payment reconciliation failed");
     }
   }
 

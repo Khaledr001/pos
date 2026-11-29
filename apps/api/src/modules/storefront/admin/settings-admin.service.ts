@@ -19,7 +19,7 @@ import { assertZonesConsistent, defaultRegionCode, defaultShippingRates, regionP
 import { checkStorefrontHostname, subdomainLabelProblem, suggestSubdomainLabel } from "../platform-subdomain.js";
 import { assertThemeChangeAllowed, mergeAppearance } from "./appearance-merge.js";
 import { PaymentAccountsService } from "../payments/payment-accounts.service.js";
-import type { BkashAccountDto, DomainDto, PaymentAccountDto, SetupStorefrontDto, UpdateSettingsDto } from "./dto.js";
+import type { BkashAccountDto, DomainDto, PaymentAccountDto, SetupStorefrontDto, SslcommerzAccountDto, UpdateSettingsDto } from "./dto.js";
 
 const DELIVERY_SKU = "WEB-DELIVERY";
 
@@ -158,6 +158,7 @@ export class SettingsAdminService {
           cod: { ...current.checkout.cod, ...checkout?.cod },
           card: { ...current.checkout.card, ...checkout?.card },
           bkash: { ...current.checkout.bkash, ...checkout?.bkash },
+          sslcommerz: { ...current.checkout.sslcommerz, ...checkout?.sslcommerz },
           // Not editable here: it must stay the tenant's own non-stock delivery line.
           deliveryVariantId: current.checkout.deliveryVariantId ?? (await this.ensureDeliveryVariant(tx, tenantId)),
         },
@@ -221,6 +222,15 @@ export class SettingsAdminService {
 
   async testBkashAccount() {
     return this.paymentAccounts.testBkash();
+  }
+
+  async setSslcommerzAccount(dto: SslcommerzAccountDto) {
+    await this.paymentAccounts.saveSslcommerz(RequestContext.requireTenantId(), dto);
+    return this.get();
+  }
+
+  async testSslcommerzAccount() {
+    return this.paymentAccounts.testSslcommerz();
   }
 
   async removePaymentAccount(provider: PaymentGateway = "stripe") {

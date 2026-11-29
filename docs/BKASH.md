@@ -55,9 +55,11 @@ Two ways to use it:
   encrypted in `storefront_payment_accounts.credentials_enc` and write-only.
   Changing them clears the cached token and the test result. "Test connection"
   fetches a token.
-- **Switches** in `settings.checkout.bkash`:
-  - `enabled`: offer bKash
-  - `codAdvance`: `off` or `delivery`
+- **Switches:**
+  - `settings.checkout.bkash.enabled`: offer bKash
+  - the cash-on-delivery advance is `settings.checkout.cod.advance`
+    (`off` or `delivery`) with `advanceVia: "bkash"`; SSLCommerz can take it
+    instead (see [SSLCOMMERZ.md](SSLCOMMERZ.md))
 - **Taka only.** Real bKash is offered only when the shop's currency is BDT.
 - **When bKash is unavailable:** if the account is off, cash on delivery works
   without the advance.

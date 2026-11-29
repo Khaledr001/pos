@@ -1,5 +1,6 @@
 import {
-  BKASH_COD_ADVANCES,
+  COD_ADVANCES,
+  COD_ADVANCE_GATEWAYS,
   BANNER_PLACEMENTS,
   CUSTOMER_TYPES,
   PAGE_LAYOUTS,
@@ -33,12 +34,20 @@ export const ListWebOrdersSchema = z.object({
   status: wireEnum(WEB_ORDER_STATUSES).optional(),
   /** Orders whose courier parcel needs staff: delivered and awaiting confirmation, or flagged for a look. */
   courier: z.enum(["awaiting", "attention"]).optional(),
+  /** Orders held for review (a payment the gateway flagged as high risk). */
+  held: z.coerce.boolean().optional(),
   q: z.string().trim().max(100).optional(),
   ...sortSchema(["createdAt", "orderNumber", "total"], { sortBy: "createdAt", sortOrder: "desc" }),
   page,
   pageSize,
 });
 export type ListWebOrdersDto = z.infer<typeof ListWebOrdersSchema>;
+
+export const ReleaseHoldSchema = z.object({
+  /** What staff checked, kept on the timeline. */
+  note: z.string().trim().min(3).max(500),
+});
+export type ReleaseHoldDto = z.infer<typeof ReleaseHoldSchema>;
 
 export const TransitionSchema = z.object({
   status: wireEnum(WEB_ORDER_STATUSES),
@@ -276,9 +285,12 @@ export const UpdateSettingsSchema = z.object({
   revalidateUrl: z.string().trim().url().max(500).optional(),
   checkout: z
     .object({
-      cod: z.object({ enabled: z.boolean(), maxTotal: decimal }).optional(),
+      cod: z
+        .object({ enabled: z.boolean(), maxTotal: decimal, advance: z.enum(COD_ADVANCES).optional(), advanceVia: z.enum(COD_ADVANCE_GATEWAYS).optional() })
+        .optional(),
       card: z.object({ enabled: z.boolean() }).optional(),
-      bkash: z.object({ enabled: z.boolean(), codAdvance: z.enum(BKASH_COD_ADVANCES) }).optional(),
+      bkash: z.object({ enabled: z.boolean() }).optional(),
+      sslcommerz: z.object({ enabled: z.boolean() }).optional(),
       stockSafetyBuffer: z.coerce.number().int().min(0).max(100_000).optional(),
       fulfilmentBranchId: z.string().uuid().nullable().optional(),
     })
@@ -333,3 +345,11 @@ export const BkashAccountSchema = z.object({
   password: bkashField,
 });
 export type BkashAccountDto = z.infer<typeof BkashAccountSchema>;
+
+/** SSLCommerz store credentials. Write-only: a blank field keeps what is stored. */
+export const SslcommerzAccountSchema = z.object({
+  mode: z.enum(["sandbox", "live"]),
+  storeId: bkashField,
+  storePassword: bkashField,
+});
+export type SslcommerzAccountDto = z.infer<typeof SslcommerzAccountSchema>;

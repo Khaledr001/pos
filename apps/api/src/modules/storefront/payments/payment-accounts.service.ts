@@ -18,6 +18,13 @@ import {
   type BkashMode,
 } from "./bkash/bkash.client.js";
 import { StripeClient } from "./stripe.client.js";
+import {
+  SSLCOMMERZ_CREDENTIAL_FIELDS,
+  SslcommerzClient,
+  SslcommerzError,
+  type SslcommerzCredentials,
+  type SslcommerzMode,
+} from "./sslcommerz/sslcommerz.client.js";
 
 /** Injection token for the HTTPS sender gateways are called through; only tests provide one. */
 export const PAYMENT_HTTPS_SENDER = Symbol("PAYMENT_HTTPS_SENDER");
@@ -38,6 +45,12 @@ const REFRESH_MARGIN_MS = 10 * 60_000;
 const FRESH_TOKEN_MS = 5 * 60_000;
 const REFRESH_TOKEN_LIFE_MS = 30 * 24 * 60 * 60_000;
 
+export interface SslcommerzAccountInput {
+  mode: SslcommerzMode;
+  storeId?: string;
+  storePassword?: string;
+}
+
 export interface BkashAccountInput {
   mode: BkashMode;
   appKey?: string;
@@ -55,6 +68,8 @@ export interface BkashAccountInput {
 export class PaymentAccountsService implements OnModuleInit {
   private readonly logger = new Logger(PaymentAccountsService.name);
   private readonly send: HttpsSender;
+  /** `<public API URL>/<prefix>`, or null when this server has no public address to give gateways. */
+  readonly publicApiBase: string | null;
 
   constructor(
     private readonly db: TenantDatabase,
@@ -63,6 +78,15 @@ export class PaymentAccountsService implements OnModuleInit {
     @Optional() @Inject(PAYMENT_HTTPS_SENDER) send?: HttpsSender,
   ) {
     this.send = send ?? sendGuarded;
+    const prefix = config.get("API_PREFIX", { infer: true }).replace(/^\/+|\/+$/g, "");
+    const configured = config.get("API_PUBLIC_URL", { infer: true });
+    const origin = configured ?? (config.get("NODE_ENV", { infer: true }) === "production" ? null : `http://localhost:${config.get("API_PORT", { infer: true })}`);
+    this.publicApiBase = origin ? `${origin}/${prefix}` : null;
+  }
+
+  /** Where SSLCommerz sends shoppers and IPNs back for one account ("dev" for the simulator). */
+  sslcommerzCallbackBase(accountId: string): string | null {
+    return this.publicApiBase ? `${this.publicApiBase}/storefront/payments/sslcommerz/${accountId}` : null;
   }
 
   onModuleInit(): void {
@@ -132,12 +156,25 @@ export class PaymentAccountsService implements OnModuleInit {
     });
   }
 
+  sslcommerz(account: StorefrontPaymentAccount): SslcommerzClient | null {
+    const credentials = this.sslcommerzCredentials(account);
+    const callbackBase = this.sslcommerzCallbackBase(account.id);
+    if (!credentials || !callbackBase) return null;
+    return new SslcommerzClient({ mode: account.mode, send: this.send, callbackBase }, credentials);
+  }
+
+  private sslcommerzCredentials(account: StorefrontPaymentAccount): SslcommerzCredentials | null {
+    const c = this.credentials<SslcommerzCredentials>(account);
+    return SSLCOMMERZ_CREDENTIAL_FIELDS.every((f) => !!c[f]) ? (c as SslcommerzCredentials) : null;
+  }
+
   // ---------------------------------------------------------------------------
   // Settings
 
   async view() {
     return this.db.run(async (tx) => {
-      const [stripe, bkash] = await Promise.all([this.find(tx, "stripe", false), this.find(tx, "bkash", false)]);
+      const [stripe, bkash, ssl] = await Promise.all([this.find(tx, "stripe", false), this.find(tx, "bkash", false), this.find(tx, "sslcommerz", false)]);
+      const sslSet = ssl ? this.credentials<SslcommerzCredentials>(ssl) : {};
       const stripeKey = stripe ? this.credentials<StripeCredentials>(stripe).secretKey : undefined;
       const bkashSet = bkash ? this.credentials<BkashCredentials>(bkash) : {};
       return {
@@ -161,6 +198,21 @@ export class PaymentAccountsService implements OnModuleInit {
               lastTestMessage: bkash.lastTestMessage,
             }
           : null,
+        sslcommerzAccount: ssl
+          ? {
+              isActive: ssl.isActive,
+              mode: ssl.mode,
+              credentialsSet: SSLCOMMERZ_CREDENTIAL_FIELDS.filter((f) => !!sslSet[f]),
+              storeIdHint: sslSet.storeId ?? null,
+              // For the SSLCommerz panel's IPN setting; it is also sent with every payment.
+              ipnUrl: this.sslcommerzCallbackBase(ssl.id) ? `${this.sslcommerzCallbackBase(ssl.id)}/ipn` : null,
+              lastTestAt: ssl.lastTestAt,
+              lastTestOk: ssl.lastTestOk,
+              lastTestMessage: ssl.lastTestMessage,
+            }
+          : null,
+        // Without a public address, SSLCommerz has nowhere to send shoppers back.
+        sslcommerzReady: this.publicApiBase !== null,
       };
     });
   }
@@ -202,6 +254,56 @@ export class PaymentAccountsService implements OnModuleInit {
         await tx.insert(schema.storefrontPaymentAccounts).values({ tenantId, provider: "bkash", ...values });
       }
     });
+  }
+
+  /** Blank fields keep what is stored. */
+  async saveSslcommerz(tenantId: string, input: SslcommerzAccountInput): Promise<void> {
+    await this.db.run(async (tx) => {
+      const existing = await this.find(tx, "sslcommerz", false);
+      const stored = existing ? this.credentials<SslcommerzCredentials>(existing) : {};
+      const typed = Object.fromEntries(SSLCOMMERZ_CREDENTIAL_FIELDS.flatMap((f) => (input[f] ? [[f, input[f]]] : []))) as Partial<SslcommerzCredentials>;
+      const merged = { ...stored, ...typed };
+      const missing = SSLCOMMERZ_CREDENTIAL_FIELDS.filter((f) => !merged[f]);
+      if (missing.length > 0) throw new AppError(ERROR_CODES.VALIDATION_FAILED, `Enter the SSLCommerz ${missing.map((f) => (f === "storeId" ? "store ID" : "store password")).join(" and ")}.`);
+      const changed = Object.keys(typed).length > 0 || existing?.mode !== input.mode;
+      const values = {
+        mode: input.mode,
+        credentialsEnc: this.secrets.encrypt(JSON.stringify(merged)),
+        isActive: true,
+        ...(changed ? { lastTestAt: null, lastTestOk: null, lastTestMessage: null } : {}),
+      };
+      if (existing) {
+        await tx.update(schema.storefrontPaymentAccounts).set(values).where(eq(schema.storefrontPaymentAccounts.id, existing.id));
+      } else {
+        await tx.insert(schema.storefrontPaymentAccounts).values({ tenantId, provider: "sslcommerz", ...values });
+      }
+    });
+  }
+
+  async testSslcommerz(): Promise<{ ok: boolean; message: string }> {
+    const account = await this.db.run((tx) => this.find(tx, "sslcommerz", false));
+    if (!account) throw new AppError(ERROR_CODES.NOT_FOUND, "Connect SSLCommerz first.");
+    const client = this.sslcommerz(account);
+    let result: { ok: boolean; message: string };
+    if (!client) {
+      result = this.publicApiBase
+        ? { ok: false, message: "The stored SSLCommerz credentials are incomplete or unreadable. Enter them again." }
+        : { ok: false, message: "This server has no public address (API_PUBLIC_URL), so SSLCommerz could not send shoppers back." };
+    } else {
+      try {
+        await client.testConnection();
+        result = { ok: true, message: `Connected to SSLCommerz (${account.mode}).` };
+      } catch (error) {
+        result = { ok: false, message: error instanceof SslcommerzError ? error.message : "SSLCommerz could not be reached." };
+      }
+    }
+    await this.db.run((tx) =>
+      tx
+        .update(schema.storefrontPaymentAccounts)
+        .set({ lastTestAt: new Date(), lastTestOk: result.ok, lastTestMessage: result.message.slice(0, 300) })
+        .where(eq(schema.storefrontPaymentAccounts.id, account.id)),
+    );
+    return result;
   }
 
   async deactivate(provider: PaymentGateway): Promise<void> {

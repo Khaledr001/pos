@@ -27,6 +27,10 @@ import {
   PaymentAccountSchema,
   BkashAccountSchema,
   type BkashAccountDto,
+  SslcommerzAccountSchema,
+  ReleaseHoldSchema,
+  type ReleaseHoldDto,
+  type SslcommerzAccountDto,
   ProductLinksSchema,
   RejectTradeSchema,
   SetupStorefrontSchema,
@@ -180,6 +184,14 @@ export class OrderDeskController {
   @Audited("web_orders", "refund")
   refund(@Param("id", ParseUUIDPipe) id: string) {
     return this.desk.refund(id);
+  }
+
+  /** Let an order held for review (a high-risk payment) go on. Staff say what they checked. */
+  @Post(":id/release-hold")
+  @RequirePermissions("order:write", "payment:write")
+  @Audited("web_orders", "release_hold")
+  releaseHold(@Param("id", ParseUUIDPipe) id: string, @Body(zodPipe(ReleaseHoldSchema)) dto: ReleaseHoldDto) {
+    return this.desk.releaseHold(id, dto);
   }
 }
 
@@ -407,6 +419,27 @@ export class SettingsAdminController {
   @RequirePermissions("storefront:write", "settings:write")
   testBkashAccount() {
     return this.settings.testBkashAccount();
+  }
+
+  /** The shop's SSLCommerz store. Credentials are write-only and encrypted. */
+  @Put("payment-account/sslcommerz")
+  @RequirePermissions("storefront:write", "settings:write")
+  @Audited("storefront_payment_accounts", "set_sslcommerz")
+  setSslcommerzAccount(@Body(zodPipe(SslcommerzAccountSchema)) dto: SslcommerzAccountDto) {
+    return this.settings.setSslcommerzAccount(dto);
+  }
+
+  @Post("payment-account/sslcommerz/test")
+  @RequirePermissions("storefront:write", "settings:write")
+  testSslcommerzAccount() {
+    return this.settings.testSslcommerzAccount();
+  }
+
+  @Delete("payment-account/sslcommerz")
+  @RequirePermissions("storefront:write", "settings:write")
+  @Audited("storefront_payment_accounts", "remove_sslcommerz")
+  removeSslcommerzAccount() {
+    return this.settings.removePaymentAccount("sslcommerz");
   }
 
   @Delete("payment-account/bkash")

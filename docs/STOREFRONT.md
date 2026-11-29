@@ -127,6 +127,9 @@ are checked against the resolved one.
   cancel, low balance). The API refuses to boot with it in production.
 - **bKash** (Bangladesh): full payment, or cash on delivery with the delivery
   charge paid upfront. See [BKASH.md](BKASH.md).
+- **SSLCommerz** (Bangladesh): cards, mobile banking and net banking on its own
+  page; it can also take the cash-on-delivery advance. A high-risk payment
+  holds the order for review. See [SSLCOMMERZ.md](SSLCOMMERZ.md).
 - Gateway credentials are encrypted (SecretBox, `APP_ENCRYPTION_KEY`) in
   `credentials_enc` and never returned. Old plaintext Stripe keys are encrypted
   when the API starts; a later migration drops the two plaintext columns.

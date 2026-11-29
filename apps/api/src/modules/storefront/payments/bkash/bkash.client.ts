@@ -1,7 +1,6 @@
-import { Money } from "@devsfleet/shared-utils";
 import type { HttpsSender } from "../../../../common/http/guarded-https.js";
 import type { GatewayOutcome, PaymentProvider, PaymentSession, PaymentSessionRequest, RefundTarget } from "../payment-provider.js";
-import { minorToDecimal } from "../payment-provider.js";
+import { decimalToMinor, minorToDecimal } from "../payment-provider.js";
 
 /**
  * bKash Tokenized Checkout (v2), one merchant account.
@@ -88,11 +87,7 @@ function errorOf(status: number, body: Body): BkashError | null {
 }
 
 /** bKash amounts: a decimal string with 2 places, e.g. "1250.00". Back to whole paisa exactly. */
-export function amountToMinor(value: unknown): number | null {
-  const text = str(value);
-  if (!text || !/^\d+(\.\d{1,2})?$/.test(text)) return null;
-  return Number(Money.roundTo(Money.toMinor(text), 2) / 100n);
-}
+export const amountToMinor = (value: unknown): number | null => decimalToMinor(str(value));
 
 export interface BkashCallOptions {
   mode: BkashMode;

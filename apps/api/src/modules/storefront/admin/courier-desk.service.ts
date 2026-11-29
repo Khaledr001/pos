@@ -106,7 +106,7 @@ export class CourierDeskService {
     const tenantId = RequestContext.requireTenantId();
     const shipmentId = await this.withStorefront(() =>
       this.db.run(async (tx) => {
-        const { web, order } = await this.requireCourierOrder(tx, orderId);
+        const { web, order } = await this.requireCourierOrder(tx, orderId, { booking: true });
         const account = await tx.query.courierAccounts.findFirst({
           where: (t, { and: a, eq: e, isNull: n }) => a(e(t.id, dto.accountId), e(t.isActive, true), n(t.deletedAt)),
         });
@@ -256,9 +256,11 @@ export class CourierDeskService {
 
   // ---------------------------------------------------------------------------
 
-  private async requireCourierOrder(tx: Transaction, orderId: string) {
+  private async requireCourierOrder(tx: Transaction, orderId: string, { booking = false }: { booking?: boolean } = {}) {
     const web = await tx.query.webOrders.findFirst({ where: (t, { eq: e }) => e(t.orderId, orderId) });
     if (!web) throw new AppError(ERROR_CODES.NOT_FOUND, "That online order does not exist.");
+    // Looking is fine; sending the goods waits until someone has checked the payment.
+    if (booking && web.holdReason) throw new AppError(ERROR_CODES.CONFLICT, `This order is held for review: ${web.holdReason} Release the hold first.`);
     if (web.deliveryMethod !== "courier") throw new AppError(ERROR_CODES.VALIDATION_FAILED, "Only a courier order can be booked with a courier.");
     if (!BOOKABLE.includes(web.status)) throw new AppError(ERROR_CODES.CONFLICT, `A ${web.status.replace(/_/g, " ")} order can't be booked.`);
     const order = await tx.query.orders.findFirst({ where: (t, { eq: e }) => e(t.id, orderId) });

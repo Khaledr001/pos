@@ -2,7 +2,7 @@
 
 import React, { useCallback, useState } from "react";
 import Link from "next/link";
-import { Eye, Globe, RefreshCw, Truck, Store, Undo2 } from "lucide-react";
+import { Eye, Globe, RefreshCw, ShieldAlert, Truck, Store, Undo2 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api-client";
 import { usePermission } from "@/lib/require-auth";
@@ -23,9 +23,20 @@ import { readListResult, useListData, useListQuery } from "@/lib/use-list-query"
 import { Field, Notice, PageHeader, StatusBadge, errorText, humanize } from "../shared";
 import { CourierPanel, type CourierShipment } from "./courier-panel";
 
+/** How the order dialog names the gateway that took an online payment. */
+const PAID_BY: Record<string, string> = {
+  stripe: "by card",
+  devpay: "by card (test)",
+  bkash: "by bKash",
+  devbkash: "by bKash (test)",
+  sslcommerz: "via SSLCommerz",
+  devsslcommerz: "via SSLCommerz (test)",
+};
+
 interface WebOrderRow {
   id: string;
   orderNumber: string;
+  held?: boolean;
   status: string;
   paymentStatus: string;
   paymentMethod: string;
@@ -65,6 +76,8 @@ interface WebOrderDetail {
   amountDue?: { formatted: string; amount: string };
   nextStatuses: string[];
   canRefund: boolean;
+  /** Held for review: a payment the gateway flagged as high risk. Nothing ships until it is released. */
+  hold?: { reason: string; at: string | null } | null;
   courierShipments: CourierShipment[];
 }
 
@@ -81,6 +94,8 @@ export default function OnlineOrdersPage() {
   const taxLabel = settings.tax.label;
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [courierCounts, setCourierCounts] = useState({ awaiting: 0, attention: 0 });
+  const [heldCount, setHeldCount] = useState(0);
+  const [releaseNote, setReleaseNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -95,26 +110,28 @@ export default function OnlineOrdersPage() {
   const PAGE_SIZE = 25;
   const auth = { accessToken: tokens?.accessToken };
 
-  const list = useListQuery({ sortBy: "createdAt", sortOrder: "desc", filters: { status: "", courier: "" } });
+  const list = useListQuery({ sortBy: "createdAt", sortOrder: "desc", filters: { status: "", courier: "", held: "" } });
   const { q, page, sortBy, sortOrder } = list;
   const status = list.filters.status;
   const courierFilter = list.filters.courier;
+  const heldFilter = list.filters.held;
 
   const loadOrders = useCallback(
     async (signal: AbortSignal) => {
-      const res = await api.get<{ items: WebOrderRow[]; total: number; countsByStatus: Record<string, number>; courierCounts?: { awaiting: number; attention: number } }>(
+      const res = await api.get<{ items: WebOrderRow[]; total: number; countsByStatus: Record<string, number>; courierCounts?: { awaiting: number; attention: number }; heldCount?: number }>(
         "/storefront-admin/orders",
         {
           accessToken: tokens?.accessToken,
           signal,
-          query: { page, pageSize: PAGE_SIZE, status: status || undefined, courier: courierFilter || undefined, q: q.trim() || undefined, sortBy, sortOrder },
+          query: { page, pageSize: PAGE_SIZE, status: status || undefined, courier: courierFilter || undefined, held: heldFilter ? "true" : undefined, q: q.trim() || undefined, sortBy, sortOrder },
         },
       );
       setCounts(res.countsByStatus ?? {});
       setCourierCounts(res.courierCounts ?? { awaiting: 0, attention: 0 });
+      setHeldCount(res.heldCount ?? 0);
       return readListResult<WebOrderRow>(res);
     },
-    [tokens?.accessToken, page, status, courierFilter, q, sortBy, sortOrder],
+    [tokens?.accessToken, page, status, courierFilter, heldFilter, q, sortBy, sortOrder],
   );
   const { items: rows, total, loading, initialLoading, error: loadError, reload: load } = useListData(loadOrders, list.ready);
 
@@ -182,15 +199,32 @@ export default function OnlineOrdersPage() {
   }
 
   async function refund() {
-    if (!selected || !window.confirm(`Refund ${selected.totals.total.formatted} to the shopper's card?`)) return;
+    const amount = selected?.amountPaid?.formatted ?? selected?.totals.total.formatted;
+    if (!selected || !window.confirm(`Refund ${amount} to the way the shopper paid?`)) return;
     setBusy(true);
     try {
       const next = await api.post<WebOrderDetail>(`/storefront-admin/orders/${selected.id}/refund`, {}, auth);
       setSelected(next);
-      setSuccess(`${next.orderNumber} refunded.`);
+      setSuccess(next.paymentStatus === "REFUND_PENDING" ? `Refund sent for ${next.orderNumber}; the gateway is still processing it.` : `${next.orderNumber} refunded.`);
       void load();
     } catch (err) {
       setError(errorText(err, "The refund failed."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function releaseHold() {
+    if (!selected || releaseNote.trim().length < 3) return;
+    setBusy(true);
+    try {
+      const next = await api.post<WebOrderDetail>(`/storefront-admin/orders/${selected.id}/release-hold`, { note: releaseNote.trim() }, auth);
+      setSelected(next);
+      setReleaseNote("");
+      setSuccess(`${next.orderNumber} released. It can be packed and shipped now.`);
+      void load();
+    } catch (err) {
+      setError(errorText(err, "The hold could not be released."));
     } finally {
       setBusy(false);
     }
@@ -246,6 +280,19 @@ export default function OnlineOrdersPage() {
               {label}<span className="ml-1.5 opacity-80">{n}</span>
             </button>
           ) : null,
+        )}
+        {(heldCount > 0 || heldFilter) && (
+          <button
+            type="button"
+            aria-pressed={!!heldFilter}
+            onClick={() => list.setFilter("held", heldFilter ? "" : "1")}
+            className={cn(
+              "rounded-full border px-3 py-1 text-xs cursor-pointer transition-colors",
+              heldFilter ? "border-destructive bg-destructive text-white" : "border-destructive/50 text-destructive hover:bg-destructive/10",
+            )}
+          >
+            Held for review<span className="ml-1.5 opacity-80">{heldCount}</span>
+          </button>
         )}
       </div>
 
@@ -348,7 +395,10 @@ export default function OnlineOrdersPage() {
                   )}
                 >
                   <td className="px-4 py-3.5">
-                    <div className="font-mono font-medium text-foreground">{r.orderNumber}</div>
+                    <div className="font-mono font-medium text-foreground">
+                      {r.orderNumber}
+                      {r.held && <span className="ml-2 rounded-full bg-destructive/10 px-2 py-0.5 font-sans text-[10px] font-semibold text-destructive">Held</span>}
+                    </div>
                     <div className="text-muted-foreground tabular-nums">{new Date(r.placedAt ?? r.createdAt).toLocaleString("en-AE")}</div>
                   </td>
                   <td className="px-4 py-3.5"><div className="text-foreground">{r.contactName}</div><div className="text-muted-foreground">{r.contactPhone}</div></td>
@@ -384,6 +434,27 @@ export default function OnlineOrdersPage() {
               </DialogHeader>
 
               {error && <Notice kind="error" message={error} onClose={() => setError(null)} />}
+
+              {selected.hold && (
+                <div role="alert" className="space-y-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-xs">
+                  <div className="flex items-start gap-2 font-medium text-destructive">
+                    <ShieldAlert className="mt-px h-4 w-4 shrink-0" aria-hidden />
+                    <span>Held for review. {selected.hold.reason}</span>
+                  </div>
+                  <p className="text-muted-foreground">Nothing can be packed, shipped or booked with a courier until someone checks the customer and releases it. If it looks wrong, cancel and refund instead.</p>
+                  {mayWrite && mayRefund && (
+                    <div className="flex flex-wrap items-end gap-2">
+                      <div className="min-w-48 flex-1">
+                        <label htmlFor="release-note" className="mb-1 block font-medium">What did you check?</label>
+                        <Input id="release-note" value={releaseNote} onChange={(e) => setReleaseNote(e.target.value)} placeholder="e.g. Called the customer, confirmed the order" maxLength={500} />
+                      </div>
+                      <Button size="sm" disabled={busy || releaseNote.trim().length < 3} onClick={() => void releaseHold()}>
+                        Release hold
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="grid gap-4 md:grid-cols-2 text-xs">
                 <div className="space-y-1">
@@ -428,11 +499,11 @@ export default function OnlineOrdersPage() {
                 <Row label="Total" value={selected.totals.total.formatted} strong />
                 {selected.invoice && <Row label="Tax invoice" value={selected.invoice.number} />}
                 {selected.payments
-                  .filter((p) => p.provider !== "cod" && (p.status === "PAID" || p.status === "REFUNDED"))
+                  .filter((p) => p.provider !== "cod" && (p.status === "PAID" || p.status === "REFUNDED" || p.status === "REFUND_PENDING"))
                   .map((p, i) => (
                     <Row
                       key={i}
-                      label={`${p.status === "REFUNDED" ? "Refunded" : "Paid"} by ${p.provider === "bkash" || p.provider === "devbkash" ? "bKash" : "card"}${p.providerTxnId ? ` · ${p.providerTxnId}` : ""}`}
+                      label={`${p.status === "REFUNDED" ? "Refunded" : p.status === "REFUND_PENDING" ? "Refund in progress" : "Paid"} ${PAID_BY[p.provider] ?? "online"}${p.providerTxnId ? ` · ${p.providerTxnId}` : ""}`}
                       value={formatMoney(p.amount)}
                     />
                   ))}
@@ -500,7 +571,7 @@ export default function OnlineOrdersPage() {
               )}
 
               <DialogFooter className="flex-wrap gap-2">
-                {mayWrite && !handover && selected.nextStatuses.map((s) => (
+                {mayWrite && !handover && selected.nextStatuses.filter((s) => !selected.hold || s === "CANCELLED").map((s) => (
                   <Button key={s} size="sm" variant={s === "CANCELLED" ? "destructive" : HANDOVER.includes(s) ? "default" : "outline"} disabled={busy} onClick={() => void move(s)}>
                     {s === "CANCELLED" ? "Cancel order" : `Mark ${humanize(s).toLowerCase()}`}
                   </Button>

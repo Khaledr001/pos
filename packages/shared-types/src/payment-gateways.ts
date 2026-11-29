@@ -89,9 +89,9 @@ export const PAYMENT_GATEWAY_CATALOG: Record<PaymentGatewayCode, PaymentGatewayD
     kind: "aggregator",
     countries: ["BD"],
     currencies: ["BDT"],
-    offers: "Local cards, bKash, Nagad, Rocket and net banking in one",
+    offers: "Local and international cards, bKash, Nagad, Rocket and net banking in one",
     needsAccount: true,
-    available: false,
+    available: true,
   },
   tabby: {
     code: "tabby",

@@ -101,6 +101,15 @@ export const envSchema = z.object({
   API_PORT: port.default(3001),
   API_PREFIX: z.string().default("api/v1"),
   API_CORS_ORIGINS: z.string().default("http://localhost:3000"),
+  /**
+   * Where the outside world reaches this API, e.g. https://pos-api.devsfleet.com.
+   * Gateways that call back by URL (SSLCommerz) are given addresses under it;
+   * unset, those gateways are not offered. Defaults to localhost outside production.
+   */
+  API_PUBLIC_URL: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.string().url().transform((v) => v.replace(/\/+$/, "")).optional(),
+  ),
   THROTTLE_TTL: z.coerce.number().int().default(60),
   THROTTLE_LIMIT: z.coerce.number().int().default(120),
 

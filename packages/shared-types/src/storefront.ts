@@ -71,7 +71,7 @@ export type TradeStatus = (typeof TRADE_STATUSES)[number];
 export const DELIVERY_METHODS = asConst(["courier", "pickup"]);
 export type DeliveryMethod = (typeof DELIVERY_METHODS)[number];
 
-export const WEB_PAYMENT_METHODS = asConst(["card", "apple_pay", "google_pay", "bkash", "cod"]);
+export const WEB_PAYMENT_METHODS = asConst(["card", "apple_pay", "google_pay", "bkash", "sslcommerz", "cod"]);
 export type WebPaymentMethod = (typeof WEB_PAYMENT_METHODS)[number];
 
 export const WEB_PAYMENT_STATUSES = asConst([
@@ -81,16 +81,21 @@ export const WEB_PAYMENT_STATUSES = asConst([
   /** An order whose advance (the delivery charge, by bKash) is paid; the rest is cash on delivery. */
   "partially_paid",
   "failed",
+  /** The gateway accepted the refund and is still processing it (SSLCommerz). */
+  "refund_pending",
   "refunded",
   "partially_refunded",
 ]);
 export type WebPaymentStatus = (typeof WEB_PAYMENT_STATUSES)[number];
 
-export const BKASH_COD_ADVANCES = asConst(["off", "delivery"]);
-export type BkashCodAdvance = (typeof BKASH_COD_ADVANCES)[number];
+export const COD_ADVANCES = asConst(["off", "delivery"]);
+export type CodAdvance = (typeof COD_ADVANCES)[number];
+/** The gateways that can take a cash-on-delivery order's delivery charge upfront. */
+export const COD_ADVANCE_GATEWAYS = asConst(["bkash", "sslcommerz"]);
+export type CodAdvanceGateway = (typeof COD_ADVANCE_GATEWAYS)[number];
 
 /** Online gateways a shop connects its own merchant account for. */
-export const PAYMENT_GATEWAYS = asConst(["stripe", "bkash"]);
+export const PAYMENT_GATEWAYS = asConst(["stripe", "bkash", "sslcommerz"]);
 export type PaymentGateway = (typeof PAYMENT_GATEWAYS)[number];
 
 /**
@@ -191,14 +196,23 @@ export interface StorefrontSettings {
   revalidateUrl?: string;
 
   checkout: {
-    cod: { enabled: boolean; /** VAT-inclusive cap. */ maxTotal: string };
+    cod: {
+      enabled: boolean;
+      /** VAT-inclusive cap. */
+      maxTotal: string;
+      /**
+       * `"delivery"` asks a cash-on-delivery shopper to pay the delivery
+       * charge upfront online (through `advanceVia`), which keeps fake orders
+       * away; the courier then collects only the rest.
+       */
+      advance: CodAdvance;
+      advanceVia: CodAdvanceGateway;
+    };
     card: { enabled: boolean };
-    /**
-     * bKash (Bangladesh). `codAdvance: "delivery"` asks a cash-on-delivery
-     * shopper to pay the delivery charge upfront by bKash, which keeps fake
-     * orders away; the courier then collects only the rest.
-     */
-    bkash: { enabled: boolean; codAdvance: BkashCodAdvance };
+    /** bKash (Bangladesh), direct. */
+    bkash: { enabled: boolean };
+    /** SSLCommerz (Bangladesh): cards, mobile banking and net banking on its own page. */
+    sslcommerz: { enabled: boolean };
     /** Units held back from what the POS shows, so a counter sale cannot oversell online. */
     stockSafetyBuffer: number;
     /** The branch whose stock a courier order ships from. */
@@ -308,9 +322,10 @@ export const DEFAULT_SHIPPING_RATES: ShippingRate[] = [
 
 export const DEFAULT_STOREFRONT_SETTINGS: StorefrontSettings = {
   checkout: {
-    cod: { enabled: true, maxTotal: "2000.00" },
+    cod: { enabled: true, maxTotal: "2000.00", advance: "off", advanceVia: "bkash" },
     card: { enabled: false },
-    bkash: { enabled: false, codAdvance: "off" },
+    bkash: { enabled: false },
+    sslcommerz: { enabled: false },
     stockSafetyBuffer: 0,
     fulfilmentBranchId: null,
     deliveryVariantId: null,
@@ -328,6 +343,11 @@ export const DEFAULT_STOREFRONT_SETTINGS: StorefrontSettings = {
   site: DEFAULT_SITE,
 };
 
+function legacyBkashAdvance(checkout: unknown): boolean {
+  const c = checkout as { bkash?: { codAdvance?: string }; cod?: { advance?: string } } | undefined;
+  return c?.bkash?.codAdvance === "delivery" && c.cod?.advance === undefined;
+}
+
 /** Merge stored partial settings over the defaults. One level per section. */
 export function resolveStorefrontSettings(stored: unknown): StorefrontSettings {
   const s = (stored ?? {}) as Partial<StorefrontSettings>;
@@ -338,9 +358,15 @@ export function resolveStorefrontSettings(stored: unknown): StorefrontSettings {
     checkout: {
       ...d.checkout,
       ...s.checkout,
-      cod: { ...d.checkout.cod, ...s.checkout?.cod },
+      cod: {
+        ...d.checkout.cod,
+        // Saved before the advance moved to the COD block, when it was bKash's own setting.
+        ...(legacyBkashAdvance(s.checkout) ? { advance: "delivery" as const, advanceVia: "bkash" as const } : {}),
+        ...s.checkout?.cod,
+      },
       card: { ...d.checkout.card, ...s.checkout?.card },
-      bkash: { ...d.checkout.bkash, ...s.checkout?.bkash },
+      bkash: { enabled: s.checkout?.bkash?.enabled ?? d.checkout.bkash.enabled },
+      sslcommerz: { ...d.checkout.sslcommerz, ...s.checkout?.sslcommerz },
     },
     shipping: { ...d.shipping, ...s.shipping },
     pickup: { ...d.pickup, ...s.pickup },

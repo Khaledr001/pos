@@ -1,5 +1,6 @@
+import { randomBytes } from "node:crypto";
 import { and, eq, inArray, schema, sql, type Transaction, type WebPayment } from "@devsfleet/db";
-import type { DeliveryMethod, WebPaymentMethod } from "@devsfleet/shared-types";
+import { REGION_PRESETS, type DeliveryMethod, type WebPaymentMethod } from "@devsfleet/shared-types";
 import { AppError, ERROR_CODES, Money } from "@devsfleet/shared-utils";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -12,6 +13,8 @@ import { WebOrdersService } from "../orders/web-orders.service.js";
 import { moneyView, type MoneyView } from "../pricing/money-view.js";
 import { toWire } from "../wire.js";
 import { BkashError } from "./bkash/bkash.client.js";
+import { DevSslcommerzProvider, type DevSslcommerzDecision } from "./sslcommerz/dev-sslcommerz.provider.js";
+import { ipnSignatureMatches, SSLCOMMERZ_MIN_MINOR, SslcommerzError } from "./sslcommerz/sslcommerz.client.js";
 import { DevBkashProvider, type DevBkashDecision } from "./bkash/dev-bkash.provider.js";
 import { DevPayProvider } from "./dev-pay.provider.js";
 import { PaymentAccountsService } from "./payment-accounts.service.js";
@@ -23,15 +26,21 @@ export interface PaymentMethodOption {
   label: string;
   available: boolean;
   reason?: string;
-  /** Paid online at checkout before a cash-on-delivery order is placed (the delivery charge, by bKash). */
+  /** Paid online at checkout before a cash-on-delivery order is placed (the delivery charge). */
   payNow?: MoneyView;
+  /** How the shopper pays `payNow`: "bKash" or "online". */
+  payNowVia?: string;
 }
 
 /** The gateways this shop can take money through right now. */
 export interface Gateways {
   card: PaymentProvider | null;
   bkash: PaymentProvider | null;
+  sslcommerz: PaymentProvider | null;
 }
+
+/** ৳10 in the Money minor scale (10^4): SSLCommerz's smallest payment. */
+const SSLCOMMERZ_MIN = BigInt(SSLCOMMERZ_MIN_MINOR) * 100n;
 
 /** Where a shopper's return from a redirect gateway landed. */
 export interface ReturnResult {
@@ -41,14 +50,30 @@ export interface ReturnResult {
 }
 
 const CARD_METHODS: WebPaymentMethod[] = ["card", "apple_pay", "google_pay"];
-/** Gateways that finish a payment only when we execute it after the shopper's approval. */
-export const WALLET_PROVIDERS = ["bkash", "devbkash"] as const;
+/**
+ * Gateways that send the shopper away and back, and that we ask ourselves
+ * where a payment stands (bKash: we execute it; SSLCommerz: we validate it).
+ */
+export const REDIRECT_PROVIDERS = ["bkash", "devbkash", "sslcommerz", "devsslcommerz"] as const;
+const SSLCOMMERZ_PROVIDERS = ["sslcommerz", "devsslcommerz"];
+/** A redirect gateway's methods, as the order records them. */
+const REDIRECT_METHODS: WebPaymentMethod[] = ["bkash", "sslcommerz"];
 const LABELS: Record<WebPaymentMethod, string> = {
   card: "Credit / debit card",
   apple_pay: "Apple Pay",
   google_pay: "Google Pay",
   bkash: "bKash",
+  sslcommerz: "Card, mobile banking & net banking",
   cod: "Cash on delivery",
+};
+/** How an event or a shopper names the gateway that took the money. */
+const PAID_VIA: Record<string, string> = {
+  stripe: "online",
+  devpay: "online",
+  bkash: "by bKash",
+  devbkash: "by bKash",
+  sslcommerz: "online (SSLCommerz)",
+  devsslcommerz: "online (SSLCommerz)",
 };
 /** How long after creating a bKash payment the sweep starts asking about it: the shopper is usually still on bKash's page. */
 const RECONCILE_AFTER_MINUTES = 2;
@@ -82,7 +107,7 @@ export class StorefrontPaymentsService {
   }
 
   async gateways(tx: Transaction): Promise<Gateways> {
-    return { card: await this.cardGateway(tx), bkash: await this.bkashGateway(tx) };
+    return { card: await this.cardGateway(tx), bkash: await this.bkashGateway(tx), sslcommerz: await this.sslcommerzGateway(tx) };
   }
 
   /** The tenant's card gateway: its own Stripe account, else the dev gateway when enabled. */
@@ -110,6 +135,26 @@ export class StorefrontPaymentsService {
     return this.devPayments ? new DevBkashProvider() : null;
   }
 
+  /**
+   * SSLCommerz, when the shop offers it: its own store, for a shop selling in
+   * taka and a server SSLCommerz can send shoppers back to; else the simulator in dev.
+   */
+  private async sslcommerzGateway(tx: Transaction): Promise<PaymentProvider | null> {
+    const { settings, tenantSettings } = RequestContext.requireStorefront();
+    if (!settings.checkout.sslcommerz.enabled) return null;
+    if (tenantSettings.currency.base === "BDT") {
+      const account = await this.accounts.find(tx, "sslcommerz");
+      const client = account ? this.accounts.sslcommerz(account) : null;
+      if (client) return client;
+    }
+    return this.devSslcommerz();
+  }
+
+  private devSslcommerz(): DevSslcommerzProvider | null {
+    const base = this.devPayments ? this.accounts.sslcommerzCallbackBase("dev") : null;
+    return base ? new DevSslcommerzProvider(base) : null;
+  }
+
   /** The gateway a stored payment was taken on, to complete, query or refund it. */
   async gatewayFor(tx: Transaction, provider: string): Promise<PaymentProvider | null> {
     switch (provider) {
@@ -125,6 +170,12 @@ export class StorefrontPaymentsService {
         return this.devPayments ? new DevPayProvider() : null;
       case "devbkash":
         return this.devPayments ? new DevBkashProvider() : null;
+      case "sslcommerz": {
+        const account = await this.accounts.find(tx, "sslcommerz", false);
+        return account ? this.accounts.sslcommerz(account) : null;
+      }
+      case "devsslcommerz":
+        return this.devSslcommerz();
       default:
         return null;
     }
@@ -132,12 +183,15 @@ export class StorefrontPaymentsService {
 
   /**
    * The delivery charge a cash-on-delivery order pays upfront, or 0. Only for
-   * a courier order with a charge, and only while bKash can take it — a shop
-   * whose bKash account is switched off still sells on plain cash on delivery.
+   * a courier order with a charge, and only while the chosen gateway can take
+   * it — a shop whose gateway is switched off still sells on plain cash on
+   * delivery. SSLCommerz takes nothing below ৳10.
    */
   codAdvance(deliveryMethod: DeliveryMethod, deliveryGross: bigint, gateways: Gateways): bigint {
     const { settings } = RequestContext.requireStorefront();
-    if (settings.checkout.bkash.codAdvance !== "delivery" || !gateways.bkash) return 0n;
+    const { advance, advanceVia } = settings.checkout.cod;
+    if (advance !== "delivery" || !gateways[advanceVia]) return 0n;
+    if (advanceVia === "sslcommerz" && deliveryGross < SSLCOMMERZ_MIN) return 0n;
     return deliveryMethod === "courier" && Money.isPositive(deliveryGross) ? deliveryGross : 0n;
   }
 
@@ -160,18 +214,38 @@ export class StorefrontPaymentsService {
           },
         ]
       : [];
+    const sslOk = !!gateways.sslcommerz && total >= SSLCOMMERZ_MIN;
+    const ssl: PaymentMethodOption[] = settings.checkout.sslcommerz.enabled
+      ? [
+          {
+            method: "SSLCOMMERZ",
+            label: LABELS.sslcommerz,
+            available: sslOk,
+            ...(sslOk
+              ? {}
+              : {
+                  reason: gateways.sslcommerz
+                    ? "Available for orders of ৳10 or more"
+                    : tenantSettings.currency.base === "BDT"
+                      ? "Online payment is not set up yet"
+                      : "Takes payments in taka only",
+                }),
+          },
+        ]
+      : [];
 
     const cod = settings.checkout.cod;
     const codMax = Money.toMinor(cod.maxTotal);
     const codAvailable = cod.enabled && total <= codMax;
     return [
       ...bkash,
+      ...ssl,
       ...card,
       {
         method: "COD",
         label: deliveryMethod === "pickup" ? "Pay at the store" : LABELS.cod,
         available: codAvailable,
-        ...(codAvailable && Money.isPositive(advance) ? { payNow: money(advance) } : {}),
+        ...(codAvailable && Money.isPositive(advance) ? { payNow: money(advance), payNowVia: cod.advanceVia === "bkash" ? "bKash" : "online" } : {}),
         ...(codAvailable
           ? {}
           : {
@@ -194,32 +268,55 @@ export class StorefrontPaymentsService {
     const { siteUrl, tenantSettings } = RequestContext.requireStorefront();
     const tenantId = RequestContext.requireTenantId();
 
-    // An earlier bKash attempt the shopper may have finished in another tab: settle it before opening another.
+    // An earlier attempt the shopper may have finished in another tab: settle it before opening another.
     const earlier = await this.db.run((tx) =>
       tx.query.webPayments.findMany({
-        where: (t, { and: a, eq: e }) => a(e(t.orderId, orderId), e(t.status, "pending"), inArray(t.provider, [...WALLET_PROVIDERS])),
+        where: (t, { and: a, eq: e }) => a(e(t.orderId, orderId), e(t.status, "pending"), inArray(t.provider, [...REDIRECT_PROVIDERS])),
       }),
     );
     for (const payment of earlier) {
       const outcome = await this.settle(payment, { execute: true });
       if (outcome.state === "pending" && outcome.approved) {
-        throw new AppError(ERROR_CODES.CONFLICT, "Your earlier bKash payment is still being confirmed. Please wait a minute.");
+        throw new AppError(ERROR_CODES.CONFLICT, "Your earlier payment is still being confirmed. Please wait a minute.");
       }
-      // Never approved: retire it, so only the new attempt can take money.
-      if (outcome.state === "pending") await this.markFailed(payment.provider, payment.providerRef!, "Replaced by a new attempt.");
+      // bKash, never approved: retire it, so only the new attempt can take money. An SSLCommerz page
+      // stays payable until it expires, so it stays pending and its IPN or the sweep still lands it.
+      if (outcome.state === "pending" && !SSLCOMMERZ_PROVIDERS.includes(payment.provider)) {
+        await this.markFailed(payment.provider, payment.providerRef!, "Replaced by a new attempt.");
+      }
     }
 
-    const { order, web, gateway, due, attempt } = await this.db.run(async (tx) => {
+    const { order, web, gateway, via, due, attempt, customer, itemCount } = await this.db.run(async (tx) => {
       const order = await tx.query.orders.findFirst({ where: (t, { eq: e }) => e(t.id, orderId) });
       const web = await tx.query.webOrders.findFirst({ where: (t, { eq: e }) => e(t.orderId, orderId) });
       const rows = await tx.query.webPayments.findMany({ where: (t, { eq: e }) => e(t.orderId, orderId) });
-      if (!order || !web) return { order, web, gateway: null, due: 0n, attempt: 0 };
+      if (!order || !web) return { order, web, gateway: null, via: null, due: 0n, attempt: 0, customer: undefined, itemCount: 0 };
       const gateways = await this.gateways(tx);
-      const viaBkash = web.paymentMethod === "bkash" || web.paymentMethod === "cod";
+      const { advanceVia } = RequestContext.requireStorefront().settings.checkout.cod;
+      const via: WebPaymentMethod = web.paymentMethod === "cod" ? advanceVia : web.paymentMethod;
+      const gateway = via === "bkash" ? gateways.bkash : via === "sslcommerz" ? gateways.sslcommerz : gateways.card;
+      const address = (web.shippingAddress ?? {}) as Record<string, string>;
+      const { region } = RequestContext.requireStorefront().settings;
+      const items = await tx.query.orderItems.findMany({ where: (t, { eq: e }) => e(t.orderId, orderId), columns: { id: true } });
       const cash = rows.filter((r) => r.provider === "cod").reduce((sum, r) => Money.add(sum, Money.toMinor(r.amount)), 0n);
       const paidOnline = rows.filter((r) => r.provider !== "cod" && r.status === "paid").reduce((sum, r) => Money.add(sum, Money.toMinor(r.amount)), 0n);
       const due = Money.subtract(Money.subtract(Money.toMinor(order.total), cash), paidOnline);
-      return { order, web, gateway: viaBkash ? gateways.bkash : gateways.card, due, attempt: rows.filter((r) => r.provider !== "cod").length + 1 };
+      return {
+        order,
+        web,
+        gateway,
+        via,
+        due,
+        attempt: rows.filter((r) => r.provider !== "cod").length + 1,
+        customer: {
+          name: address.fullName || web.contactName,
+          address: [address.street, address.building, address.area].filter(Boolean).join(", "),
+          city: region.zones.find((z) => z.code === address.emirate)?.name ?? address.emirate ?? "",
+          postcode: address.postcode || null,
+          country: REGION_PRESETS[region.country]?.label ?? region.country,
+        },
+        itemCount: items.length,
+      };
     });
     if (!order || !web || !gateway) throw new AppError(ERROR_CODES.PAYMENT_FAILED, "Online payment is not available.");
     if (web.status !== "pending_payment" || !Money.isPositive(due)) {
@@ -233,7 +330,8 @@ export class StorefrontPaymentsService {
         orderId,
         orderNumber: order.orderNumber,
         tenantId,
-        reference: `${order.orderNumber}-${attempt}`,
+        // Unique across every shop on the platform (SSLCommerz's tran_id and our index are not per tenant), and ≤30 characters.
+        reference: `${order.orderNumber.slice(0, 22)}-${attempt}${randomBytes(2).toString("hex")}`,
         amountMinor,
         currency: tenantSettings.currency.base,
         email: web.contactEmail,
@@ -243,13 +341,17 @@ export class StorefrontPaymentsService {
         cancelUrl: `${siteUrl}/checkout?cancelled=${web.trackingToken}`,
         // In the path, not the query: bKash adds its own query parameters to this URL.
         returnUrl: `${siteUrl}/checkout/pay/return/${web.trackingToken}`,
+        customer,
+        shipping: web.deliveryMethod,
+        itemCount,
       });
     } catch (error) {
-      if (error instanceof BkashError) {
-        this.logger.warn({ orderId, code: error.code, kind: error.kind }, "bKash refused to open a payment");
+      if (error instanceof BkashError || error instanceof SslcommerzError) {
+        const name = error instanceof BkashError ? "bKash" : "SSLCommerz";
+        this.logger.warn({ orderId, gateway: name, kind: error.kind }, "A gateway refused to open a payment");
         throw new AppError(
           error.kind === "rejected" ? ERROR_CODES.PAYMENT_FAILED : ERROR_CODES.PAYMENT_GATEWAY_UNAVAILABLE,
-          error.kind === "rejected" ? error.message : "bKash is not answering right now. Please try again in a minute.",
+          error.kind === "rejected" ? error.message : `${name} is not answering right now. Please try again in a minute.`,
         );
       }
       throw error;
@@ -261,8 +363,8 @@ export class StorefrontPaymentsService {
         orderId,
         provider: gateway.name,
         providerRef: session.providerRef,
-        // The advance on a cash-on-delivery order is a bKash payment too.
-        method: web.paymentMethod === "cod" ? "bkash" : web.paymentMethod,
+        // The advance on a cash-on-delivery order is recorded under the gateway that took it.
+        method: via!,
         amount: Money.toDecimalString(due, 4),
         status: "pending",
       }),
@@ -276,7 +378,7 @@ export class StorefrontPaymentsService {
     const find = () => this.db.run((tx) => tx.query.webOrders.findFirst({ where: (t, { eq: e }) => e(t.trackingToken, trackingToken) }));
     const web = await find();
     // Card sessions are not retried here: an open Stripe session can still be paid, and a second one would take the money twice.
-    if (!web || (web.paymentMethod !== "bkash" && web.paymentMethod !== "cod")) throw new AppError(ERROR_CODES.NOT_FOUND, "That order does not exist.");
+    if (!web || (!REDIRECT_METHODS.includes(web.paymentMethod) && web.paymentMethod !== "cod")) throw new AppError(ERROR_CODES.NOT_FOUND, "That order does not exist.");
     if (web.status === "cancelled") throw new AppError(ERROR_CODES.CONFLICT, "This order was cancelled because it was not paid in time.");
     try {
       if (web.status === "pending_payment") return { url: await this.start(web.orderId) };
@@ -297,7 +399,7 @@ export class StorefrontPaymentsService {
       const web = await tx.query.webOrders.findFirst({ where: (t, { eq: e }) => e(t.trackingToken, trackingToken) });
       const payment = web
         ? await tx.query.webPayments.findFirst({
-            where: (t, { and: a, eq: e }) => a(e(t.orderId, web.orderId), e(t.providerRef, providerRef), inArray(t.provider, [...WALLET_PROVIDERS])),
+            where: (t, { and: a, eq: e }) => a(e(t.orderId, web.orderId), e(t.providerRef, providerRef), inArray(t.provider, [...REDIRECT_PROVIDERS])),
           })
         : undefined;
       return web && payment ? { web, payment } : null;
@@ -329,9 +431,12 @@ export class StorefrontPaymentsService {
    * sweep found it approved). Never executes for an order that is no longer
    * waiting — unexecuted, the shopper's money stays theirs.
    */
-  async settle(payment: WebPayment, { execute }: { execute: boolean }): Promise<GatewayOutcome> {
+  async settle(payment: WebPayment, { execute, proof }: { execute: boolean; proof?: string }): Promise<GatewayOutcome> {
     if (payment.status === "paid") return { state: "paid", amountMinor: 0, txnId: payment.providerTxnId ?? "", raw: {} };
-    if (payment.status !== "pending" || !payment.providerRef) return { state: "failed", reason: "This payment attempt has ended. Please try again." };
+    // A retired attempt is looked at again only with the gateway's proof in hand: SSLCommerz can still
+    // take money on a page we stopped waiting for, and that money has to be recorded (and refunded).
+    const reopen = payment.status === "failed" && !!proof;
+    if ((payment.status !== "pending" && !reopen) || !payment.providerRef) return { state: "failed", reason: "This payment attempt has ended. Please try again." };
 
     const { gateway, waiting } = await this.db.run(async (tx) => {
       const web = await tx.query.webOrders.findFirst({ where: (t, { eq: e }) => e(t.orderId, payment.orderId), columns: { status: true } });
@@ -341,12 +446,14 @@ export class StorefrontPaymentsService {
 
     let outcome: GatewayOutcome;
     try {
-      outcome = await gateway.status(payment.providerRef);
+      outcome = proof && gateway.validate ? await gateway.validate(proof, payment.providerRef) : await gateway.status(payment.providerRef);
+      if (reopen && outcome.state !== "paid") return outcome;
       if (outcome.state === "pending" && outcome.approved && waiting && execute && gateway.complete) {
         outcome = await gateway.complete(payment.providerRef);
       }
     } catch (error) {
-      this.logger.warn({ paymentId: payment.id, err: error instanceof BkashError ? { code: error.code, kind: error.kind } : error }, "Could not settle an online payment");
+      const err = error instanceof BkashError ? { code: error.code, kind: error.kind } : error instanceof SslcommerzError ? { kind: error.kind, message: error.message } : error;
+      this.logger.warn({ paymentId: payment.id, err }, "Could not settle an online payment");
       return { state: "pending", approved: false };
     }
 
@@ -391,23 +498,33 @@ export class StorefrontPaymentsService {
         .filter((p) => p.provider !== "cod")
         .reduce((sum, p) => Money.add(sum, Money.toMinor(p.amount)), 0n);
       const paymentStatus = order && paidOnline >= Money.toMinor(order.total) ? "paid" : "partially_paid";
-      const label = provider === "stripe" || provider === "devpay" ? "online" : "by bKash";
+      const label = PAID_VIA[provider] ?? "online";
       const { tenantSettings } = RequestContext.requireStorefront();
       const amount = Money.formatMoney(Money.toMinor(payment.amount), { currency: tenantSettings.currency.base });
       const what = paymentStatus === "paid" ? `Paid ${label}` : `Delivery charge ${amount} paid ${label}; the rest is cash on delivery`;
       const ref = txnId ? ` (TrxID ${txnId})` : "";
 
+      // The gateway's own fraud flag (SSLCommerz risk_level 1): the money is recorded, the goods wait for a person.
+      const hold =
+        raw.riskLevel === "1" ? `High-risk payment${typeof raw.riskTitle === "string" && raw.riskTitle ? ` (${raw.riskTitle})` : ""} — check the customer before shipping.` : null;
+
       if (web.status === "pending_payment") {
         await tx
           .update(schema.webOrders)
-          .set({ status: "placed", paymentStatus, placedAt: new Date() })
+          .set({ status: "placed", paymentStatus, placedAt: new Date(), ...(hold ? { holdReason: hold.slice(0, 200), heldAt: new Date() } : {}) })
           .where(eq(schema.webOrders.orderId, web.orderId));
         await this.webOrders.recordEvent(tx, web.orderId, "placed", `${what}${ref}.`);
+        if (hold) await this.webOrders.recordEvent(tx, web.orderId, "placed", `Held for review: ${hold}`, null, { notify: false });
       } else {
-        // Paid after the order lapsed. The money is real; staff refund it.
-        await tx.update(schema.webOrders).set({ paymentStatus }).where(eq(schema.webOrders.orderId, web.orderId));
-        await this.webOrders.recordEvent(tx, web.orderId, web.status, `Payment received after the order was cancelled${ref} — refund required.`, null, { notify: false });
-        this.logger.warn({ orderId: web.orderId }, "Late payment on a cancelled web order");
+        // Money for an order that was not waiting for it: paid after it lapsed, or a second attempt
+        // that went through after the first. It is real; staff refund it.
+        await tx.update(schema.webOrders).set({ paymentStatus: web.status === "cancelled" ? paymentStatus : web.paymentStatus }).where(eq(schema.webOrders.orderId, web.orderId));
+        const note =
+          web.status === "cancelled"
+            ? `Payment received after the order was cancelled${ref} — refund required.`
+            : `A second online payment arrived for an order already paid${ref} — refund one of them.`;
+        await this.webOrders.recordEvent(tx, web.orderId, web.status, note, null, { notify: false });
+        this.logger.warn({ orderId: web.orderId }, "Online payment for an order that was not waiting for one");
       }
     });
   }
@@ -496,7 +613,7 @@ export class StorefrontPaymentsService {
         .where(
           and(
             eq(schema.webPayments.status, "pending"),
-            inArray(schema.webPayments.provider, [...WALLET_PROVIDERS]),
+            inArray(schema.webPayments.provider, [...REDIRECT_PROVIDERS]),
             sql`${schema.webPayments.createdAt} < now() - make_interval(mins => ${RECONCILE_AFTER_MINUTES})`,
           ),
         )
@@ -540,7 +657,7 @@ export class StorefrontPaymentsService {
       await this.inTenant(tenantId, `expire-${orderId}`, async () => {
         const wallet = await this.db.run((tx) =>
           tx.query.webPayments.findMany({
-            where: (t, { and: a, eq: e }) => a(e(t.orderId, orderId), e(t.status, "pending"), inArray(t.provider, [...WALLET_PROVIDERS])),
+            where: (t, { and: a, eq: e }) => a(e(t.orderId, orderId), e(t.status, "pending"), inArray(t.provider, [...REDIRECT_PROVIDERS])),
           }),
         );
         for (const payment of wallet) await this.settle(payment, { execute: true });
@@ -565,12 +682,159 @@ export class StorefrontPaymentsService {
     return expired;
   }
 
-  private async inTenant(tenantId: string, requestId: string, fn: () => Promise<void>): Promise<void> {
+  // ---------------------------------------------------------------------------
+  // SSLCommerz callbacks. They reach the API host directly, with no shop
+  // hostname: the account id in the URL says whose payment it is, and the
+  // tenant is set from it before anything is read.
+
+  /**
+   * The shopper is back from SSLCommerz (a form POST to our API). What the
+   * form says is only a hint: a payment counts when the Validation API says
+   * so for this payment. Answers where to send the shopper's browser next.
+   */
+  async sslcommerzReturn(accountId: string, result: string, fields: Record<string, string>): Promise<string> {
+    const found = await this.findSslcommerzPayment(accountId, fields.tran_id);
+    // One answer for an unknown account, an unknown payment and someone else's payment.
+    if (!found) throw new AppError(ERROR_CODES.NOT_FOUND, "That payment does not exist.");
+
+    const url = await this.inTenant(found.tenantId, `sslcz-return-${found.payment.id}`, async () => {
+      const { siteUrl } = RequestContext.requireStorefront();
+      let outcome = await this.settle(found.payment, { execute: true, proof: result === "success" ? fields.val_id : undefined });
+      if (result !== "success" && outcome.state === "pending") {
+        // SSLCommerz has nothing on it yet, but the shopper left its page: this attempt is over.
+        const reason = result === "cancel" ? "You cancelled the payment." : "The payment did not go through.";
+        await this.markFailed(found.payment.provider, found.payment.providerRef!, reason);
+        outcome = { state: "failed", reason };
+      }
+      const web = await this.db.run((tx) => tx.query.webOrders.findFirst({ where: (t, { eq: e }) => e(t.orderId, found.payment.orderId) }));
+      if (!web) throw new AppError(ERROR_CODES.NOT_FOUND, "That payment does not exist.");
+      const back = (state: ReturnResult["state"], message: string) =>
+        `${siteUrl}/checkout/pay/return/${web.trackingToken}?gateway=sslcommerz&state=${state}&message=${encodeURIComponent(message)}`;
+      if (web.status === "cancelled") {
+        return back(
+          "expired",
+          outcome.state === "paid" ? "Your payment arrived after the order was cancelled. The shop will refund it." : "This order was cancelled because it was not paid in time.",
+        );
+      }
+      if (outcome.state === "paid") return `${siteUrl}/checkout/success?order=${web.trackingToken}`;
+      if (outcome.state === "pending") return back("pending", "We're still confirming your payment.");
+      return back("failed", outcome.reason);
+    });
+    if (!url) throw new AppError(ERROR_CODES.NOT_FOUND, "That payment does not exist.");
+    return url;
+  }
+
+  /** SSLCommerz's IPN. Same rule as the return: the Validation API decides, and a repeat changes nothing. */
+  async sslcommerzIpn(accountId: string, fields: Record<string, string>): Promise<void> {
+    const found = await this.findSslcommerzPayment(accountId, fields.tran_id);
+    if (!found) throw new AppError(ERROR_CODES.VALIDATION_FAILED, "Invalid notification.");
+    if (found.storePassword && !ipnSignatureMatches(fields, found.storePassword)) {
+      // Not enforced until a real sandbox IPN confirms the documented hash steps; the Validation API decides anyway.
+      this.logger.warn({ paymentId: found.payment.id }, "SSLCommerz IPN signature did not match the documented scheme");
+    }
+    const valid = fields.status === "VALID" || fields.status === "VALIDATED";
+    await this.inTenant(found.tenantId, `sslcz-ipn-${found.payment.id}`, async () => {
+      await this.settle(found.payment, { execute: true, proof: valid ? fields.val_id : undefined });
+    });
+  }
+
+  /** The bKash simulator's sibling: the SSLCommerz test page's buttons. */
+  async devSslcommerzDecide(providerRef: string, decision: DevSslcommerzDecision): Promise<{ action: string; fields: Record<string, string> }> {
+    if (!this.devPayments) throw new AppError(ERROR_CODES.NOT_FOUND, "Not found.");
+    const post = DevSslcommerzProvider.decide(providerRef, decision);
+    if (!post) throw new AppError(ERROR_CODES.NOT_FOUND, "That test payment is no longer open.");
+    return post;
+  }
+
+  private async findSslcommerzPayment(accountId: string, tranId: string | undefined) {
+    if (!tranId) return null;
+    if (accountId === "dev") {
+      if (!this.devPayments) return null;
+      const payment = await this.db.runAsPlatformAdmin((tx) =>
+        tx.query.webPayments.findFirst({ where: (t, { and: a, eq: e }) => a(e(t.provider, "devsslcommerz"), e(t.providerRef, tranId)) }),
+      );
+      return payment ? { payment, tenantId: payment.tenantId, storePassword: null } : null;
+    }
+    if (!/^[0-9a-f-]{36}$/i.test(accountId)) return null;
+    return this.db.runAsPlatformAdmin(async (tx) => {
+      const account = await tx.query.storefrontPaymentAccounts.findFirst({
+        where: (t, { and: a, eq: e }) => a(e(t.id, accountId), e(t.provider, "sslcommerz")),
+      });
+      if (!account) return null;
+      const payment = await tx.query.webPayments.findFirst({
+        where: (t, { and: a, eq: e }) => a(e(t.provider, "sslcommerz"), e(t.providerRef, tranId), e(t.tenantId, account.tenantId)),
+      });
+      const storePassword = (this.accounts.credentials<{ storePassword: string }>(account).storePassword as string | undefined) ?? null;
+      return payment ? { payment, tenantId: account.tenantId, storePassword } : null;
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Refunds a gateway is still processing
+
+  /**
+   * Refunds SSLCommerz accepted but had not finished: ask again until each is
+   * refunded (the order then becomes refunded and the shopper is told) or
+   * turned down (the payment counts as paid again, for staff to retry).
+   */
+  async reconcileRefunds(): Promise<number> {
+    const pending = await this.db.runAsPlatformAdmin((tx) =>
+      tx
+        .select({ id: schema.webPayments.id, tenantId: schema.webPayments.tenantId })
+        .from(schema.webPayments)
+        .where(eq(schema.webPayments.status, "refund_pending"))
+        .limit(100),
+    );
+    let settled = 0;
+    for (const { id, tenantId } of pending) {
+      await this.inTenant(tenantId, `refund-${id}`, async () => {
+        const payment = await this.db.run((tx) => tx.query.webPayments.findFirst({ where: (t, { eq: e }) => e(t.id, id) }));
+        if (!payment?.refundRef) return;
+        const gateway = await this.db.run((tx) => this.gatewayFor(tx, payment.provider));
+        if (!gateway?.refundStatus) return;
+        let state: "refunded" | "pending" | "failed";
+        try {
+          state = await gateway.refundStatus(payment.refundRef);
+        } catch (error) {
+          this.logger.warn({ paymentId: id, err: error instanceof SslcommerzError ? error.message : error }, "Could not check a refund");
+          return;
+        }
+        if (state === "pending") return;
+        await this.db.run(async (tx) => {
+          if (state === "refunded") {
+            await tx.update(schema.webPayments).set({ status: "refunded", refundedAmount: payment.amount }).where(eq(schema.webPayments.id, id));
+            await this.finishRefundIfDone(tx, payment.orderId, null);
+          } else {
+            await tx.update(schema.webPayments).set({ status: "paid", refundRef: null }).where(eq(schema.webPayments.id, id));
+            await tx.update(schema.webOrders).set({ paymentStatus: "paid" }).where(eq(schema.webOrders.orderId, payment.orderId));
+            const web = await tx.query.webOrders.findFirst({ where: (t, { eq: e }) => e(t.orderId, payment.orderId) });
+            await this.webOrders.recordEvent(tx, payment.orderId, web?.status ?? "cancelled", "The gateway did not complete the refund. Try the refund again.", null, { notify: false });
+          }
+        });
+        settled++;
+      });
+    }
+    return settled;
+  }
+
+  /** Once no online payment on the order is paid or still being refunded, the order is refunded and the shopper told. */
+  async finishRefundIfDone(tx: Transaction, orderId: string, actorId: string | null): Promise<boolean> {
+    const rows = await tx.query.webPayments.findMany({ where: (t, { eq: e }) => e(t.orderId, orderId) });
+    const online = rows.filter((r) => r.provider !== "cod");
+    if (online.some((r) => r.status === "paid" || r.status === "refund_pending")) return false;
+    const refunded = online.filter((r) => r.status === "refunded").reduce((sum, r) => Money.add(sum, Money.toMinor(r.amount)), 0n);
+    const { tenantSettings } = RequestContext.requireStorefront();
+    await tx.update(schema.webOrders).set({ status: "refunded", paymentStatus: "refunded" }).where(eq(schema.webOrders.orderId, orderId));
+    await this.webOrders.recordEvent(tx, orderId, "refunded", `Refunded ${Money.formatMoney(refunded, { currency: tenantSettings.currency.base })} to the original payment.`, actorId);
+    return true;
+  }
+
+  private async inTenant<T>(tenantId: string, requestId: string, fn: () => Promise<T>): Promise<T | null> {
     const storefront = await this.resolver.forTenant(tenantId);
-    if (!storefront) return;
-    await RequestContext.run({ requestId, startedAt: Date.now() }, async () => {
+    if (!storefront) return null;
+    return RequestContext.run({ requestId, startedAt: Date.now() }, async () => {
       RequestContext.setStorefront(storefront);
-      await fn();
+      return fn();
     });
   }
 }

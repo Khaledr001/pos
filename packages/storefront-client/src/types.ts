@@ -34,8 +34,8 @@ export type OrderStatus =
   | 'COLLECTED'
   | 'CANCELLED'
   | 'REFUNDED';
-export type PaymentStatus = 'PENDING' | 'AUTHORIZED' | 'PAID' | 'PARTIALLY_PAID' | 'FAILED' | 'REFUNDED' | 'PARTIALLY_REFUNDED';
-export type PaymentMethod = 'CARD' | 'APPLE_PAY' | 'GOOGLE_PAY' | 'BKASH' | 'COD' | 'TABBY' | 'TAMARA';
+export type PaymentStatus = 'PENDING' | 'AUTHORIZED' | 'PAID' | 'PARTIALLY_PAID' | 'FAILED' | 'REFUND_PENDING' | 'REFUNDED' | 'PARTIALLY_REFUNDED';
+export type PaymentMethod = 'CARD' | 'APPLE_PAY' | 'GOOGLE_PAY' | 'BKASH' | 'SSLCOMMERZ' | 'COD' | 'TABBY' | 'TAMARA';
 export type DeliveryMethod = 'COURIER' | 'PICKUP';
 export type CustomerType = 'RETAIL' | 'TRADE';
 export type TradeStatus = 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -257,8 +257,10 @@ export interface PaymentMethodOption {
   label: string;
   available: boolean;
   reason?: string;
-  /** Cash on delivery that asks for the delivery charge upfront by bKash: the amount paid now. */
+  /** Cash on delivery that asks for the delivery charge upfront: the amount paid now. */
   payNow?: Money;
+  /** How `payNow` is paid: "bKash" or "online". */
+  payNowVia?: string;
 }
 
 /** Where a shopper's return from bKash landed (`POST /payments/return/:order`). */

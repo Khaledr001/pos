@@ -136,12 +136,15 @@ export function CheckoutForm({ offerWhatsappUpdates = false }: { offerWhatsappUp
   const availablePayments = quote?.paymentMethods.filter((p) => p.available) ?? [];
   const payment = availablePayments.some((p) => p.method === chosenPayment) ? chosenPayment : (availablePayments[0]?.method ?? null);
 
-  const payNow = quote?.paymentMethods.find((p) => p.method === payment)?.payNow;
+  const chosen = quote?.paymentMethods.find((p) => p.method === payment);
+  const payNow = chosen?.payNow;
   const payLabel =
     payment === "BKASH" && quote
       ? `Pay ${quote.totals.total.formatted} with bKash`
-      : payNow
-        ? `Place order and pay ${payNow.formatted} by bKash`
+      : payment === "SSLCOMMERZ" && quote
+        ? `Pay ${quote.totals.total.formatted} online`
+        : payNow
+          ? `Place order and pay ${payNow.formatted} ${chosen?.payNowVia === "bKash" ? "by bKash" : "online"}`
         : payment === "COD"
           ? "Place order"
           : "Place order and pay";
@@ -357,10 +360,13 @@ export function CheckoutForm({ offerWhatsappUpdates = false }: { offerWhatsappUp
                   <span className="font-medium">{p.label}</span>
                   {p.payNow && p.available && (
                     <span className="block text-sm text-steel">
-                      Pay the {p.payNow.formatted} delivery charge now by bKash, the rest on delivery
+                      Pay the {p.payNow.formatted} delivery charge now {p.payNowVia === "bKash" ? "by bKash" : "online"}, the rest on delivery
                     </span>
                   )}
                   {p.method === "BKASH" && p.available && <span className="block text-sm text-steel">Pay from your bKash account</span>}
+                  {p.method === "SSLCOMMERZ" && p.available && (
+                    <span className="block text-sm text-steel">Visa, Mastercard, Amex, bKash, Nagad, Rocket or your bank, through SSLCommerz</span>
+                  )}
                   {p.reason && <span className="block text-sm text-steel">{p.reason}</span>}
                 </Choice>
               ))}
@@ -429,9 +435,9 @@ export function CheckoutForm({ offerWhatsappUpdates = false }: { offerWhatsappUp
               terms
             </Link>
             .{" "}
-            {payment === "BKASH" || payNow
+            {payment === "BKASH" || (payNow && chosen?.payNowVia === "bKash")
               ? "You'll approve the payment in bKash with your wallet number, code and PIN; we never see your PIN."
-              : "Card payments are handled by our payment provider; we never see your card number."}
+              : "Online payments are handled by our payment provider; we never see your card number or PIN."}
           </p>
         </aside>
       </div>

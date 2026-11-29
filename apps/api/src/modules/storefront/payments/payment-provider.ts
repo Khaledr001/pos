@@ -21,6 +21,10 @@ export interface PaymentSessionRequest {
   cancelUrl: string;
   /** Where a redirect gateway (bKash) sends the shopper back, with its own query parameters added. */
   returnUrl: string;
+  /** Who is paying and where it goes, for gateways that ask (SSLCommerz). From the order's snapshot. */
+  customer?: { name: string; address: string; city: string; postcode: string | null; country: string };
+  shipping?: "courier" | "pickup";
+  itemCount?: number;
 }
 
 export interface PaymentSession {
@@ -40,10 +44,16 @@ export interface RefundTarget {
   providerTxnId: string | null;
 }
 
+/** A refund the gateway finished, or accepted and is still processing (polled by its reference). */
+export type RefundResult = { state: "refunded" } | { state: "pending"; ref: string };
+
 export interface PaymentProvider {
   readonly name: string;
   createSession(request: PaymentSessionRequest): Promise<PaymentSession>;
-  refund(target: RefundTarget, amountMinor: number, reason: string): Promise<void>;
+  /** Resolves with nothing when the money is back. */
+  refund(target: RefundTarget, amountMinor: number, reason: string): Promise<RefundResult | void>;
+  /** Where a refund the gateway is still processing stands. */
+  refundStatus?(ref: string): Promise<"refunded" | "pending" | "failed">;
   /**
    * Gateways where the merchant completes the payment after the shopper
    * approves it (bKash "execute"). Nothing is taken until this runs.
@@ -51,9 +61,22 @@ export interface PaymentProvider {
   complete?(providerRef: string): Promise<GatewayOutcome>;
   /** Ask the gateway where a payment stands, without changing it. */
   status?(providerRef: string): Promise<GatewayOutcome>;
+  /**
+   * Gateways that hand back a proof of payment with the shopper (SSLCommerz
+   * `val_id`): check that proof with the gateway, for this payment only.
+   */
+  validate?(proof: string, providerRef: string): Promise<GatewayOutcome>;
 }
 
-/** Whole minor units (2 decimals) → the exact Money minor scale and back. */
+/** A gateway's decimal amount ("1250.50") as whole paisa/fils, exactly; null when it isn't one. */
+export function decimalToMinor(value: unknown): number | null {
+  const text = typeof value === "number" ? String(value) : typeof value === "string" ? value.trim() : "";
+  if (!/^\d+(\.\d{1,2})?$/.test(text)) return null;
+  const [whole, fraction = ""] = text.split(".");
+  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+}
+
+/** Whole minor units (2 decimals) → a 2-decimal string. */
 export function minorToDecimal(amountMinor: number): string {
   const sign = amountMinor < 0 ? "-" : "";
   const abs = Math.abs(Math.trunc(amountMinor));

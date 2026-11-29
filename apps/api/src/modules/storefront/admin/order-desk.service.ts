@@ -11,7 +11,9 @@ import { canTransition, HANDOVER, nextStatuses } from "../orders/web-order-statu
 import { WebOrdersService } from "../orders/web-orders.service.js";
 import { StorefrontPaymentsService } from "../payments/payments.service.js";
 import { toWire } from "../wire.js";
-import type { ListWebOrdersDto, ShipmentDto, TransitionDto } from "./dto.js";
+import type { ListWebOrdersDto, ReleaseHoldDto, ShipmentDto, TransitionDto } from "./dto.js";
+
+const GATEWAY_NAMES: Record<string, string> = { stripe: "Stripe", bkash: "bKash", sslcommerz: "SSLCommerz", devpay: "test card gateway", devbkash: "bKash (test)", devsslcommerz: "SSLCommerz (test)" };
 
 /**
  * The online order desk: staff moving web orders through packing, dispatch
@@ -43,6 +45,7 @@ export class OrderDeskService {
           dto.status ? eq(schema.webOrders.status, dto.status) : undefined,
           dto.courier === "awaiting" ? shipmentWhere(sql`${schema.webShipments.handoverState} = 'awaiting'`) : undefined,
           dto.courier === "attention" ? shipmentWhere(sql`${schema.webShipments.needsAttention}`) : undefined,
+          dto.held ? sql`${schema.webOrders.holdReason} IS NOT NULL` : undefined,
           search
             ? or(
                 ilike(schema.orders.orderNumber, search),
@@ -76,6 +79,7 @@ export class OrderDeskService {
             branchName: schema.branches.name,
             placedAt: schema.webOrders.placedAt,
             createdAt: schema.webOrders.createdAt,
+            held: sql<boolean>`${schema.webOrders.holdReason} IS NOT NULL`,
           })
           .from(schema.webOrders)
           .innerJoin(schema.orders, eq(schema.webOrders.orderId, schema.orders.id))
@@ -98,6 +102,10 @@ export class OrderDeskService {
             attention: sql<number>`count(*) FILTER (WHERE ${schema.webShipments.needsAttention})::int`,
           })
           .from(schema.webShipments);
+        const [heldCount] = await tx
+          .select({ value: count() })
+          .from(schema.webOrders)
+          .where(sql`${schema.webOrders.holdReason} IS NOT NULL`);
 
         return {
           items: rows.map((r) => ({ ...r, status: toWire(r.status), paymentStatus: toWire(r.paymentStatus), paymentMethod: toWire(r.paymentMethod), deliveryMethod: toWire(r.deliveryMethod) })),
@@ -106,6 +114,7 @@ export class OrderDeskService {
           pageSize: dto.pageSize,
           countsByStatus: Object.fromEntries(counts.map((c) => [toWire(c.status), c.value])),
           courierCounts: { awaiting: courierCounts?.awaiting ?? 0, attention: courierCounts?.attention ?? 0 },
+          heldCount: heldCount?.value ?? 0,
         };
       }),
     );
@@ -178,6 +187,7 @@ export class OrderDeskService {
               events: s.events.map((e) => ({ status: e.status, rawStatus: e.rawStatus, note: e.note, source: e.source, at: e.occurredAt, codCollected: e.codCollected })),
             };
           }),
+          hold: web.holdReason ? { reason: web.holdReason, at: web.heldAt } : null,
           canRefund:
             web.status === "cancelled" &&
             (web.paymentStatus === "paid" || web.paymentStatus === "partially_paid") &&
@@ -192,6 +202,9 @@ export class OrderDeskService {
     const to = dto.status as WebOrderStatus;
 
     const web = await this.withStorefront(() => this.db.run((tx) => this.requireWeb(tx, id)));
+    if (web.holdReason && to !== "cancelled") {
+      throw new AppError(ERROR_CODES.CONFLICT, `This order is held for review: ${web.holdReason} Release the hold first, or cancel it.`);
+    }
     if (!canTransition(web.status, to, web.deliveryMethod)) {
       throw new AppError(
         ERROR_CODES.CONFLICT,
@@ -211,6 +224,8 @@ export class OrderDeskService {
           }
           await tx.update(schema.webOrders).set({ status: to }).where(eq(schema.webOrders.orderId, id));
           const refundNote = to === "cancelled" && (web.paymentStatus === "paid" || web.paymentStatus === "partially_paid") ? " Paid online — refund it from this order if it should be returned." : "";
+          // A cancelled order is no longer waiting on anyone's review.
+          if (to === "cancelled" && web.holdReason) await tx.update(schema.webOrders).set({ holdReason: null, heldAt: null }).where(eq(schema.webOrders.orderId, id));
           await this.webOrders.recordEvent(tx, id, to, `${dto.note ?? ""}${refundNote}`.trim() || null, user.id);
         }),
       );
@@ -237,10 +252,26 @@ export class OrderDeskService {
     });
   }
 
+  /** Staff checked a held order (a high-risk payment) and let it go on. */
+  async releaseHold(id: string, dto: ReleaseHoldDto) {
+    const user = RequestContext.requireUser();
+    await this.withStorefront(() =>
+      this.db.run(async (tx) => {
+        const web = await this.requireWeb(tx, id);
+        if (!web.holdReason) throw new AppError(ERROR_CODES.CONFLICT, "This order is not held.");
+        await tx.update(schema.webOrders).set({ holdReason: null, heldAt: null }).where(eq(schema.webOrders.orderId, id));
+        await this.webOrders.recordEvent(tx, id, web.status, `Hold released: ${dto.note}`, user.id, { notify: false });
+      }),
+    );
+    return this.detail(id);
+  }
+
   /**
    * Return the online payments of a cancelled order, through the gateway each
-   * was taken on: the whole order, or the bKash advance of a cash-on-delivery
+   * was taken on: the whole order, or the advance of a cash-on-delivery
    * order. Cash on delivery has nothing to return — it was never collected.
+   * A gateway that is still processing a refund (SSLCommerz) leaves the
+   * payment "refund pending"; the payment sweep finishes it.
    */
   async refund(id: string) {
     const user = RequestContext.requireUser();
@@ -255,30 +286,32 @@ export class OrderDeskService {
       if (web.status !== "cancelled") throw new AppError(ERROR_CODES.CONFLICT, "Cancel the order before refunding it.");
       if (paid.length === 0) throw new AppError(ERROR_CODES.CONFLICT, "This order has no online payment to refund.");
 
+      const { tenantSettings } = RequestContext.requireStorefront();
       for (const payment of paid) {
         const amountMinor = Number(Money.roundTo(Money.toMinor(payment.amount), 2) / 100n);
         const gateway = await this.db.run((tx) => this.payments.gatewayFor(tx, payment.provider));
-        if (!gateway) {
-          const name = payment.provider === "bkash" ? "bKash" : "Stripe";
-          throw new AppError(ERROR_CODES.PAYMENT_FAILED, `The ${name} account this was paid on is no longer connected. Refund it from ${name}.`);
-        }
+        const name = GATEWAY_NAMES[payment.provider] ?? payment.provider;
+        if (!gateway) throw new AppError(ERROR_CODES.PAYMENT_FAILED, `The ${name} account this was paid on is no longer connected. Refund it from ${name}.`);
+        let result;
         try {
-          await gateway.refund({ providerRef: payment.providerRef!, providerTxnId: payment.providerTxnId }, amountMinor, `Order cancelled (${web.trackingToken.slice(0, 8)})`);
+          result = await gateway.refund({ providerRef: payment.providerRef!, providerTxnId: payment.providerTxnId }, amountMinor, `Order cancelled (${web.trackingToken.slice(0, 8)})`);
         } catch (error) {
           throw new AppError(ERROR_CODES.PAYMENT_FAILED, `The refund was not accepted: ${error instanceof Error ? error.message : "gateway error"}`);
         }
         // One payment at a time, so a refund that fails half way leaves the ones already returned recorded.
-        await this.db.run((tx) =>
-          tx.update(schema.webPayments).set({ status: "refunded", refundedAmount: payment.amount }).where(eq(schema.webPayments.id, payment.id)),
-        );
+        await this.db.run(async (tx) => {
+          if (result && result.state === "pending") {
+            await tx.update(schema.webPayments).set({ status: "refund_pending", refundRef: result.ref }).where(eq(schema.webPayments.id, payment.id));
+            await tx.update(schema.webOrders).set({ paymentStatus: "refund_pending" }).where(eq(schema.webOrders.orderId, id));
+            const amount = Money.formatMoney(Money.toMinor(payment.amount), { currency: tenantSettings.currency.base });
+            await this.webOrders.recordEvent(tx, id, web.status, `Refund of ${amount} sent to ${name}; waiting for it to complete.`, user.id, { notify: false });
+          } else {
+            await tx.update(schema.webPayments).set({ status: "refunded", refundedAmount: payment.amount }).where(eq(schema.webPayments.id, payment.id));
+          }
+        });
       }
 
-      const { tenantSettings } = RequestContext.requireStorefront();
-      const total = paid.reduce((sum, p) => Money.add(sum, Money.toMinor(p.amount)), 0n);
-      await this.db.run(async (tx) => {
-        await tx.update(schema.webOrders).set({ status: "refunded", paymentStatus: "refunded" }).where(eq(schema.webOrders.orderId, id));
-        await this.webOrders.recordEvent(tx, id, "refunded", `Refunded ${Money.formatMoney(total, { currency: tenantSettings.currency.base })} to the original payment.`, user.id);
-      });
+      await this.db.run((tx) => this.payments.finishRefundIfDone(tx, id, user.id));
       return this.detail(id);
     });
   }
@@ -374,13 +407,16 @@ export class OrderDeskService {
 }
 
 /**
- * An online payment as a tender on the sale. A wallet payment lands in the
- * shop's bank like a transfer, and the POS has no wallet tender yet, so bKash
- * is recorded as a bank transfer carrying its transaction id.
+ * An online payment as a tender on the sale. Wallet and SSLCommerz money lands
+ * in the shop's bank like a transfer, and the POS has no wallet tender yet, so
+ * they are recorded as bank transfers carrying the gateway's transaction id.
  */
 function onlineTender(p: { provider: string; providerRef: string | null; providerTxnId: string | null; amount: string }, trackingToken: string) {
   if (p.provider === "bkash" || p.provider === "devbkash") {
     return { method: "bank_transfer" as const, amount: p.amount, reference: `bkash:${p.providerTxnId ?? p.providerRef ?? trackingToken}`.slice(0, 100) };
+  }
+  if (p.provider === "sslcommerz" || p.provider === "devsslcommerz") {
+    return { method: "bank_transfer" as const, amount: p.amount, reference: `sslcommerz:${p.providerTxnId ?? p.providerRef ?? trackingToken}`.slice(0, 100) };
   }
   return { method: "card" as const, amount: p.amount, reference: p.providerRef ?? `web:${trackingToken}` };
 }

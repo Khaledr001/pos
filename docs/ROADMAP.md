@@ -170,6 +170,7 @@ checks pass.
 - [x] Courier integrations, Phase 0 ([COURIERS.md](COURIERS.md)) — courier accounts, booking from the order, status by webhook + polling, delivery confirmation, returns, COD remittance; built-in test courier
 - [ ] Couriers Phase 1–3: Steadfast + Aramex, then Pathao + RedX, then Paperfly, Jeebly, Quiqup, iMile (each needs a merchant account and API docs)
 - [x] bKash ([BKASH.md](BKASH.md)) — full payment and cash on delivery with the delivery charge upfront; return + sweep settlement, retry, refunds; simulator. Needs a bKash merchant account for sandbox/live
+- [x] SSLCommerz ([SSLCOMMERZ.md](SSLCOMMERZ.md)) — full payment and the COD advance, validation-only confirmation, sweep, high-risk hold for review, refunds incl. pending; simulator. Needs a sandbox store, then live credentials and the server IP registered
 - [ ] Nagad
 - [ ] A "mobile wallet" POS tender with its own day-close total (bKash is recorded as a bank transfer today)
 - [ ] Tabby / Tamara

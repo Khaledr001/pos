@@ -544,6 +544,13 @@ export const webOrders = pgTable(
     shippingAmount: money().notNull().default("0"),
     weightKg: quantity().notNull().default("0"),
     placedAt: timestamp({ withTimezone: true, mode: "date" }),
+    /**
+     * Set while staff must look at the order before it moves on — a payment
+     * the gateway flagged as high risk. Packing, shipping and courier booking
+     * are refused until someone releases it; cancelling and refunding are not.
+     */
+    holdReason: varchar({ length: 200 }),
+    heldAt: timestamp({ withTimezone: true, mode: "date" }),
     ...timestamps(),
   },
   (t) => [
@@ -592,6 +599,8 @@ export const webPayments = pgTable(
     /** The gateway's transaction id once money moved (bKash `trxID`); what a refund and the shop's statement name. */
     providerTxnId: varchar({ length: 64 }),
     refundedAmount: money().notNull().default("0"),
+    /** The gateway's reference for a refund it is still processing (SSLCommerz `refund_ref_id`), polled until it settles. */
+    refundRef: varchar({ length: 64 }),
     raw: jsonb(),
     ...timestamps(),
   },

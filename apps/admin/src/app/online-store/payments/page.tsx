@@ -26,7 +26,17 @@ import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { Loading, Notice, PageHeader, errorText } from "../shared";
-import { BkashForm, CodForm, StripeForm, type BkashAccountView, type BkashCredentialsInput, type StripeAccountView } from "./gateway-forms";
+import {
+  BkashForm,
+  CodForm,
+  SslcommerzForm,
+  StripeForm,
+  type AdvanceVia,
+  type BkashAccountView,
+  type BkashCredentialsInput,
+  type SslcommerzAccountView,
+  type StripeAccountView,
+} from "./gateway-forms";
 
 interface Overview {
   planAllows: boolean;
@@ -34,6 +44,8 @@ interface Overview {
   settings?: StorefrontSettings;
   paymentAccount?: StripeAccountView | null;
   bkashAccount?: BkashAccountView | null;
+  sslcommerzAccount?: SslcommerzAccountView | null;
+  sslcommerzReady?: boolean;
 }
 
 const KIND_ICONS: Record<PaymentGatewayKind, LucideIcon> = {
@@ -181,6 +193,16 @@ export default function PaymentsPage() {
             : { label: "Connected · Live", tone: "success" };
         return { connected, offered: checkout.bkash.enabled, status };
       }
+      case "sslcommerz": {
+        const account = overview.sslcommerzAccount;
+        const connected = !!account?.isActive;
+        const status: GatewayState["status"] = !connected
+          ? { label: "Not connected", tone: "outline" }
+          : account!.mode === "sandbox"
+            ? { label: "Connected · Sandbox", tone: "warning" }
+            : { label: "Connected · Live", tone: "success" };
+        return { connected, offered: checkout.sslcommerz.enabled, status };
+      }
       default:
         return { connected: false, offered: false, status: { label: "Coming soon", tone: "secondary" } };
     }
@@ -193,7 +215,9 @@ export default function PaymentsPage() {
         ? { checkout: { cod: { ...checkout.cod, enabled: on } } }
         : code === "stripe"
           ? { checkout: { card: { enabled: on } } }
-          : { checkout: { bkash: { ...checkout.bkash, enabled: on } } };
+          : code === "sslcommerz"
+            ? { checkout: { sslcommerz: { enabled: on } } }
+            : { checkout: { bkash: { enabled: on } } };
     void run(() => api.patch<Overview>("/storefront-admin/settings", body, auth), `${name} ${on ? "is now offered at checkout" : "is no longer offered"}.`);
   };
 
@@ -237,7 +261,9 @@ export default function PaymentsPage() {
     const s = state(g.code);
     return g.available && s.offered && (!g.needsAccount || s.connected) && gatewayChargesIn(g, currency);
   });
-  const advanceOn = checkout.bkash.codAdvance === "delivery" && live.some((g) => g.code === "bkash") && live.some((g) => g.code === "cod");
+  const advanceOn = checkout.cod.advance === "delivery" && live.some((g) => g.code === checkout.cod.advanceVia) && live.some((g) => g.code === "cod");
+  // Gateways that could take the COD advance right now: connected and switched on.
+  const advanceGateways = (["bkash", "sslcommerz"] as const).filter((g) => state(g).connected && state(g).offered);
   const openGateway = open ? PAYMENT_GATEWAY_CATALOG[open] : null;
 
   return (
@@ -264,7 +290,9 @@ export default function PaymentsPage() {
                 <li key={g.code} className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs">
                   <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
                   {g.code === "stripe" ? "Card, Apple Pay, Google Pay" : g.name}
-                  {g.code === "cod" && advanceOn && <span className="text-muted-foreground">· delivery charge by bKash first</span>}
+                  {g.code === "cod" && advanceOn && (
+                    <span className="text-muted-foreground">· delivery charge {checkout.cod.advanceVia === "bkash" ? "by bKash" : "online"} first</span>
+                  )}
                 </li>
               );
             })}
@@ -425,19 +453,47 @@ export default function PaymentsPage() {
                   onDisconnect={() => void run(() => api.delete<Overview>("/storefront-admin/settings/payment-account/bkash", auth), "bKash disconnected.")}
                 />
               )}
+              {openGateway.code === "sslcommerz" && (
+                <SslcommerzForm
+                  account={overview.sslcommerzAccount ?? null}
+                  currency={currency}
+                  ready={overview.sslcommerzReady !== false}
+                  busy={busy || !canEdit}
+                  onSave={(input) =>
+                    run(() => api.put<Overview>("/storefront-admin/settings/payment-account/sslcommerz", input, auth), "SSLCommerz store saved. Test the connection to check it.")
+                  }
+                  onTest={() =>
+                    void (async () => {
+                      setBusy(true);
+                      try {
+                        const result = await api.post<{ ok: boolean; message: string }>("/storefront-admin/settings/payment-account/sslcommerz/test", {}, auth);
+                        await load();
+                        if (result.ok) setSuccess(result.message);
+                        else setError(result.message);
+                      } catch (err) {
+                        setError(errorText(err, "The test could not run."));
+                      } finally {
+                        setBusy(false);
+                      }
+                    })()
+                  }
+                  onDisconnect={() => void run(() => api.delete<Overview>("/storefront-admin/settings/payment-account/sslcommerz", auth), "SSLCommerz disconnected.")}
+                />
+              )}
               {openGateway.code === "cod" && (
                 <CodForm
                   maxTotal={checkout.cod.maxTotal}
-                  advance={checkout.bkash.codAdvance === "delivery"}
-                  advanceAvailable={state("bkash").connected && checkout.bkash.enabled}
+                  advance={checkout.cod.advance === "delivery"}
+                  advanceVia={checkout.cod.advanceVia as AdvanceVia}
+                  usable={advanceGateways}
                   taxLabel={tenantSettings.tax.label}
                   busy={busy || !canEdit}
-                  onSave={({ maxTotal, advance }) =>
+                  onSave={({ maxTotal, advance, advanceVia }) =>
                     run(
                       () =>
                         api.patch<Overview>(
                           "/storefront-admin/settings",
-                          { checkout: { cod: { ...checkout.cod, maxTotal }, bkash: { ...checkout.bkash, codAdvance: advance ? "delivery" : "off" } } },
+                          { checkout: { cod: { ...checkout.cod, maxTotal, advance: advance ? "delivery" : "off", advanceVia } } },
                           auth,
                         ),
                       "Cash on delivery saved.",
