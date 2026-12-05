@@ -27,7 +27,7 @@ export const DEFAULT_THEME_ID: ThemeId = "foundry";
  */
 export type ThemeTier = "standard" | "premium";
 
-export type ThemeOptionValue = string | boolean;
+export type ThemeOptionValue = string | boolean | string[];
 export type ThemeOptions = Record<string, ThemeOptionValue>;
 
 /**
@@ -43,7 +43,9 @@ export type ThemeOptionField =
       hint?: string;
       default: string;
       choices: readonly { value: string; label: string }[];
-    };
+    }
+  /** Category slugs, chosen from the shop's own categories. A category covers everything under it. */
+  | { key: string; type: "categories"; label: string; hint?: string; default: readonly string[]; max: number };
 
 export interface ThemeDefinition {
   id: ThemeId;
@@ -179,6 +181,21 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
         ],
       },
       { key: "uppercaseNav", type: "boolean", label: "Capitalised menu links", default: true },
+      {
+        key: "footwearCategories",
+        type: "categories",
+        label: "Footwear categories",
+        hint: "Products in these categories, and in any category under them, get the shoe page: colours and sizes beside a large photo of the pair. Leave empty to keep the standard product page.",
+        default: [],
+        max: 20,
+      },
+      {
+        key: "sneakerQuickView",
+        type: "boolean",
+        label: "Open shoes from the shoe wall in a quick view",
+        hint: "A shopper picks a colour and size and adds to cart without leaving the page.",
+        default: true,
+      },
     ],
   },
 };
@@ -198,6 +215,8 @@ export function resolveThemeOptions(id: ThemeId, stored: Partial<Record<ThemeId,
   for (const field of THEMES[id].options) {
     const value = saved[field.key];
     if (field.type === "boolean") out[field.key] = typeof value === "boolean" ? value : field.default;
+    else if (field.type === "categories")
+      out[field.key] = Array.isArray(value) ? [...new Set(value.filter((v): v is string => typeof v === "string" && v.length > 0))].slice(0, field.max) : [...field.default];
     else out[field.key] = typeof value === "string" && field.choices.some((c) => c.value === value) ? value : field.default;
   }
   return out;

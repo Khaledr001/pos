@@ -4,9 +4,9 @@
  * services against these, so a change on either side fails the build.
  */
 
-import type { HomeSection, PageLayout, PageSection, PublicForm, SiteFeatures, SiteSettings, StorefrontNavigation, StorefrontRegion, StorefrontTheme } from '@devsfleet/shared-types';
+import type { HomeSection, ImageBackground, ProductRating, PageLayout, PageSection, PublicForm, SiteFeatures, SiteSettings, StorefrontNavigation, StorefrontRegion, StorefrontTheme } from '@devsfleet/shared-types';
 
-export type { PageSection, PageLayout, PublicForm, FormField, FormSubmission, SiteFeatures, SiteSettings, SiteMode, HomeSection, HomeSectionType, NavLink, FooterColumn, StorefrontNavigation, StorefrontRegion, StorefrontTheme, RegionZone } from '@devsfleet/shared-types';
+export type { ProductRating, PublicReview, PublicReviewPage, OwnReview, ReviewFit, ReviewSort, ReviewStatus, ImageBackground, PageSection, PageLayout, PublicForm, FormField, FormSubmission, SiteFeatures, SiteSettings, SiteMode, HomeSection, HomeSectionType, NavLink, FooterColumn, StorefrontNavigation, StorefrontRegion, StorefrontTheme, RegionZone } from '@devsfleet/shared-types';
 
 // ── shared ──
 
@@ -112,6 +112,8 @@ export interface ProductCard {
   variantCount: number;
   inStock: boolean;
   pickupOnly: boolean;
+  /** Approved reviews; absent when there are none or the site doesn't show reviews. */
+  rating?: { average: string; count: number };
 }
 
 export interface Facets {
@@ -162,6 +164,15 @@ export interface ProductVariant {
   };
 }
 
+export interface ProductImage {
+  url: string;
+  alt: string;
+  /** The variant (usually a colour) this photo shows; null when it shows the product in general. */
+  variantId: string | null;
+  /** What surrounds the product, so a page can blend it or frame it. Null until detected. */
+  background: ImageBackground | null;
+}
+
 export interface ProductDetail {
   id: string;
   slug: string;
@@ -177,8 +188,10 @@ export interface ProductDetail {
   brand: { slug: string; name: string; logoUrl: string | null } | null;
   category: { slug: string; name: string } | null;
   breadcrumbs: Crumb[];
-  images: { url: string; alt: string }[];
+  images: ProductImage[];
   documents: { title: string; url: string; kind: string }[];
+  /** Approved reviews summed up. Null with none, or when the site doesn't show reviews. */
+  rating: ProductRating | null;
   optionAxes: { code: string; values: string[] }[];
   variants: ProductVariant[];
   related: ProductCard[];

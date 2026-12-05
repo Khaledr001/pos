@@ -44,6 +44,7 @@ const FEATURE_CHIPS: { key: keyof SiteFeatures; label: string }[] = [
   { key: "checkout", label: "Checkout" },
   { key: "accounts", label: "Customer accounts" },
   { key: "search", label: "Search" },
+  { key: "reviews", label: "Reviews" },
   { key: "enquiries", label: "Enquiries" },
 ];
 
@@ -138,6 +139,8 @@ export default function SiteTypePage() {
   const cta = draft.headerCta;
   const accountsIrrelevant = draft.mode !== "shop";
   const searchIrrelevant = draft.mode === "showcase";
+  // Reviews are written by signed-in shoppers, so they need accounts.
+  const reviewsIrrelevant = accountsIrrelevant || !draft.features.account;
 
   return (
     <div className="space-y-6">
@@ -242,12 +245,16 @@ export default function SiteTypePage() {
           <div className="flex flex-wrap gap-5 text-xs font-medium">
             <label className={`flex items-center gap-2 ${searchIrrelevant ? "opacity-60" : ""}`}><input type="checkbox" className="h-4 w-4" disabled={searchIrrelevant} checked={searchIrrelevant ? false : draft.features.search} onChange={(e) => set({ features: { ...draft.features, search: e.target.checked } })} /> Product search</label>
             <label className={`flex items-center gap-2 ${accountsIrrelevant ? "opacity-60" : ""}`}><input type="checkbox" className="h-4 w-4" disabled={accountsIrrelevant} checked={accountsIrrelevant ? false : draft.features.account} onChange={(e) => set({ features: { ...draft.features, account: e.target.checked } })} /> Customer accounts</label>
+            <label className={`flex items-center gap-2 ${reviewsIrrelevant ? "opacity-60" : ""}`}><input type="checkbox" className="h-4 w-4" disabled={reviewsIrrelevant} checked={reviewsIrrelevant ? false : draft.features.reviews} onChange={(e) => set({ features: { ...draft.features, reviews: e.target.checked } })} /> Product reviews</label>
           </div>
-          {(searchIrrelevant || accountsIrrelevant) && (
+          {(searchIrrelevant || accountsIrrelevant || reviewsIrrelevant) && (
             <p className="-mt-2 text-[11px] text-muted-foreground">
               {searchIrrelevant ? "A site without products has no search. " : ""}
-              {accountsIrrelevant ? "Customer accounts only exist on an online shop." : ""}
+              {accountsIrrelevant ? "Customer accounts only exist on an online shop." : reviewsIrrelevant ? "Reviews are written by signed-in customers, so they need customer accounts." : ""}
             </p>
+          )}
+          {!reviewsIrrelevant && draft.features.reviews && (
+            <p className="-mt-2 text-[11px] text-muted-foreground">Signed-in customers can review a product. Each review waits in Reviews until you approve it.</p>
           )}
           <div className="space-y-3 border-t border-border pt-4">
             <label className="flex items-center gap-2 text-xs font-medium">

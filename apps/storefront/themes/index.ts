@@ -13,6 +13,7 @@ import { BazaarProductCard, bazaarGrid } from "./bazaar/product-card";
 import { RailFooter } from "./rail/footer";
 import { RailHeader } from "./rail/header";
 import { RailProductCard, railGrid } from "./rail/product-card";
+import { railProductHero } from "./rail/product-hero";
 import { StudioFooter } from "./studio/footer";
 import { StudioHeader } from "./studio/header";
 import { StudioProductCard, studioGrid } from "./studio/product-card";
@@ -53,6 +54,7 @@ const KITS: Record<ThemeId, ThemeKit> = {
     Footer: RailFooter,
     ProductCard: RailProductCard,
     gridClass: railGrid,
+    ProductHero: railProductHero,
   },
 };
 

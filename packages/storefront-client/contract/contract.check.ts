@@ -13,6 +13,7 @@ import type { FormsService } from '../../../apps/api/src/modules/storefront/form
 import type { StorefrontContentService } from '../../../apps/api/src/modules/storefront/content/storefront-content.service.js';
 import type { QuotesService } from '../../../apps/api/src/modules/storefront/quotes/quotes.service.js';
 import type { StockAlertsService } from '../../../apps/api/src/modules/storefront/stock-alerts/stock-alerts.service.js';
+import type { ReviewsService } from '../../../apps/api/src/modules/storefront/reviews/reviews.service.js';
 import type { WebOrdersService } from '../../../apps/api/src/modules/storefront/orders/web-orders.service.js';
 import type * as C from '../src/index.ts';
 
@@ -56,6 +57,9 @@ export type Contract = [
   Check<Out<QuotesService['accept']>, C.QuoteView>,
   Check<Out<QuotesService['list']>, C.Paged<C.QuoteSummary>>,
   Check<Out<StockAlertsService['subscribe']>, { subscribed: true }>,
+  Check<Out<ReviewsService['list']>, C.PublicReviewPage>,
+  Check<Out<ReviewsService['write']>, { review: C.OwnReview | null }>,
+  Check<Out<ReviewsService['mine']>, { review: C.OwnReview | null; verifiedPurchase: boolean }>,
   // content
   Check<Out<StorefrontContentService['home']>, C.HomeData>,
   Check<Out<StorefrontContentService['pages']>, C.PageListItem[]>,

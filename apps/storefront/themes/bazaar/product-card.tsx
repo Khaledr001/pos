@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CompareToggle } from "@/components/store/compare/compare-toggle";
 import { PriceOnRequest } from "@/components/ui/price-on-request";
 import { PriceTag } from "@/components/ui/price-tag";
+import { CardRating } from "@/components/ui/stars";
 import { ProductImage } from "@/components/ui/product-image";
 import { displayName } from "@/lib/format";
 import { savedFromCard } from "@/lib/product-summary";
@@ -44,6 +45,7 @@ export function BazaarProductCard({ product, priority }: { product: ProductCard;
             {displayName(product.name)}
           </Link>
         </h3>
+        <CardRating rating={product.rating} />
         <p className="mt-auto text-xs text-steel">
           {product.brand ? displayName(product.brand.name) : null}
           {product.brand && product.variantCount > 1 ? " · " : null}

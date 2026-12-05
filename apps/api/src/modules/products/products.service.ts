@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, ilike, isNull, or, schema, sql } from "@devsfleet/db";
-import type { AttributeDefinition } from "@devsfleet/db";
+import type { AttributeDefinition, Transaction } from "@devsfleet/db";
 import type { Paginated } from "@devsfleet/shared-types";
 import { AppError, ERROR_CODES, resolveProductTax, searchKey, normalizeBarcode, variantSearchKey } from "@devsfleet/shared-utils";
 import { Injectable } from "@nestjs/common";
@@ -22,6 +22,7 @@ import type {
   UpdateVariantUnitDto,
   UploadProductImageDto,
 } from "./dto.js";
+import { detectBackground } from "./image-background.js";
 
 const ALLOWED_IMAGE_MIME_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -750,6 +751,8 @@ export class ProductsService {
     }
 
     const checksum = createHash("sha256").update(file.buffer).digest("hex");
+    // Decoded outside the transaction: it is CPU work, and holds no lock.
+    const background = await detectBackground(file.buffer);
 
     return this.db.run(async (tx) => {
       const product = await tx.query.products.findFirst({
@@ -757,6 +760,7 @@ export class ProductsService {
         columns: { id: true },
       });
       if (!product) throw new AppError(ERROR_CODES.PRODUCT_NOT_FOUND, `Product ${productId} not found`);
+      if (dto.variantId) await this.assertVariantOf(tx, productId, dto.variantId);
 
       const duplicate = await tx.query.productImages.findFirst({
         where: (t, { eq: e }) => e(t.checksum, checksum),
@@ -796,6 +800,7 @@ export class ProductsService {
           tenantId,
           productId,
           ...(dto.variantId ? { variantId: dto.variantId } : {}),
+          ...(background ? { background } : {}),
           url,
           checksum,
           sizeBytes: file.size,
@@ -816,6 +821,15 @@ export class ProductsService {
     });
   }
 
+  /** A photo can only show a variant of its own product: another product's id here would leak that photo into its page. */
+  private async assertVariantOf(tx: Transaction, productId: string, variantId: string): Promise<void> {
+    const variant = await tx.query.productVariants.findFirst({
+      where: (t, { and: a, eq: e }) => a(e(t.id, variantId), e(t.productId, productId)),
+      columns: { id: true },
+    });
+    if (!variant) throw new AppError(ERROR_CODES.VALIDATION_FAILED, "That option isn't one of this product's.");
+  }
+
   async updateImage(id: string, dto: UpdateProductImageDto): Promise<unknown> {
     return this.db.run(async (tx) => {
       const image = await tx.query.productImages.findFirst({
@@ -823,6 +837,7 @@ export class ProductsService {
         columns: { productId: true },
       });
       if (!image) throw new AppError(ERROR_CODES.NOT_FOUND, `Image ${id} not found`);
+      if (dto.variantId) await this.assertVariantOf(tx, image.productId, dto.variantId);
 
       if (dto.isPrimary) {
         await tx
@@ -837,6 +852,8 @@ export class ProductsService {
           ...(dto.isPrimary !== undefined ? { isPrimary: dto.isPrimary } : {}),
           ...(dto.altText !== undefined ? { altText: dto.altText } : {}),
           ...(dto.sortOrder !== undefined ? { sortOrder: dto.sortOrder } : {}),
+          ...(dto.variantId !== undefined ? { variantId: dto.variantId } : {}),
+          ...(dto.background !== undefined ? { background: dto.background } : {}),
         })
         .where(eq(schema.productImages.id, id))
         .returning();

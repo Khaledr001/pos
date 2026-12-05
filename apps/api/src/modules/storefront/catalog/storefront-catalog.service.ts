@@ -1,5 +1,5 @@
 import { schema, sql, type SQL, type Transaction } from "@devsfleet/db";
-import type { TaxMode } from "@devsfleet/shared-types";
+import type { ImageBackground, ProductRating, TaxMode } from "@devsfleet/shared-types";
 import { AppError, ERROR_CODES, Money, searchKey } from "@devsfleet/shared-utils";
 import { Injectable } from "@nestjs/common";
 import { RequestContext } from "../../../common/context/request-context.js";
@@ -8,6 +8,7 @@ import { siteFeatures } from "../context/site-features.js";
 import { currentShopper } from "../context/storefront.guard.js";
 import { moneyView, unitNetGross, type MoneyView } from "../pricing/money-view.js";
 import { StorefrontPricing, type PricingSubject, type PriceView } from "../pricing/storefront-pricing.service.js";
+import { productRating } from "../reviews/rating.js";
 import type { ListProductsDto } from "./dto.js";
 
 export type StockLabel = "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK";
@@ -23,6 +24,8 @@ export interface ProductCard {
   variantCount: number;
   inStock: boolean;
   pickupOnly: boolean;
+  /** Approved reviews only; absent when there are none (or the site doesn't show reviews). */
+  rating?: { average: string; count: number };
 }
 
 export interface CategoryNode {
@@ -306,7 +309,7 @@ export class StorefrontCatalogService {
       }));
 
       const customerId = currentShopper()?.customerId ?? null;
-      const [sheet, availability, categories, links] = await Promise.all([
+      const [sheet, availability, categories, links, rating] = await Promise.all([
         ctx.showPrices ? this.pricing.priceSheet(tx, subjects, customerId) : Promise.resolve(new Map<string, { unitId: string; uom: string; price: PriceView }[]>()),
         this.availability(tx, product.variants.map((v) => ({ id: v.id, minStock: v.minStock })), product.isStockTracked, ctx),
         this.activeCategories(tx),
@@ -314,6 +317,7 @@ export class StorefrontCatalogService {
           where: (t, { eq: e }) => e(t.productId, product.id),
           orderBy: (t, { asc }) => asc(t.sortOrder),
         }),
+        ctx.showReviews ? productRating(tx, product.id) : Promise.resolve(null),
       ]);
 
       const linkedCards = await this.cards(tx, [...new Set(links.map((l) => l.linkedProductId))], ctx);
@@ -330,9 +334,14 @@ export class StorefrontCatalogService {
       }
 
       const images = product.images.length
-        ? product.images.map((i) => ({ url: i.url, alt: i.altText ?? product.name }))
+        ? product.images.map((i) => ({
+            url: i.url,
+            alt: i.altText ?? product.name,
+            variantId: i.variantId ?? null,
+            background: (i.background ?? null) as ImageBackground | null,
+          }))
         : product.imageUrl
-          ? [{ url: product.imageUrl, alt: product.name }]
+          ? [{ url: product.imageUrl, alt: product.name, variantId: null, background: null }]
           : [];
       const taxPercent = this.pricing.taxPercentFor(product.taxRate);
 
@@ -352,6 +361,7 @@ export class StorefrontCatalogService {
         breadcrumbs: product.categoryId ? this.breadcrumbs(categories, product.categoryId) : [],
         images,
         documents: listing.documents,
+        rating: rating as ProductRating | null,
         optionAxes: [...optionAxes.entries()].map(([code, values]) => ({ code, values: [...values] })),
         variants: product.variants.map((variant) => {
           const stock = availability.get(variant.id)!;
@@ -510,6 +520,7 @@ export class StorefrontCatalogService {
       taxMode: tenantSettings.tax.mode,
       showPrices: siteFeatures().prices,
       showStock: siteFeatures().stock,
+      showReviews: siteFeatures().reviews,
     };
   }
 
@@ -611,6 +622,8 @@ export class StorefrontCatalogService {
       tax_rate: string | null;
       net_from: string | null;
       in_stock: boolean;
+      rating_avg: string | null;
+      rating_count: number;
     }>(sql`
       SELECT products.id, product_listings.slug, products.name,
         b.slug AS brand_slug, b.name AS brand_name,
@@ -618,6 +631,7 @@ export class StorefrontCatalogService {
         u.abbreviation AS base_uom,
         (SELECT count(*)::int FROM product_variants cv WHERE cv.product_id = products.id AND cv.is_active AND cv.deleted_at IS NULL) AS variant_count,
         product_listings.pickup_only,
+        product_listings.rating_avg::text AS rating_avg, product_listings.rating_count,
         products.tax_rate::text AS tax_rate,
         ${this.netFromPrice(ctx)}::text AS net_from,
         ${this.inStockPredicate(ctx)} AS in_stock
@@ -651,6 +665,7 @@ export class StorefrontCatalogService {
           variantCount: Number(r.variant_count),
           inStock: Boolean(r.in_stock),
           pickupOnly: Boolean(r.pickup_only),
+          ...(ctx.showReviews && r.rating_avg && Number(r.rating_count) > 0 ? { rating: { average: r.rating_avg, count: Number(r.rating_count) } } : {}),
         };
         return [r.id, card] as const;
       }),
@@ -744,6 +759,7 @@ export interface ListingContext {
   showPrices: boolean;
   /** False on a catalogue site that hides stock levels: only the label leaves the server. */
   showStock: boolean;
+  showReviews: boolean;
 }
 
 /**

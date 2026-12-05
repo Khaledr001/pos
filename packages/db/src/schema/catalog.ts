@@ -1,4 +1,4 @@
-import type { AttributeType, ImageCandidateStatus, SerialNumberStatus, TaxCategory, TaxExemptionCode } from "@devsfleet/shared-types";
+import type { AttributeType, ImageBackground, ImageCandidateStatus, SerialNumberStatus, TaxCategory, TaxExemptionCode } from "@devsfleet/shared-types";
 import { relations, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -443,6 +443,8 @@ export const productImages = pgTable(
     height: integer(),
     mimeType: varchar({ length: 50 }),
     altText: varchar({ length: 255 }),
+    /** Detected on upload (transparent / white / scene); staff can correct it. Null = not checked yet. */
+    background: varchar({ length: 10 }).$type<ImageBackground>(),
     /** Where the photo came from: a site name, "Supplier pack: Modi", "Upload". Attribution, not control flow. */
     source: varchar({ length: 255 }),
     /** The page it was found on, when it came from the web. */

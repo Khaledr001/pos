@@ -1,10 +1,11 @@
-import type { HomeSectionSettings } from "@devsfleet/shared-types";
+import type { HomeSectionSettings, ThemeOptions } from "@devsfleet/shared-types";
 import type { HomeData, ProductCard } from "@devsfleet/storefront-client";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { safeImageSrc } from "@/lib/links";
 import { SectionFrame } from "./section-header";
+import { ShoeQuickViewProvider, QuickViewLink } from "./shoe-quick-view";
 import { ShoeTilt } from "./shoe-tilt";
 
 /** A wall with nothing picked shows this many of the newest products. */
@@ -19,18 +20,21 @@ const FALLBACK_SHOES = 8;
  * Any product photo works: a white-background shot melts into a light
  * cubby, anything else is framed by it, and a product with no photo gets a
  * drawn shoe rather than an empty box. It is a plain list of links for a
- * keyboard or a screen reader.
+ * keyboard or a screen reader; a plain click opens the pair in a quick view
+ * (the theme's `sneakerQuickView`, on unless a theme turns it off).
  */
 export function ShoeWall({
   id,
   settings,
   products,
   home,
+  options,
 }: {
   id: string;
   settings: HomeSectionSettings["shoe_wall"];
   products: Record<string, ProductCard>;
   home: HomeData;
+  options?: ThemeOptions;
 }) {
   const picked = (settings.productIds ?? []).map((pid) => products[pid]).filter((p): p is ProductCard => !!p);
   const shoes = picked.length > 0 ? picked : home.newArrivals.slice(0, FALLBACK_SHOES);
@@ -55,14 +59,15 @@ export function ShoeWall({
             </Link>
           )}
         </header>
+        <ShoeQuickViewProvider enabled={options?.sneakerQuickView !== false}>
         <ul className="shoe-wall__grid">
           {shoes.map((shoe, index) => {
             const src = safeImageSrc(shoe.image?.url);
             const price = shoe.fromPrice?.formatted;
             return (
               <li key={shoe.id} className="shoe-wall__bay">
-                <Link
-                  href={`/product/${shoe.slug}`}
+                <QuickViewLink
+                  slug={shoe.slug}
                   className="shoe-wall__link"
                   aria-label={[shoe.name, price, shoe.inStock ? null : "sold out"].filter(Boolean).join(", ")}
                 >
@@ -84,11 +89,12 @@ export function ShoeWall({
                     <span className="shoe-wall__name">{shoe.name}</span>
                     {price && <span className="shoe-wall__price">{price}</span>}
                   </span>
-                </Link>
+                </QuickViewLink>
               </li>
             );
           })}
         </ul>
+        </ShoeQuickViewProvider>
       </section>
     </SectionFrame>
   );

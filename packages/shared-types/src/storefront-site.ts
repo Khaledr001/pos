@@ -45,8 +45,8 @@ export interface SiteSettings {
     /** The form behind the "Enquire" button. Created with the template. */
     formSlug: string;
   };
-  /** Shop and catalogue modes only; a showcase site has neither. */
-  features: { search: boolean; account: boolean };
+  /** Shop and catalogue modes only; a showcase site has neither. `reviews` needs accounts, so a shop only. */
+  features: { search: boolean; account: boolean; reviews: boolean };
   /** One button in the header, e.g. "Get a quote". */
   headerCta: { label: string; href: string } | null;
 }
@@ -59,7 +59,7 @@ export const DEFAULT_SITE: SiteSettings = {
   showPrices: true,
   showStock: true,
   enquiry: { form: true, whatsapp: true, call: false, formSlug: DEFAULT_ENQUIRY_FORM_SLUG },
-  features: { search: true, account: true },
+  features: { search: true, account: true, reviews: true },
   headerCta: null,
 };
 
@@ -83,6 +83,8 @@ export interface SiteFeatures {
   compare: boolean;
   /** Product pages offer "Enquire". */
   enquiries: boolean;
+  /** Approved reviews are shown and signed-in shoppers can write one. */
+  reviews: boolean;
 }
 
 export function resolveSiteFeatures(site: SiteSettings): SiteFeatures {
@@ -100,6 +102,8 @@ export function resolveSiteFeatures(site: SiteSettings): SiteFeatures {
         search: site.features.search,
         compare: true,
         enquiries: false,
+        // Writing a review needs an account to stand behind it.
+        reviews: site.features.reviews && site.features.account,
       };
     case "catalogue":
       return {
@@ -114,6 +118,7 @@ export function resolveSiteFeatures(site: SiteSettings): SiteFeatures {
         search: site.features.search,
         compare: true,
         enquiries: true,
+        reviews: false,
       };
     case "showcase":
       return {
@@ -128,6 +133,7 @@ export function resolveSiteFeatures(site: SiteSettings): SiteFeatures {
         search: false,
         compare: false,
         enquiries: false,
+        reviews: false,
       };
   }
 }

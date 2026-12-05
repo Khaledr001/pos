@@ -14,6 +14,8 @@ import type {
   PaymentGateway,
   ProductLinkKind,
   StockAlertStatus,
+  ReviewFit,
+  ReviewStatus,
   CourierCode,
   HandoverState,
   ShipmentEventSource,
@@ -35,6 +37,8 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
+  smallint,
   pgTable,
   text,
   timestamp,
@@ -183,6 +187,13 @@ export const productListings = pgTable(
     /** Datasheets and manuals: [{ title, url, kind }]. */
     documents: jsonb().$type<{ title: string; url: string; kind: string }[]>().notNull().default([]),
     publishedAt: timestamp({ withTimezone: true, mode: "date" }),
+    /**
+     * Approved reviews, kept here so a product card shows stars without a
+     * join. Recomputed by every moderation change, which also moves
+     * `updated_at` and so refreshes the cached product pages.
+     */
+    ratingAvg: numeric({ precision: 3, scale: 2 }),
+    ratingCount: integer().notNull().default(0),
     ...timestamps(),
   },
   (t) => [
@@ -763,6 +774,49 @@ export const storefrontPaymentAccounts = pgTable(
 );
 
 // -----------------------------------------------------------------------------
+// Product reviews
+
+/**
+ * A shopper's rating and review of a product. Staff approve it before
+ * shoppers see it; editing it sends it back for approval. One per shopper per
+ * product. `verifiedPurchase` is decided when it is written, from the
+ * shopper's own delivered or collected orders.
+ */
+export const productReviews = pgTable(
+  "product_reviews",
+  {
+    id: primaryId(),
+    ...tenantScope(),
+    productId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    /** The size or colour reviewed, when the shopper says. */
+    variantId: uuid().references(() => productVariants.id, { onDelete: "set null" }),
+    accountId: uuid().references(() => shopperAccounts.id, { onDelete: "set null" }),
+    /** As shown on the shop, e.g. "Rahim K." — a snapshot, so a renamed account doesn't rewrite old reviews. */
+    authorName: varchar({ length: 80 }).notNull(),
+    rating: smallint().notNull(),
+    title: varchar({ length: 120 }),
+    body: text().notNull(),
+    fit: varchar({ length: 10 }).$type<ReviewFit>(),
+    status: varchar({ length: 10 }).$type<ReviewStatus>().notNull().default("pending"),
+    verifiedPurchase: boolean().notNull().default(false),
+    staffReply: text(),
+    repliedAt: timestamp({ withTimezone: true, mode: "date" }),
+    repliedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    moderatedAt: timestamp({ withTimezone: true, mode: "date" }),
+    moderatedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex("uq_product_reviews_account_product").on(t.accountId, t.productId).where(sql`account_id IS NOT NULL`),
+    index("idx_product_reviews_queue").on(t.tenantId, t.status, t.createdAt),
+    index("idx_product_reviews_product").on(t.productId, t.status, t.createdAt),
+    check("ck_product_reviews_rating", sql`rating BETWEEN 1 AND 5`),
+  ],
+);
+
+// -----------------------------------------------------------------------------
 // Back-in-stock alerts
 // -----------------------------------------------------------------------------
 
@@ -990,6 +1044,7 @@ export type WebShipment = typeof webShipments.$inferSelect;
 export type CourierShipmentEvent = typeof courierShipmentEvents.$inferSelect;
 export type WebPayment = typeof webPayments.$inferSelect;
 export type StockAlertSubscription = typeof stockAlertSubscriptions.$inferSelect;
+export type ProductReview = typeof productReviews.$inferSelect;
 export type WebQuote = typeof webQuotes.$inferSelect;
 export type WebQuoteItem = typeof webQuoteItems.$inferSelect;
 export type StorefrontPaymentAccount = typeof storefrontPaymentAccounts.$inferSelect;

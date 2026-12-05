@@ -273,7 +273,7 @@ export const SITE_TEMPLATES: Record<SiteTemplateId, SiteTemplate> = {
       // A catalogue sells by enquiry: say whether it is in stock, not how many.
       showStock: false,
       enquiry: { form: true, whatsapp: true, call: false, formSlug: DEFAULT_ENQUIRY_FORM_SLUG },
-      features: { search: true, account: false },
+      features: { search: true, account: false, reviews: false },
       headerCta: { label: "Get a quote", href: "/pages/contact" },
     },
     navigation: {
@@ -355,7 +355,7 @@ export const SITE_TEMPLATES: Record<SiteTemplateId, SiteTemplate> = {
       template: "corporate",
       mode: "showcase",
       showPrices: false,
-      features: { search: false, account: false },
+      features: { search: false, account: false, reviews: false },
       headerCta: { label: "Get a quote", href: "/pages/contact" },
     },
     navigation: {
@@ -603,7 +603,7 @@ export const SITE_TEMPLATES: Record<SiteTemplateId, SiteTemplate> = {
       template: "landing",
       mode: "showcase",
       showPrices: false,
-      features: { search: false, account: false },
+      features: { search: false, account: false, reviews: false },
       headerCta: { label: "Get started", href: "/#contact" },
     },
     navigation: {

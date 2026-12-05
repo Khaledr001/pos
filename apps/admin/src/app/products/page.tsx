@@ -45,6 +45,7 @@ import {
   taxCategoryMatchesRate,
   type TaxCategory,
   type TaxExemptionCode,
+  type ImageBackground,
 } from "@devsfleet/shared-types";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -55,6 +56,8 @@ interface ProductVariant {
   barcode: string | null;
   variantName: string;
   isActive: boolean;
+  /** Free-form options, e.g. { colour: "Black", size: "UK 9" }. */
+  attributes?: Record<string, unknown> | null;
   prices?: { sellingPrice: string; wholesalePrice?: string }[];
   /** Present on GET /products/:id — base-unit quantity on hand. */
   stock?: string;
@@ -95,6 +98,9 @@ interface ProductImage {
   url: string;
   isPrimary: boolean;
   altText: string | null;
+  /** The variant (usually a colour) the photo shows; null for the product in general. */
+  variantId?: string | null;
+  background?: ImageBackground | null;
 }
 
 interface Brand {
@@ -970,6 +976,85 @@ export default function ProductsPage() {
   );
 }
 
+// ── Photo colour and background ─────────────────────────────────────────────
+
+const BACKGROUND_LABELS: Record<ImageBackground, string> = { cutout: "Cut-out", white: "White", photo: "Scene" };
+
+/** The option key a shop uses for colour, whatever it typed: "Colour", "color", "Shade". */
+function colourKey(variants: ProductVariant[]): string | null {
+  for (const v of variants) {
+    const key = Object.keys(v.attributes ?? {}).find((k) => /^(colou?r|colou?rway|shade)s?$/i.test(k.trim()));
+    if (key) return key;
+  }
+  return null;
+}
+
+/**
+ * Which colour a photo shows, and what is behind the product. The shop page
+ * swaps to a colour's own photos when a shopper picks that colour, and blends
+ * a white or cut-out photo into its backdrop instead of framing it.
+ *
+ * Picking a colour stores the first variant of that colour: the photo is of
+ * the colour, not of one size.
+ */
+function ImageMetaFields({
+  image,
+  variants,
+  onChange,
+}: {
+  image: ProductImage;
+  variants: ProductVariant[];
+  onChange: (patch: { variantId?: string | null; background?: ImageBackground | null }) => void;
+}) {
+  const key = colourKey(variants);
+  const options: { value: string; label: string }[] = [];
+  let current = "";
+  if (key) {
+    const seen = new Map<string, string>();
+    for (const v of variants) {
+      const colour = String(v.attributes?.[key] ?? "").trim();
+      if (colour && !seen.has(colour)) seen.set(colour, v.id);
+    }
+    for (const [colour, id] of seen) options.push({ value: id, label: colour });
+    const shown = variants.find((v) => v.id === image.variantId);
+    const colour = shown ? String(shown.attributes?.[key] ?? "").trim() : "";
+    current = colour ? (seen.get(colour) ?? "") : "";
+  } else if (variants.length > 1) {
+    for (const v of variants) options.push({ value: v.id, label: v.variantName || v.sku });
+    current = image.variantId ?? "";
+  }
+  const select = "h-8 w-full rounded-md border border-border bg-background px-1.5 text-[11px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+  return (
+    <div className="space-y-1">
+      {options.length > 0 && (
+        <label className="block">
+          <span className="sr-only">{key ? "Colour this photo shows" : "Option this photo shows"}</span>
+          <select className={select} value={current} onChange={(e) => onChange({ variantId: e.target.value || null })}>
+            <option value="">{key ? "All colours" : "All options"}</option>
+            {options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label className="block">
+        <span className="sr-only">Background behind the product</span>
+        <select className={select} value={image.background ?? ""} onChange={(e) => onChange({ background: (e.target.value || null) as ImageBackground | null })}>
+          <option value="">Background: not set</option>
+          {(Object.keys(BACKGROUND_LABELS) as ImageBackground[]).map((b) => (
+            <option key={b} value={b}>
+              Background: {BACKGROUND_LABELS[b]}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
 // ── Edit product (details + images) ─────────────────────────────────────────
 
 /**
@@ -1009,14 +1094,19 @@ function EditProductDialog({
   const [error, setError] = useState<string | null>(null);
 
   const [images, setImages] = useState<ProductImage[]>([]);
+  const [imageVariants, setImageVariants] = useState<ProductVariant[]>([]);
   const [imagesLoading, setImagesLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
 
   const fetchImages = useCallback(async (productId: string) => {
     setImagesLoading(true);
     try {
-      const rows = await api.get<ProductImage[]>(`/products/${productId}/images`, { accessToken });
+      const [rows, detail] = await Promise.all([
+        api.get<ProductImage[]>(`/products/${productId}/images`, { accessToken }),
+        api.get<Product>(`/products/${productId}`, { accessToken }).catch(() => null),
+      ]);
       setImages(rows ?? []);
+      setImageVariants((detail?.variants ?? []).filter((v) => v.isActive));
     } catch (err: any) {
       setError(err?.message || "Failed to load images.");
     } finally {
@@ -1117,6 +1207,20 @@ function EditProductDialog({
       await fetchImages(product.id);
     } catch (err: any) {
       setError(err?.message || "Failed to set the primary image.");
+    }
+  }
+
+  async function handleImageMeta(image: ProductImage, patch: { variantId?: string | null; background?: ImageBackground | null }) {
+    if (!product) return;
+    setError(null);
+    // Shown at once; the server's answer replaces it.
+    setImages((list) => list.map((i) => (i.id === image.id ? { ...i, ...patch } : i)));
+    try {
+      await api.patch(`/products/images/${image.id}`, patch, { accessToken });
+      await fetchImages(product.id);
+    } catch (err: any) {
+      setError(err?.message || "Failed to update the photo.");
+      await fetchImages(product.id);
     }
   }
 
@@ -1309,9 +1413,10 @@ function EditProductDialog({
                 <ImageIcon className="h-4 w-4" /> No photos yet. JPEG, PNG or WebP, up to 5MB.
               </p>
             ) : (
-              <div className="grid grid-cols-4 gap-3 sm:grid-cols-6">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {images.map((image) => (
-                  <div key={image.id} className="group relative aspect-square overflow-hidden rounded-lg border border-border">
+                  <div key={image.id} className="space-y-1.5">
+                  <div className="group relative aspect-square overflow-hidden rounded-lg border border-border">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={image.url} alt={image.altText ?? ""} className="h-full w-full object-cover" />
                     {image.isPrimary && (
@@ -1339,6 +1444,8 @@ function EditProductDialog({
                         <Trash2 className="h-3 w-3" />
                       </button>
                     </div>
+                  </div>
+                  <ImageMetaFields image={image} variants={imageVariants} onChange={(patch) => void handleImageMeta(image, patch)} />
                   </div>
                 ))}
               </div>

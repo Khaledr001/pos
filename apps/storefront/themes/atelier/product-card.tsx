@@ -3,6 +3,7 @@ import type { ProductCard } from "@devsfleet/storefront-client";
 import Link from "next/link";
 import { PriceOnRequest } from "@/components/ui/price-on-request";
 import { PriceTag } from "@/components/ui/price-tag";
+import { CardRating } from "@/components/ui/stars";
 import { ProductImage } from "@/components/ui/product-image";
 import { cn } from "@/lib/cn";
 import { displayName } from "@/lib/format";
@@ -36,6 +37,7 @@ export function AtelierProductCard({ product, priority, options }: { product: Pr
         <div className="mt-1 text-sm">
           {product.fromPrice ? <PriceTag price={product.fromPrice} uom={product.baseUom} from={product.variantCount > 1} /> : <PriceOnRequest />}
         </div>
+        <CardRating rating={product.rating} />
         {!product.inStock && <p className="text-xs text-steel">Sold out</p>}
       </div>
     </article>

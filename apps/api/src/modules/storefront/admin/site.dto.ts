@@ -21,7 +21,7 @@ export const SiteSchema = z
         formSlug: z.string().trim().regex(FORM_SLUG, "Use a form's address, like product-enquiry"),
       })
       .partial(),
-    features: z.object({ search: z.boolean(), account: z.boolean() }).partial(),
+    features: z.object({ search: z.boolean(), account: z.boolean(), reviews: z.boolean() }).partial(),
     /** null removes the button. */
     headerCta: z.object({ label: label(30), href }).nullable(),
   })

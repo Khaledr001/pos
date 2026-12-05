@@ -118,6 +118,11 @@
 @layer components {
   /* ── Rail ────────────────────────────────────────────────────────────── */
 
+  /* An editorial shop rates in its own ink, not in a borrowed amber. */
+  [data-theme="rail"] {
+    --color-stars: var(--color-ink);
+  }
+
   [data-theme="rail"] h1,
   [data-theme="rail"] h2,
   [data-theme="rail"] h3 {

@@ -3,6 +3,7 @@ import type { ProductCard } from "@devsfleet/storefront-client";
 import Link from "next/link";
 import { PriceOnRequest } from "@/components/ui/price-on-request";
 import { PriceTag } from "@/components/ui/price-tag";
+import { CardRating } from "@/components/ui/stars";
 import { ProductImage } from "@/components/ui/product-image";
 import { displayName } from "@/lib/format";
 
@@ -32,6 +33,7 @@ export function StudioProductCard({ product, priority, options }: { product: Pro
         </div>
       </div>
       {product.brand && <p className="mt-0.5 text-sm text-steel">{displayName(product.brand.name)}</p>}
+      <CardRating rating={product.rating} className="mt-1" />
     </article>
   );
 }

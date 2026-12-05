@@ -41,7 +41,11 @@ function themeOptionsSchema(id: ThemeId) {
   const shape = Object.fromEntries(
     THEMES[id].options.map((field) => [
       field.key,
-      field.type === "boolean" ? z.boolean() : z.enum(field.choices.map((c) => c.value) as [string, ...string[]]),
+      field.type === "boolean"
+        ? z.boolean()
+        : field.type === "categories"
+          ? z.array(z.string().trim().min(1).max(255)).max(field.max)
+          : z.enum(field.choices.map((c) => c.value) as [string, ...string[]]),
     ]),
   );
   return z.object(shape).strict().partial();

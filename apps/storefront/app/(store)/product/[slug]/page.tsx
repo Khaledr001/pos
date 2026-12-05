@@ -1,4 +1,5 @@
-import { ApiError, type ProductDetail } from "@devsfleet/storefront-client";
+import { resolveThemeOptions } from "@devsfleet/shared-types";
+import { ApiError, type ProductDetail, type PublicReviewPage } from "@devsfleet/storefront-client";
 import { FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,15 +11,18 @@ import { Markdown } from "@/components/store/markdown";
 import { BuyBox } from "@/components/store/product/buy-box";
 import { EnquiryBox } from "@/components/store/product/enquiry-box";
 import { Gallery } from "@/components/store/product/gallery";
+import { ProductReviews } from "@/components/store/product/reviews";
 import { TrackView } from "@/components/store/product/track-view";
 import { RecentlyViewed } from "@/components/store/recently-viewed";
 import { ProductGrid } from "@/components/store/product-grid";
+import { Stars, formatRating } from "@/components/ui/stars";
 import { cached, publicApi, tags } from "@/lib/api-server";
 import { getForm, getStore } from "@/lib/data";
 import { displayName } from "@/lib/format";
 import { savedFromDetail } from "@/lib/product-summary";
 import { absoluteUrl, breadcrumbLd, socialMeta } from "@/lib/seo";
 import { siteOrigin } from "@/lib/site";
+import { themeKit } from "@/themes";
 
 async function getProduct(slug: string) {
   try {
@@ -26,6 +30,16 @@ async function getProduct(slug: string) {
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) notFound();
     throw err;
+  }
+}
+
+/** The first page of approved reviews, cached with the product: approving one touches the listing, which refreshes both. */
+async function getReviews(slug: string): Promise<PublicReviewPage | null> {
+  try {
+    return await publicApi.get<PublicReviewPage>(`/catalog/products/${slug}/reviews?page=1&sort=recent`, cached([tags.catalog, tags.product(slug)]));
+  } catch {
+    // Reviews are never worth failing a product page for; the list loads again in the browser.
+    return null;
   }
 }
 
@@ -50,11 +64,27 @@ function offerLd(v: ProductDetail["variants"][number], currency: string, url: st
   };
 }
 
-function productLd(p: ProductDetail, site: string, currency: string, showOffers: boolean) {
+/** Only real, approved reviews, and only when there are some: an invented or empty rating is a structured-data violation. */
+function ratingLd(p: ProductDetail, reviews: PublicReviewPage | null) {
+  if (!p.rating || p.rating.count === 0) return {};
+  return {
+    aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating.average, reviewCount: p.rating.count, bestRating: 5, worstRating: 1 },
+    review: reviews?.items.slice(0, 5).map((r) => ({
+      "@type": "Review",
+      author: { "@type": "Person", name: r.authorName },
+      datePublished: r.createdAt.slice(0, 10),
+      name: r.title ?? undefined,
+      reviewBody: r.body,
+      reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+    })),
+  };
+}
+
+function productLd(p: ProductDetail, site: string, currency: string, showOffers: boolean, reviews: PublicReviewPage | null) {
   const url = `${site}/product/${p.slug}`;
   const images = p.images.map((i) => absoluteUrl(site, i.url));
   const brand = p.brand ? { "@type": "Brand", name: p.brand.name } : undefined;
-  const base = { "@context": "https://schema.org", name: p.name, description: p.description ?? undefined, image: images.length ? images : undefined, brand, url };
+  const base = { "@context": "https://schema.org", name: p.name, description: p.description ?? undefined, image: images.length ? images : undefined, brand, url, ...ratingLd(p, reviews) };
   if (p.variants.length === 1) {
     const v = p.variants[0];
     return { ...base, "@type": "Product", sku: v.sku, offers: showOffers ? offerLd(v, currency, url) : undefined };
@@ -82,13 +112,25 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
   const enquiryForm = enquire && store.site.enquiry.form ? await getForm(store.site.enquiry.formSlug) : null;
   const crumbs = [...crumbsFrom(product.breadcrumbs), { href: `/product/${slug}`, label: displayName(product.name) }];
   const saved = savedFromDetail(product);
+  const showReviews = store.features.reviews;
+  // A theme may draw some products its own way (Rail's shoe page). Only where they can be bought: an enquiry site keeps the standard page.
+  const themeOptions = resolveThemeOptions(store.theme.id, store.theme.options);
+  const hero = themeKit(store.theme.id).ProductHero;
+  const Hero = !enquire && hero?.matches(product, themeOptions) ? hero.Component : null;
+  const reviews = showReviews && product.rating ? await getReviews(slug) : null;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
-      <JsonLd data={[productLd(product, site, store.currency, store.features.prices), breadcrumbLd(site, crumbs)]} />
+      <JsonLd data={[productLd(product, site, store.currency, store.features.prices, reviews), breadcrumbLd(site, crumbs)]} />
       <TrackView product={saved} />
       <Breadcrumbs items={crumbs} />
 
+      {Hero ? (
+        <div className="mt-4">
+          <Hero product={product} options={themeOptions} />
+          {store.features.compare && <CompareToggle product={saved} className="mt-2 -ml-2" />}
+        </div>
+      ) : (
       <div className="mt-4 grid gap-8 lg:grid-cols-2">
         <Gallery images={product.images} name={displayName(product.name)} brand={product.brand ? displayName(product.brand.name) : undefined} />
         <div>
@@ -98,6 +140,14 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
             </Link>
           )}
           <h1 className="mt-1 text-3xl sm:text-4xl">{displayName(product.name)}</h1>
+          {showReviews && product.rating && (
+            <a href="#reviews" className="mt-2 inline-flex items-center gap-2 text-sm text-steel hover:text-ink">
+              <Stars value={Number(product.rating.average)} />
+              <span className="tabular-nums">
+                {formatRating(product.rating.average)} · {product.rating.count} review{product.rating.count === 1 ? "" : "s"}
+              </span>
+            </a>
+          )}
           <div className="mt-5">
             {enquire ? (
               <EnquiryBox
@@ -115,6 +165,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
           </div>
         </div>
       </div>
+      )}
 
       <div className="mt-12 grid gap-10 lg:grid-cols-[1.4fr_1fr]">
         <section aria-labelledby="about">
@@ -155,6 +206,8 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
           )}
         </div>
       </div>
+
+      {showReviews && <ProductReviews product={product} initial={reviews} />}
 
       {product.boughtTogether.length > 0 && (
         <section className="mt-12" aria-labelledby="together">

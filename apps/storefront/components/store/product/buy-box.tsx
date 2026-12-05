@@ -1,7 +1,6 @@
 "use client";
 
-import type { PriceMap, PriceView, ProductDetail } from "@devsfleet/storefront-client";
-import { useQuery } from "@tanstack/react-query";
+import type { ProductDetail } from "@devsfleet/storefront-client";
 import { Store, Truck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -10,40 +9,25 @@ import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/field";
 import { PriceTag } from "@/components/ui/price-tag";
 import { QtyInput } from "@/components/ui/qty-input";
-import { track } from "@/lib/analytics";
-import { api, errorMessage } from "@/lib/api-browser";
+import { errorMessage } from "@/lib/api-browser";
 import { cn } from "@/lib/cn";
 import { formatQty, uomCount, uomShort } from "@/lib/format";
-import { useCartActions, useMe } from "@/lib/hooks/store";
 import { useStoreConfig } from "@/lib/store-config";
 import { SaveToList } from "./save-to-list";
 import { StockAlertForm } from "./stock-alert-form";
 import { TileCalculator } from "./tile-calculator";
+import { useBuyState } from "./use-buy-state";
 import { OptionAxes, useVariantSelection } from "./variant-options";
 
 export function BuyBox({ product }: { product: ProductDetail }) {
-  const { currency, region } = useStoreConfig();
-  const { data: me } = useMe();
-  const { add } = useCartActions();
+  const { region } = useStoreConfig();
   const { selected, variant, choose: pick, available } = useVariantSelection(product);
   const [uom, setUom] = useState(variant.units[0]?.uom ?? variant.baseUom);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Trade customers get their own prices; public prices are in the page.
-  const { data: personal } = useQuery({
-    queryKey: ["prices", product.slug, me?.id],
-    queryFn: () => api.get<PriceMap>(`/catalog/prices?skus=${product.variants.map((v) => v.sku).join(",")}`),
-    enabled: me?.type === "TRADE",
-  });
-
-  const unit = variant.units.find((u) => u.uom === uom) ?? variant.units[0];
-  const price: PriceView | undefined = personal?.[variant.sku]?.find((u) => u.uom === unit?.uom)?.price ?? unit?.price ?? undefined;
-  const tier = price ? [...price.tiers].reverse().find((t) => t.minQty <= qty) : undefined;
-  const unitPrice = tier?.unit ?? price?.unit;
-  const unitNet = tier?.unitNet ?? price?.unitNet;
-  const out = variant.availability.label === "OUT_OF_STOCK";
+  const { unit, price, tier, unitPrice, unitNet, out, pending, add } = useBuyState(product, variant, uom, qty);
   const boxUnit = variant.baseUom === "sqm" ? variant.units.find((u) => u.uom === "box") : undefined;
 
   const choose = (axis: string, value: string) => {
@@ -54,13 +38,7 @@ export function BuyBox({ product }: { product: ProductDetail }) {
   const onAdd = async () => {
     setError(null);
     try {
-      await add.mutateAsync({ variantId: variant.id, uom: unit?.uom, quantity: qty });
-      track("add_to_cart", {
-        currency,
-        // Analytics estimate only; never shown to the shopper.
-        value: ((unitPrice?.fils ?? 0) * qty) / 100,
-        items: [{ item_id: variant.sku, item_name: product.name, price: (unitPrice?.fils ?? 0) / 100, quantity: qty }],
-      });
+      await add();
       setAdded(`${uomCount(qty, unit?.uom ?? variant.baseUom)} added to your cart`);
     } catch (err) {
       setError(errorMessage(err));
@@ -141,7 +119,7 @@ export function BuyBox({ product }: { product: ProductDetail }) {
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <QtyInput value={qty} onChange={setQty} uom={unit?.uom ?? variant.baseUom} />
-          <Button size="lg" className="flex-1 min-w-48" onClick={onAdd} loading={add.isPending} disabled={!price || out}>
+          <Button size="lg" className="flex-1 min-w-48" onClick={onAdd} loading={pending} disabled={!price || out}>
             {/* No total here: VAT rounds per line, so shelf price x quantity can be a fils off the cart's own figure. */}
             {out ? "Out of stock" : qty > 1 ? `Add ${qty} to cart` : "Add to cart"}
           </Button>

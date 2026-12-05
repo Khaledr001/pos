@@ -66,6 +66,12 @@ import { QuotesService } from "./quotes/quotes.service.js";
 import { RevalidationService } from "./revalidation/revalidation.service.js";
 import { StockAlertSweepService } from "./stock-alerts/stock-alert-sweep.service.js";
 import { StockAlertsController } from "./stock-alerts/stock-alerts.controller.js";
+import { ReviewsController } from "./reviews/reviews.controller.js";
+import { ReviewNotifier } from "./reviews/review-notifier.service.js";
+import { ReviewsService } from "./reviews/reviews.service.js";
+import { ReviewsAdminController } from "./admin/reviews-admin.controller.js";
+import { ReviewsAdminService } from "./admin/reviews-admin.service.js";
+import { NotificationsModule } from "../notifications/notifications.module.js";
 import { StockAlertsService } from "./stock-alerts/stock-alerts.service.js";
 
 /**
@@ -81,7 +87,7 @@ import { StockAlertsService } from "./stock-alerts/stock-alerts.service.js";
  * with its permission, scoped to the staff member's own tenant.
  */
 @Module({
-  imports: [PricingModule, OrdersModule, SalesModule, WhatsappModule, CouriersModule],
+  imports: [PricingModule, OrdersModule, SalesModule, WhatsappModule, CouriersModule, NotificationsModule],
   controllers: [
     StorefrontCatalogController,
     StorefrontContentController,
@@ -95,6 +101,7 @@ import { StockAlertsService } from "./stock-alerts/stock-alerts.service.js";
     SslcommerzCallbackController,
     DomainCheckController,
     StockAlertsController,
+    ReviewsController,
     QuotesController,
     // Staff side — ordinary JWT + permission routes under /storefront-admin.
     OrderDeskController,
@@ -104,6 +111,7 @@ import { StockAlertsService } from "./stock-alerts/stock-alerts.service.js";
     SettingsAdminController,
     QuotesAdminController,
     StockAlertsAdminController,
+    ReviewsAdminController,
     NotificationsAdminController,
     FormsAdminController,
     LeadsAdminController,
@@ -138,6 +146,9 @@ import { StockAlertsService } from "./stock-alerts/stock-alerts.service.js";
     TradeAdminService,
     SettingsAdminService,
     StockAlertsService,
+    ReviewsService,
+    ReviewNotifier,
+    ReviewsAdminService,
     StockAlertSweepService,
     QuotesService,
     QuotesAdminService,

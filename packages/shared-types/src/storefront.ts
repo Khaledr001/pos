@@ -129,6 +129,86 @@ export type WebOrderStatus = (typeof WEB_ORDER_STATUSES)[number];
 export const STOCK_ALERT_STATUSES = asConst(["pending", "notified", "cancelled"]);
 export type StockAlertStatus = (typeof STOCK_ALERT_STATUSES)[number];
 
+/** A review is shown to shoppers only once staff approve it. */
+export const REVIEW_STATUSES = asConst(["pending", "approved", "rejected"]);
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
+
+/** How a sized product fitted, from the reviewer. */
+export const REVIEW_FITS = asConst(["small", "true", "large"]);
+export type ReviewFit = (typeof REVIEW_FITS)[number];
+
+export const REVIEW_SORTS = asConst(["recent", "highest", "lowest"]);
+export type ReviewSort = (typeof REVIEW_SORTS)[number];
+
+/** Approved reviews only, summed up. `distribution` is five counts, one-star first. */
+export interface ProductRating {
+  /** Two decimals, as a string: "4.25". */
+  average: string;
+  count: number;
+  distribution: number[];
+  /** Only when someone answered the fit question. */
+  fit: Record<ReviewFit, number> | null;
+}
+
+/** One approved review, as a shopper sees it. */
+export interface PublicReview {
+  id: string;
+  authorName: string;
+  rating: number;
+  title: string | null;
+  body: string;
+  fit: ReviewFit | null;
+  /** The size or colour reviewed, e.g. "UK 9 / Black". */
+  variantLabel: string | null;
+  verifiedPurchase: boolean;
+  staffReply: string | null;
+  createdAt: string;
+}
+
+export interface PublicReviewPage {
+  total: number;
+  page: number;
+  pageSize: number;
+  items: PublicReview[];
+}
+
+/** The signed-in shopper's own review of a product, whatever its status. */
+export interface OwnReview {
+  id: string;
+  rating: number;
+  title: string | null;
+  body: string;
+  fit: ReviewFit | null;
+  variantId: string | null;
+  status: ReviewStatus;
+  updatedAt: string;
+}
+
+/** A review in the staff moderation queue. */
+export interface AdminReviewRow extends PublicReview {
+  status: ReviewStatus;
+  product: { id: string; name: string; slug: string | null; imageUrl: string | null };
+  /** Null once the shopper's account is deleted. */
+  accountEmail: string | null;
+  moderatedAt: string | null;
+  updatedAt: string;
+}
+
+export interface AdminReviewPage {
+  total: number;
+  page: number;
+  items: AdminReviewRow[];
+  counts: Record<ReviewStatus, number>;
+}
+
+/**
+ * What surrounds the product in a photo, so a page can blend it into its own
+ * backdrop or frame it: a transparent cut-out, a plain white background, or
+ * a photo with a scene.
+ */
+export const IMAGE_BACKGROUNDS = asConst(["cutout", "white", "photo"]);
+export type ImageBackground = (typeof IMAGE_BACKGROUNDS)[number];
+
 /**
  * A trade buyer's request for a price. `requested` carries list prices as an
  * estimate; staff move it to `quoted` with their own prices and a validity

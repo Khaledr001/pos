@@ -3,6 +3,7 @@ import type { ProductCard } from "@devsfleet/storefront-client";
 import Link from "next/link";
 import { PriceOnRequest } from "@/components/ui/price-on-request";
 import { PriceTag } from "@/components/ui/price-tag";
+import { CardRating } from "@/components/ui/stars";
 import { ProductImage } from "@/components/ui/product-image";
 import { displayName } from "@/lib/format";
 
@@ -28,6 +29,7 @@ export function RailProductCard({ product, priority, options }: { product: Produ
           {displayName(product.name)}
         </Link>
       </h3>
+      <CardRating rating={product.rating} className="mt-1" />
       <div className="mt-1 text-[15px] text-steel">
         {product.fromPrice ? <PriceTag price={product.fromPrice} uom={product.baseUom} from={product.variantCount > 1} /> : <PriceOnRequest />}
       </div>

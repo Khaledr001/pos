@@ -1,4 +1,4 @@
-import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "@devsfleet/shared-types";
+import { DEFAULT_PAGE_SIZE, IMAGE_BACKGROUNDS, MAX_PAGE_SIZE } from "@devsfleet/shared-types";
 import { z } from "zod";
 import { TaxCategorySchema, TaxExemptionCodeSchema } from "../../common/tax/tax-category.js";
 import { ZERO_MONEY, zMoney } from "../../common/validation/money.js";
@@ -205,5 +205,9 @@ export const UpdateProductImageSchema = z.object({
   isPrimary: z.boolean().optional(),
   altText: z.string().trim().max(255).nullable().optional(),
   sortOrder: z.coerce.number().int().min(0).optional(),
+  /** The variant (usually a colour) this photo shows. Null: the product in general. Must be one of this product's. */
+  variantId: z.string().uuid().nullable().optional(),
+  /** Staff's correction of the detected background. */
+  background: z.enum(IMAGE_BACKGROUNDS).nullable().optional(),
 });
 export type UpdateProductImageDto = z.infer<typeof UpdateProductImageSchema>;

@@ -1,5 +1,5 @@
 import type { ApiClient } from './client.ts';
-import type { FormSubmission, FormSubmitResult, PublicForm, CreateQuoteInput, Paged, QuoteSummary, QuoteView, StockAlertInput } from './types.ts';
+import type { FormSubmission, FormSubmitResult, PublicForm, CreateQuoteInput, Paged, QuoteSummary, QuoteView, StockAlertInput, OwnReview, PublicReviewPage, ReviewFit, ReviewSort } from './types.ts';
 
 /** Back-in-stock alerts. Public: a guest can subscribe. */
 export const stockAlertsApi = (api: ApiClient) => ({
@@ -20,4 +20,23 @@ export const quotesApi = (api: ApiClient) => ({
 export const formsApi = (api: ApiClient) => ({
   get: (slug: string) => api.get<PublicForm>(`/forms/${slug}`),
   submit: (slug: string, input: FormSubmission) => api.post<FormSubmitResult>(`/forms/${slug}/submit`, input),
+});
+
+export interface WriteReviewInput {
+  productId: string;
+  variantId?: string;
+  rating: number;
+  title?: string;
+  body: string;
+  fit?: ReviewFit;
+  /** Honeypot: left empty by people. */
+  website?: string;
+}
+
+/** Product reviews. Reading is public; writing needs a signed-in shopper and goes to staff for approval. */
+export const reviewsApi = (api: ApiClient) => ({
+  list: (slug: string, page = 1, sort: ReviewSort = 'recent') =>
+    api.get<PublicReviewPage>(`/catalog/products/${encodeURIComponent(slug)}/reviews?page=${page}&sort=${sort}`),
+  mine: (productId: string) => api.get<{ review: OwnReview | null; verifiedPurchase: boolean }>(`/me/reviews/${productId}`),
+  write: (input: WriteReviewInput) => api.post<{ review: OwnReview | null }>('/reviews', input),
 });

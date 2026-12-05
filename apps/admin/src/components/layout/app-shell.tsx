@@ -49,6 +49,7 @@ const ROUTE_PERMISSIONS: Array<[string, Permission]> = [
   ["/online-store/orders", "order:read"],
   ["/online-store/quotes", "order:read"],
   ["/online-store/stock-alerts", "product:read"],
+  ["/online-store/reviews", "storefront:read"],
   ["/online-store/trade", "customer:read"],
   ["/online-store", "storefront:read"],
 ];

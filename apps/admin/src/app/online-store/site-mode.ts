@@ -65,7 +65,7 @@ export function useSiteMode(enabled: boolean): SiteMode | null {
 }
 
 /** Screens that only make sense when visitors can buy. */
-const SHOP_ONLY = ["/online-store/orders", "/online-store/coupons", "/online-store/quotes", "/online-store/stock-alerts", "/online-store/trade"];
+const SHOP_ONLY = ["/online-store/orders", "/online-store/coupons", "/online-store/quotes", "/online-store/stock-alerts", "/online-store/reviews", "/online-store/trade"];
 /** Screens that only make sense when the site has products. */
 const PRODUCT_ONLY = ["/online-store/listings"];
 

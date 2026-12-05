@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { PriceOnRequest } from "@/components/ui/price-on-request";
 import { PriceTag } from "@/components/ui/price-tag";
+import { CardRating } from "@/components/ui/stars";
 import { ProductImage } from "@/components/ui/product-image";
 import { displayName } from "@/lib/format";
 import { savedFromCard } from "@/lib/product-summary";
@@ -19,6 +20,7 @@ export function ProductCard({ product, priority }: { product: Card; priority?: b
             {displayName(product.name)}
           </Link>
         </h3>
+        <CardRating rating={product.rating} />
         <div className="mt-auto pt-1">
           {product.fromPrice ? (
             <PriceTag price={product.fromPrice} uom={product.baseUom} from={product.variantCount > 1} />

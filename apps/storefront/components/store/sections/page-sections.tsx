@@ -165,7 +165,7 @@ export async function PageSections({
             body = <ClothingRail settings={section.settings} products={picked} home={home} options={themeOptions} />;
             break;
           case "shoe_wall":
-            body = <ShoeWall id={section.id} settings={section.settings} products={picked} home={home} />;
+            body = <ShoeWall id={section.id} settings={section.settings} products={picked} home={home} options={themeOptions} />;
             break;
           default:
             return null;

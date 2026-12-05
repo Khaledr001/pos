@@ -46,6 +46,21 @@ const COLOUR_WORDS: [RegExp, HexColor][] = [
   [/\b(orange|tangerine)\b/i, "#e2733a"],
 ];
 
+/**
+ * The colour a name mentions first ("Navy / White" is navy), and the longest
+ * phrase where two start together ("Off-white" is not white, "light blue" is
+ * not blue). Not table order: that would let "white" win inside "off-white".
+ */
+function matchColour(text: string): HexColor | null {
+  let best: { at: number; length: number; hex: HexColor } | null = null;
+  for (const [re, hex] of COLOUR_WORDS) {
+    const m = re.exec(text);
+    if (!m) continue;
+    if (!best || m.index < best.at || (m.index === best.at && m[0].length > best.length)) best = { at: m.index, length: m[0].length, hex };
+  }
+  return best?.hex ?? null;
+}
+
 /** Calm colours for pieces whose name says nothing, so a rail of them still looks deliberate. */
 const NEUTRALS: HexColor[] = ["#ece6da", "#1b1c1e", "#9fa4aa", "#758151", "#1f2a44", "#c8ad88"];
 
@@ -55,8 +70,18 @@ const NEUTRALS: HexColor[] = ["#ece6da", "#1b1c1e", "#9fa4aa", "#758151", "#1f2a
  * editor; the rail uses it as-is when nothing was picked.
  */
 export function suggestGarment(name: string, colour?: string | null, index = 0): { kind: GarmentKind; color: HexColor } {
-  const text = `${name} ${colour ?? ""}`;
   const kind = KIND_WORDS.find(([, re]) => re.test(name))?.[0] ?? "tee";
-  const color = COLOUR_WORDS.find(([re]) => re.test(text))?.[1] ?? NEUTRALS[index % NEUTRALS.length]!;
+  const color = matchColour(colour ?? "") ?? matchColour(name) ?? NEUTRALS[index % NEUTRALS.length]!;
   return { kind, color };
+}
+
+/**
+ * A swatch for a colour as a shop names it ("Black", "Off-white", "Navy /
+ * White"), or null when no word in it names a colour ("Colourway 3"). A
+ * colour typed as a hex code is used as-is.
+ */
+export function colourHex(name: string): HexColor | null {
+  const text = name.trim();
+  if (/^#[0-9a-f]{6}$/i.test(text)) return text.toLowerCase() as HexColor;
+  return matchColour(text);
 }
