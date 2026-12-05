@@ -6,7 +6,7 @@ import { ArrowRight, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { SneakerHero } from "@/components/store/product/sneaker-hero/sneaker-hero";
+import { LazySneakerHero } from "@/components/store/product/sneaker-hero/lazy";
 import { api } from "@/lib/api-browser";
 import { useSite } from "@/lib/store-config";
 
@@ -110,7 +110,7 @@ function QuickViewDialog({ slug, onClose }: { slug: string | null; onClose: () =
               <X className="size-5" aria-hidden />
             </button>
           </div>
-          {product ? <SneakerHero product={product} heading="h2" compact /> : <QuickViewSkeleton />}
+          {product ? <LazySneakerHero product={product} heading="h2" compact /> : <QuickViewSkeleton />}
         </div>
       )}
     </dialog>
