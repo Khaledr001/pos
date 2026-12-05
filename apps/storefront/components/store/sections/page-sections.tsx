@@ -1,5 +1,5 @@
 import { COMMERCE_SECTION_TYPES, HOME_SECTION_LABELS, resolveThemeOptions, type HomeSection } from "@devsfleet/shared-types";
-import type { HomeData, StoreInfo } from "@devsfleet/storefront-client";
+import type { HomeData, ProductCard, StoreInfo } from "@devsfleet/storefront-client";
 import type { ReactNode } from "react";
 import { getHome } from "@/lib/data";
 import { orFallback } from "@/lib/fallback";
@@ -8,6 +8,7 @@ import { BannerStrip } from "./banner-strip";
 import { Brands } from "./brands";
 import { Cards } from "./cards";
 import { Categories } from "./categories";
+import { ClothingRail } from "./clothing-rail";
 import { ContactInfo } from "./contact-info";
 import { CtaBanner } from "./cta-banner";
 import { Faq } from "./faq";
@@ -21,6 +22,7 @@ import { MapSection } from "./map";
 import { Products } from "./products";
 import { PromoBanner } from "./promo-banner";
 import { RichText } from "./rich-text";
+import { ShoeWall } from "./shoe-wall";
 import { SectionBand } from "./section-band";
 import { Spacer } from "./spacer";
 import { Stats } from "./stats";
@@ -29,7 +31,7 @@ import { TrustBadges } from "./trust-badges";
 import { Testimonials } from "./testimonials";
 import { Video } from "./video";
 
-const EMPTY_HOME: HomeData = { hero: [], strip: [], categories: [], featuredBrands: [], bestSellers: [], newArrivals: [], sections: [] };
+const EMPTY_HOME: HomeData = { hero: [], strip: [], categories: [], featuredBrands: [], bestSellers: [], newArrivals: [], sections: [], sectionProducts: {} };
 
 /** Sections whose data is the home payload (banners, departments, brands, product rows). */
 function needsHome(section: HomeSection): boolean {
@@ -39,6 +41,9 @@ function needsHome(section: HomeSection): boolean {
     case "promo_banner":
     case "brands":
     case "banner_strip":
+    // Picked products come with the home payload (or the page's), and an empty rail or wall shows new arrivals.
+    case "clothing_rail":
+    case "shoe_wall":
       return true;
     case "products":
       return section.settings.source !== "category";
@@ -57,11 +62,21 @@ function needsHome(section: HomeSection): boolean {
  * from a newer API, is skipped rather than crashing. Sections that need the
  * product catalogue are dropped on a site that has none.
  */
-export async function PageSections({ sections, store }: { sections: HomeSection[]; store: StoreInfo }) {
+export async function PageSections({
+  sections,
+  store,
+  sectionProducts,
+}: {
+  sections: HomeSection[];
+  store: StoreInfo;
+  /** A custom page's own picked products; the home page's come with the home payload. */
+  sectionProducts?: Record<string, ProductCard>;
+}) {
   const visible = sections.filter((s) => s.enabled && (store.features.products || !COMMERCE_SECTION_TYPES.includes(s.type)));
   // Deduped by React's cache: the home page has already asked for it.
   const home = visible.some(needsHome) ? await getHome().catch(orFallback(EMPTY_HOME)) : EMPTY_HOME;
 
+  const picked = { ...home.sectionProducts, ...sectionProducts };
   let productRows = 0;
   const kit = themeKit(store.theme.id);
   const themeOptions = resolveThemeOptions(store.theme.id, store.theme.options);
@@ -145,6 +160,12 @@ export async function PageSections({ sections, store }: { sections: HomeSection[
             break;
           case "spacer":
             body = <Spacer settings={section.settings} />;
+            break;
+          case "clothing_rail":
+            body = <ClothingRail settings={section.settings} products={picked} home={home} options={themeOptions} />;
+            break;
+          case "shoe_wall":
+            body = <ShoeWall id={section.id} settings={section.settings} products={picked} home={home} />;
             break;
           default:
             return null;

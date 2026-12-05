@@ -81,6 +81,34 @@ export function ThemeThumbnail({ theme, preset, name }: { theme: ThemeId; preset
           <div style={{ padding: "0 14px" }}>{cards(3, 1, false)}</div>
         </>
       )}
+      {theme === "rail" && (
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", padding: "9px 14px", borderBottom: `1px solid ${c.ink}1a`, fontSize: 7, letterSpacing: "0.16em" }}>
+            <span>NEW · MEN · WOMEN</span>
+            <b style={{ fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase" }}>{name}</b>
+            <span style={{ textAlign: "right" }}>⌕ ◯ ⊡</span>
+          </div>
+          {/* The rail: a thin bar and a row of hanging garments in the style's colours. */}
+          <div style={{ position: "relative", height: 104, margin: "10px 14px 0" }}>
+            <span style={{ position: "absolute", top: 6, left: 0, right: 0, height: 3, borderRadius: 2, background: `${c.ink}55` }} />
+            <div style={{ position: "absolute", top: 10, left: 6, right: 6, display: "flex", justifyContent: "space-between" }}>
+              {[c.surface, c.ink, c.highlight, `${c.ink}66`, c.accent, `${c.highlight}aa`].map((fill, i) => (
+                <span key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                  <span style={{ width: 1, height: 6, background: `${c.ink}88` }} />
+                  <span style={{ width: 28, height: i % 3 === 1 ? 74 : 60, background: fill, border: `1px solid ${c.ink}22`, borderRadius: "10px 10px 3px 3px", transform: `rotate(${(i % 2 ? 1 : -1) * 4}deg)` }} />
+                </span>
+              ))}
+            </div>
+          </div>
+          {/* The shoe wall: a plank with a row of pairs. */}
+          <div style={{ display: "flex", justifyContent: "space-around", padding: "14px 22px 0" }}>
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} style={{ width: 34, height: 14, background: `${c.ink}${i % 2 ? "cc" : "55"}`, borderRadius: "10px 14px 3px 3px" }} />
+            ))}
+          </div>
+          <span style={{ display: "block", height: 5, margin: "0 14px", background: `${c.ink}26`, boxShadow: `0 4px 6px -3px ${c.ink}55` }} />
+        </>
+      )}
     </div>
   );
 }

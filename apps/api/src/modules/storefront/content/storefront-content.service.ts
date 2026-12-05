@@ -27,6 +27,19 @@ export function visibleSections(sections: readonly HomeSection[] | null | undefi
   return (sections ?? []).filter((s) => s.enabled && known.has(s.type) && (features.products || !commerce.has(s.type)));
 }
 
+/**
+ * Products the shop picked for its fashion sections (clothing rail, shoe
+ * wall), in order, each once — fetched in one query for the whole page.
+ */
+export function sectionProductIds(sections: readonly HomeSection[] | null | undefined): string[] {
+  const ids: string[] = [];
+  for (const section of sections ?? []) {
+    if (section.type === "clothing_rail") ids.push(...(section.settings.items ?? []).map((i) => i.productId));
+    else if (section.type === "shoe_wall") ids.push(...(section.settings.productIds ?? []));
+  }
+  return [...new Set(ids)];
+}
+
 @Injectable()
 export class StorefrontContentService {
   constructor(
@@ -40,7 +53,7 @@ export class StorefrontContentService {
     const sections = visibleSections(settings.homeSections, features);
     return this.db.run(async (tx) => {
       // A site with no products runs no catalogue queries at all.
-      const [banners, categories, brands, bestSellers, newArrivals] = await Promise.all([
+      const [banners, categories, brands, bestSellers, newArrivals, sectionProducts] = await Promise.all([
         this.activeBanners(tx),
         features.products ? this.catalog.categoryTreeIn(tx) : [],
         features.products
@@ -55,6 +68,7 @@ export class StorefrontContentService {
         features.products
           ? this.catalog.cardsWhere(tx, sql`true`, sql`product_listings.published_at DESC NULLS LAST, products.created_at DESC`, HOME_CARDS)
           : [],
+        this.sectionProducts(tx, sections),
       ]);
 
       return {
@@ -71,8 +85,21 @@ export class StorefrontContentService {
         bestSellers,
         newArrivals,
         sections,
+        sectionProducts,
       };
     });
+  }
+
+  /**
+   * Cards for the products picked in fashion sections, keyed by product id.
+   * An unpublished or deleted product is simply absent, so the section skips
+   * it instead of breaking the page.
+   */
+  private async sectionProducts(tx: Transaction, sections: readonly HomeSection[] | null) {
+    const ids = sectionProductIds(sections);
+    if (ids.length === 0) return {};
+    const cards = await this.catalog.productCards(tx, ids);
+    return Object.fromEntries(cards.map((c) => [c.id, c]));
   }
 
   async page(slug: string) {
@@ -86,7 +113,9 @@ export class StorefrontContentService {
       if (!page) throw new AppError(ERROR_CODES.NOT_FOUND, "That page does not exist.");
       // A drafted design applies to pages (a text page being turned into a sections page included), never to a guide.
       const drafted = page.kind === "page" ? preview?.pages[page.id] : undefined;
-      const sections = drafted?.sections ?? page.sections;
+      const stored = drafted?.sections ?? page.sections;
+      const sections = stored ? visibleSections(stored, features) : null;
+      const sectionProducts = features.products ? await this.sectionProducts(tx, sections) : {};
       return {
         id: page.id,
         slug: page.slug,
@@ -101,7 +130,8 @@ export class StorefrontContentService {
         seoDescription: page.seoDescription,
         createdAt: page.createdAt,
         // null = a plain text page; a page with sections is rendered from them.
-        sections: sections ? visibleSections(sections, features) : null,
+        sections,
+        sectionProducts,
         layout: drafted?.layout ?? page.layout,
         updatedAt: page.updatedAt,
       };

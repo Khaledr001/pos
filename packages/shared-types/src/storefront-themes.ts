@@ -14,7 +14,7 @@
 
 const asConst = <const T extends readonly string[]>(values: T) => values;
 
-export const THEME_IDS = asConst(["foundry", "atelier", "bazaar", "studio"]);
+export const THEME_IDS = asConst(["foundry", "atelier", "bazaar", "studio", "rail"]);
 export type ThemeId = (typeof THEME_IDS)[number];
 
 /** Today's design. A store saved before themes existed resolves to it, unchanged. */
@@ -141,6 +141,44 @@ export const THEMES: Record<ThemeId, ThemeDefinition> = {
         ],
       },
       { key: "centeredNav", type: "boolean", label: "Menu links in the middle of the header", default: true },
+    ],
+  },
+  rail: {
+    id: "rail",
+    label: "Rail",
+    blurb: "A fashion floor: a clothing rail you can handle, a shoe wall and big portrait photos.",
+    bestFor: "Clothing, footwear and accessories",
+    tier: "premium",
+    usesLayoutVariants: false,
+    options: [
+      {
+        key: "hanger",
+        type: "select",
+        label: "Hangers on the clothing rail",
+        default: "wood",
+        choices: [
+          { value: "wood", label: "Wood" },
+          { value: "matte", label: "Matte black" },
+        ],
+      },
+      {
+        key: "autoplay",
+        type: "boolean",
+        label: "Turn rail pieces to the front by themselves",
+        hint: "Stops as soon as a visitor touches the rail. Never moves for visitors who ask for less motion.",
+        default: true,
+      },
+      {
+        key: "imageRatio",
+        type: "select",
+        label: "Product photo shape",
+        default: "portrait",
+        choices: [
+          { value: "portrait", label: "Portrait (4:5)" },
+          { value: "tall", label: "Tall (3:4)" },
+        ],
+      },
+      { key: "uppercaseNav", type: "boolean", label: "Capitalised menu links", default: true },
     ],
   },
 };

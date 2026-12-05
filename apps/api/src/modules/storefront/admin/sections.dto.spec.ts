@@ -27,6 +27,16 @@ const EXAMPLES: Record<HomeSectionType, Record<string, unknown>> = {
   contact_info: { showBranches: true, showHours: false, showSocial: true },
   form: { formSlug: "contact", layout: "split" },
   spacer: { height: "md", divider: true },
+  clothing_rail: {
+    eyebrow: "New season",
+    heading: "The rail",
+    ctaHref: "/search",
+    items: [
+      { productId: "11111111-1111-4111-8111-111111111111", kind: "hoodie", color: "#a0a5ab", photo: "illustration" },
+      { productId: "22222222-2222-4222-8222-222222222222", kind: "tee", color: "#efebe2", trim: "#1b1c1e", photo: "cutout", backImageUrl: "/uploads/back.webp" },
+    ],
+  },
+  shoe_wall: { title: "Footwear", shelfTone: "dark", productIds: ["33333333-3333-4333-8333-333333333333"] },
 };
 
 const section = (type: HomeSectionType, settings: Record<string, unknown> = EXAMPLES[type], extra: Record<string, unknown> = {}) => ({
@@ -157,6 +167,28 @@ describe("section schemas", () => {
       expect(PageSectionsSchema.safeParse([a, a]).success).toBe(false);
       const x = (id: string) => ({ id, type: "spacer", enabled: true, settings: {}, style: { anchor: "top" } });
       expect(PageSectionsSchema.safeParse([x("a"), x("b")]).success).toBe(false);
+    });
+  });
+
+  describe("fashion sections", () => {
+    const rail = (items: unknown[]) => [{ id: "r", type: "clothing_rail", enabled: true, settings: { items } }];
+    const item = (over: Record<string, unknown> = {}) => ({ productId: "11111111-1111-4111-8111-111111111111", kind: "tee", color: "#123456", photo: "illustration", ...over });
+    const uuid = (n: number) => `${String(n).padStart(8, "0")}-1111-4111-8111-111111111111`;
+
+    it("refuses a garment the rail cannot draw, a colour that isn't hex, or an unknown photo mode", () => {
+      expect(HomeSectionsSchema.safeParse(rail([item({ kind: "trousers" })])).success).toBe(false);
+      expect(HomeSectionsSchema.safeParse(rail([item({ color: "navy" })])).success).toBe(false);
+      expect(HomeSectionsSchema.safeParse(rail([item({ photo: "video" })])).success).toBe(false);
+      expect(HomeSectionsSchema.safeParse(rail([item({ backImageUrl: "javascript:alert(1)" })])).success).toBe(false);
+    });
+
+    it("caps the rail and the wall, and takes each product once", () => {
+      expect(HomeSectionsSchema.safeParse(rail(Array.from({ length: 13 }, (_, i) => item({ productId: uuid(i) })))).success).toBe(false);
+      expect(HomeSectionsSchema.safeParse(rail([item(), item()])).success).toBe(false);
+      const wall = (ids: string[]) => [{ id: "w", type: "shoe_wall", enabled: true, settings: { productIds: ids } }];
+      expect(HomeSectionsSchema.safeParse(wall([uuid(1), uuid(1)])).success).toBe(false);
+      expect(HomeSectionsSchema.safeParse(wall(["not-a-product"])).success).toBe(false);
+      expect(HomeSectionsSchema.safeParse(wall([])).success).toBe(true);
     });
   });
 });

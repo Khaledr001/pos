@@ -16,6 +16,7 @@ import { StorefrontResolver } from "../context/storefront-resolver.service.js";
 import { isMailbox } from "../notifications/channel-rules.js";
 import type { ApplyTemplateDto } from "./site.dto.js";
 import { SettingsAdminService, assertSiteConsistent } from "./settings-admin.service.js";
+import { assertThemeChangeAllowed } from "./appearance-merge.js";
 
 /** What an apply did, so the admin can say "created 4 pages, kept 1" instead of a bare "done". */
 export interface ApplyTemplateResult {
@@ -62,6 +63,8 @@ export class SiteAdminService {
 
       if (dto.applyContent || dto.applyTheme) {
         const next = this.nextSettings(current, template, dto);
+        // A template's style can be a premium theme's: it goes live here, so the plan must include it, as for a publish.
+        if (dto.applyTheme) await assertThemeChangeAllowed(tx, current.theme, next.theme);
         if (dto.applyContent) await assertSiteConsistent(tx, next.site);
         await tx.update(schema.storefronts).set({ settings: next }).where(eq(schema.storefronts.id, storefront.id));
         // The template has just rewritten the live look. A draft started

@@ -35,7 +35,7 @@ export default async function ContentPage({ params }: PageProps<"/pages/[slug]">
       return (
         <>
           {!hasHero && <h1 className="sr-only">{page.title}</h1>}
-          <PageSections sections={sections} store={store} />
+          <PageSections sections={sections} store={store} sectionProducts={page.sectionProducts} />
         </>
       );
     }
@@ -45,7 +45,7 @@ export default async function ContentPage({ params }: PageProps<"/pages/[slug]">
           <Breadcrumbs items={[{ href: `/pages/${slug}`, label: page.title }]} />
           {!hasHero && <h1 className="mt-3 text-4xl">{page.title}</h1>}
         </div>
-        <PageSections sections={sections} store={store} />
+        <PageSections sections={sections} store={store} sectionProducts={page.sectionProducts} />
       </>
     );
   }

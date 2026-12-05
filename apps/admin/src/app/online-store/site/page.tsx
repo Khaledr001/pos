@@ -6,6 +6,8 @@ import {
   NAV_HREF,
   SITE_TEMPLATES,
   SITE_TEMPLATE_ORDER,
+  THEMES,
+  THEME_PRESETS,
   resolveSite,
   resolveSiteFeatures,
   type FormDef,
@@ -161,9 +163,10 @@ export default function SiteTypePage() {
           <h2 className="text-sm font-semibold">Start from a template</h2>
           <p className="mt-1 text-xs text-muted-foreground">A template fills in the layout, menu, home page, pages and forms for a kind of business. It is only a starting point: nothing stays linked to it.</p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {SITE_TEMPLATE_ORDER.map((id) => {
             const t = SITE_TEMPLATES[id];
+            const premium = THEMES[THEME_PRESETS[t.themePreset].theme].tier === "premium";
             const current = currentTemplate === id;
             return (
               <div key={id} className={`flex flex-col rounded-xl border p-4 text-xs ${current ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border"}`}>
@@ -172,6 +175,12 @@ export default function SiteTypePage() {
                   <Badge variant="outline">{MODE_LABEL[t.mode]}</Badge>
                 </div>
                 <p className="mt-1.5 text-muted-foreground">{t.blurb}</p>
+                {premium && (
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    <Badge variant="secondary" className="mr-1.5">Premium theme</Badge>
+                    Its look needs a plan with premium themes; the layout and pages work on any plan.
+                  </p>
+                )}
                 <p className="mt-2 text-[11px] text-muted-foreground"><span className="font-medium text-foreground">Best for:</span> {t.bestFor}</p>
                 <div className="mt-auto pt-3">
                   {current && <p className="mb-2 flex items-center gap-1 text-[11px] font-medium text-primary"><Check className="h-3.5 w-3.5" /> Started from this</p>}

@@ -3,6 +3,7 @@ import { resolvePlan, resolveStorefrontSettings, resolveTenantSettings, trialSta
 import { Injectable } from "@nestjs/common";
 import type { StorefrontScope } from "../../../common/context/request-context.js";
 import { TenantDatabase } from "../../../database/tenant-database.service.js";
+import { reachableOrigin } from "./local-origin.js";
 
 /** A found storefront is cached briefly; an unknown host more briefly still. */
 const HIT_TTL_MS = 60_000;
@@ -209,7 +210,8 @@ export class StorefrontResolver {
       id: row.id,
       tenantId: row.tenantId,
       name: row.name,
-      siteUrl: (settings.siteUrl ?? `https://${host}`).replace(/\/+$/, ""),
+      // Checkout returns, payment callbacks and emails link here, so a local shop gets the dev server's port.
+      siteUrl: reachableOrigin(settings.siteUrl ?? `https://${host}`),
       settings,
       tenantName: row.tenantName,
       tenantSettings: resolveTenantSettings(row.tenantSettings),

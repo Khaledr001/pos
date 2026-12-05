@@ -10,6 +10,9 @@ import { AtelierProductCard } from "./atelier/product-card";
 import { BazaarFooter } from "./bazaar/footer";
 import { BazaarHeader } from "./bazaar/header";
 import { BazaarProductCard, bazaarGrid } from "./bazaar/product-card";
+import { RailFooter } from "./rail/footer";
+import { RailHeader } from "./rail/header";
+import { RailProductCard, railGrid } from "./rail/product-card";
 import { StudioFooter } from "./studio/footer";
 import { StudioHeader } from "./studio/header";
 import { StudioProductCard, studioGrid } from "./studio/product-card";
@@ -44,6 +47,12 @@ const KITS: Record<ThemeId, ThemeKit> = {
     Footer: StudioFooter,
     ProductCard: StudioProductCard,
     gridClass: studioGrid,
+  },
+  rail: {
+    Header: RailHeader,
+    Footer: RailFooter,
+    ProductCard: RailProductCard,
+    gridClass: railGrid,
   },
 };
 

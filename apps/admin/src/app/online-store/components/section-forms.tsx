@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/ui/select";
 import { Field, textareaClass } from "../shared";
+import { ClothingRailForm, ShoeWallForm } from "./fashion-forms";
 import { ImageUrlField, ItemListEditor } from "./item-list-editor";
 import { CAPS } from "./section-meta";
 
@@ -382,6 +383,10 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
           <label className="flex items-center gap-2 pb-2 text-xs font-medium"><input type="checkbox" className="h-4 w-4" checked={!!section.settings.divider} onChange={(e) => onChange({ divider: e.target.checked })} /> Draw a divider line</label>
         </div>
       );
+    case "clothing_rail":
+      return <ClothingRailForm settings={section.settings} onChange={onChange} />;
+    case "shoe_wall":
+      return <ShoeWallForm settings={section.settings} onChange={onChange} />;
   }
 }
 

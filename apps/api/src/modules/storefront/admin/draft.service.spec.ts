@@ -299,6 +299,9 @@ describe("previewOrigin", () => {
   it("maps local domains to the storefront dev server", () => {
     expect(previewOrigin({ siteUrl: "https://localhost", domains: [primary("localhost")], baseDomain: null })).toBe("http://localhost:3002");
     expect(previewOrigin({ domains: [primary("devsfleet.localhost")], baseDomain: null })).toBe("http://devsfleet.localhost:3002");
+    // A shop saved as plain http with no port: nothing listens on port 80 there.
+    expect(previewOrigin({ siteUrl: "http://cholti.localhost", domains: [primary("cholti.localhost")], baseDomain: null })).toBe("http://cholti.localhost:3002");
+    expect(previewOrigin({ siteUrl: "http://cholti.localhost:4000", domains: [primary("cholti.localhost")], baseDomain: null })).toBe("http://cholti.localhost:4000");
   });
 
   it("has no answer for a shop with no domain", () => {

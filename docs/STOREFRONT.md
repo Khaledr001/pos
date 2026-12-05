@@ -403,9 +403,19 @@ one-field patch).
 
 ### Templates
 
-`SITE_TEMPLATES`: `shop` (today's store), `catalogue` (products + enquiry),
-`corporate` (company site: services, projects, about, contact), `landing` (one page
-with anchor navigation). Applying one — `POST /storefront-admin/site/apply-template`
+`SITE_TEMPLATES`:
+- `shop`: today's store
+- `fashion` (Apparel & footwear): the premium Rail theme
+  - home page: a clothing rail, new arrivals, a shoe wall, categories and best
+    sellers
+  - pages: size guide, delivery & returns, and contact
+- `catalogue`: products + enquiry
+- `corporate`: company site (services, projects, about, contact)
+- `landing`: one page with anchor navigation
+
+`applyTheme` runs the same premium-theme check as a publish: on a plan without
+premium themes, `fashion` can still be applied for its content, on the shop's
+current theme. Applying one — `POST /storefront-admin/site/apply-template`
 `{ template, applyTheme, applyContent, createPages, createForms, overwritePages }` —
 is one transaction that copies it into the tenant's own rows: `applyContent` sets
 the site block (reset from the template), layout, navigation and home sections;

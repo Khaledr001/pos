@@ -21,7 +21,7 @@ describe("ThemeSchema", () => {
   });
 
   it("accepts the shipped themes and refuses any other", () => {
-    for (const id of ["foundry", "atelier", "bazaar", "studio"]) expect(ok(ThemeSchema, { id })).toBe(true);
+    for (const id of ["foundry", "atelier", "bazaar", "studio", "rail"]) expect(ok(ThemeSchema, { id })).toBe(true);
     expect(ok(ThemeSchema, { id: "my-uploaded-theme" })).toBe(false);
   });
 

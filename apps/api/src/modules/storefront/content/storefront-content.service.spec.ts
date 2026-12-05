@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { RequestContext } from "../../../common/context/request-context.js";
 import type { TenantDatabase } from "../../../database/tenant-database.service.js";
 import type { StorefrontCatalogService } from "../catalog/storefront-catalog.service.js";
-import { StorefrontContentService, visibleSections } from "./storefront-content.service.js";
+import { StorefrontContentService, visibleSections, sectionProductIds } from "./storefront-content.service.js";
 
 const sections: HomeSection[] = [
   { id: "hero", type: "hero", enabled: true, settings: {} },
@@ -103,5 +103,20 @@ describe("StorefrontContentService.store", () => {
     const store = inShop(() => service.store());
     expect(store.site.mode).toBe("catalogue");
     expect(store.features).toMatchObject({ products: true, prices: false, cart: false, enquiries: true });
+  });
+});
+
+describe("sectionProductIds", () => {
+  const rail = (ids: string[]) =>
+    ({ id: `r${ids.join("")}`, type: "clothing_rail", enabled: true, settings: { items: ids.map((productId) => ({ productId, kind: "tee", color: "#000000", photo: "illustration" })) } }) as HomeSection;
+  const wall = (ids: string[]) => ({ id: `w${ids.join("")}`, type: "shoe_wall", enabled: true, settings: { productIds: ids } }) as HomeSection;
+
+  it("collects the products picked on every rail and wall, in order, each once", () => {
+    expect(sectionProductIds([rail(["a", "b"]), { id: "s", type: "spacer", enabled: true, settings: {} }, wall(["c", "a"])])).toEqual(["a", "b", "c"]);
+  });
+
+  it("asks for nothing when no fashion section picked products", () => {
+    expect(sectionProductIds([rail([]), wall([]), { id: "p", type: "products", enabled: true, settings: {} }])).toEqual([]);
+    expect(sectionProductIds(null)).toEqual([]);
   });
 });

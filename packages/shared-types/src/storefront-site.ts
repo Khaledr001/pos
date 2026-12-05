@@ -21,7 +21,7 @@ const asConst = <const T extends readonly string[]>(values: T) => values;
 export const SITE_MODES = asConst(["shop", "catalogue", "showcase"]);
 export type SiteMode = (typeof SITE_MODES)[number];
 
-export const SITE_TEMPLATE_IDS = asConst(["shop", "catalogue", "corporate", "landing"]);
+export const SITE_TEMPLATE_IDS = asConst(["shop", "fashion", "catalogue", "corporate", "landing"]);
 export type SiteTemplateId = (typeof SITE_TEMPLATE_IDS)[number];
 
 export interface SiteSettings {

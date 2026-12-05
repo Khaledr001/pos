@@ -18,6 +18,7 @@ import { TenantDatabase } from "../../../database/tenant-database.service.js";
 import { PreviewTokens } from "../context/preview-tokens.service.js";
 import { StorefrontResolver } from "../context/storefront-resolver.service.js";
 import { assertThemeChangeAllowed, mergeAppearance, sameValue, type AppearancePatch } from "./appearance-merge.js";
+import { isLocalHost, reachableOrigin, STOREFRONT_DEV_PORT } from "../context/local-origin.js";
 
 /**
  * The storefront's unpublished look, and the history of published ones.
@@ -345,15 +346,12 @@ export function previewOrigin(input: {
   baseDomain: string | null;
 }): string | null {
   const hosts = new Set(input.domains.map((d) => d.domain.toLowerCase()));
-  const local = (host: string) => host === "localhost" || host === "127.0.0.1" || host.endsWith(".localhost");
 
   if (input.siteUrl) {
     try {
       const url = new URL(input.siteUrl);
-      if (hosts.has(url.hostname.toLowerCase())) {
-        if (local(url.hostname) && url.protocol === "https:" && !url.port) return `http://${url.hostname}:3002`;
-        return url.origin;
-      }
+      // A local address with no port (http or https) is the dev server: nothing listens on 80/443 there.
+      if (hosts.has(url.hostname.toLowerCase())) return new URL(reachableOrigin(url.origin)).origin;
     } catch {
       // An unparseable address says nothing about where the shop is; fall through to its domains.
     }
@@ -362,7 +360,7 @@ export function previewOrigin(input: {
   const platform = input.baseDomain ? input.domains.find((d) => d.domain.endsWith(`.${input.baseDomain}`)) : undefined;
   const chosen = platform ?? input.domains.find((d) => d.isPrimary) ?? input.domains[0];
   if (!chosen) return null;
-  return local(chosen.domain) ? `http://${chosen.domain}:3002` : `https://${chosen.domain}`;
+  return isLocalHost(chosen.domain) ? `http://${chosen.domain}:${STOREFRONT_DEV_PORT}` : `https://${chosen.domain}`;
 }
 
 export type DraftOverview = Awaited<ReturnType<DraftService["get"]>>;

@@ -115,6 +115,350 @@
   }
 }
 
+@layer components {
+  /* ── Rail ────────────────────────────────────────────────────────────── */
+
+  [data-theme="rail"] h1,
+  [data-theme="rail"] h2,
+  [data-theme="rail"] h3 {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  .rail-wordmark .wordmark {
+    display: block;
+    overflow: hidden;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  @media (max-width: 380px) {
+    .rail-wordmark .wordmark {
+      font-size: 0.9rem;
+      letter-spacing: 0.08em;
+    }
+  }
+  @media (min-width: 640px) {
+    .rail-wordmark .wordmark {
+      font-size: 1.15rem;
+      letter-spacing: 0.22em;
+    }
+  }
+  .rail-nav--caps {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .rail-link {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    padding-bottom: 2px;
+    transition: background-size 0.25s ease;
+  }
+  .rail-link:hover,
+  .rail-link:focus-visible {
+    background-size: 100% 1px;
+  }
+  .rail-eyebrow {
+    color: var(--color-steel);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .rail-chip {
+    border-radius: 999px;
+    background: var(--color-paper);
+    padding: 0.25rem 0.65rem;
+    color: var(--color-ink);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .rail-footer-name {
+    font-size: clamp(3rem, 13vw, 11rem);
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    line-height: 0.82;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  /* Section headings across the page read like shop-floor signage. */
+  [data-theme="rail"] main h2.text-3xl {
+    font-size: 1.05rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  /* ── Clothing rail and shoe wall (every theme) ──────────────────────── */
+
+  .rail-fade {
+    animation: rail-fade 300ms ease-out both;
+  }
+  @keyframes rail-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* On a phone the resting pieces stand close: only the one turned to the front keeps its price tag. */
+  @media (max-width: 640px) {
+    [data-slot="clothing-rail-hero"] [data-garment]:not([data-front]) [data-tag] {
+      opacity: 0;
+    }
+  }
+
+  /* The wall: a soft board with faint vertical slats, like a shop fit-out. */
+  .shoe-wall {
+    --wall: color-mix(in oklab, var(--color-sheet) 88%, var(--color-ink));
+    --niche: var(--color-paper);
+    --niche-deep: color-mix(in oklab, var(--color-sheet) 92%, var(--color-ink));
+    --ledge: color-mix(in oklab, var(--color-paper) 78%, var(--color-brass));
+    --glow: rgb(255 255 255 / 0.9);
+    border-radius: var(--radius-panel);
+    background:
+      repeating-linear-gradient(90deg, transparent 0 46px, color-mix(in oklab, var(--color-ink) 4%, transparent) 46px 47px),
+      radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--color-paper) 55%, transparent), transparent 70%),
+      var(--wall);
+    color: var(--color-ink);
+    padding: 2.5rem 1rem 2rem;
+  }
+  .shoe-wall--dark {
+    --wall: color-mix(in oklab, var(--color-ink) 94%, black);
+    --niche: color-mix(in oklab, var(--color-ink) 82%, white);
+    --niche-deep: color-mix(in oklab, var(--color-ink) 96%, black);
+    --ledge: color-mix(in oklab, var(--color-ink) 55%, var(--color-brass));
+    --glow: color-mix(in oklab, var(--color-brass) 55%, white);
+    background:
+      repeating-linear-gradient(90deg, transparent 0 46px, rgb(255 255 255 / 0.03) 46px 47px),
+      radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 0.06), transparent 70%),
+      var(--wall);
+    color: var(--color-paper);
+  }
+  @media (min-width: 640px) {
+    .shoe-wall {
+      padding: 3rem 2rem 2.5rem;
+    }
+  }
+  .shoe-wall__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .shoe-wall__subtitle {
+    margin-top: 0.4rem;
+    max-width: 52ch;
+    opacity: 0.72;
+  }
+  .shoe-wall__more {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-underline-offset: 4px;
+  }
+  .shoe-wall__more:hover {
+    text-decoration: underline;
+  }
+
+  /* Phones: one row to swipe along. Larger screens: cubbies of one size, centred, however many there are. */
+  .shoe-wall__grid {
+    display: flex;
+    gap: 1rem;
+    margin-inline: -1rem;
+    padding: 0.25rem 1rem 0.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1rem;
+    scrollbar-width: none;
+  }
+  .shoe-wall__grid::-webkit-scrollbar {
+    display: none;
+  }
+  .shoe-wall__bay {
+    flex: 0 0 68%;
+    scroll-snap-align: start;
+  }
+  @media (min-width: 640px) {
+    .shoe-wall__bay {
+      flex-basis: 40%;
+    }
+  }
+  @media (min-width: 768px) {
+    .shoe-wall__grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(12.5rem, 15rem));
+      justify-content: center;
+      gap: 2.25rem 1.5rem;
+      margin-inline: 0;
+      padding: 0;
+      overflow: visible;
+    }
+  }
+
+  .shoe-wall__link {
+    display: flex;
+    flex-direction: column;
+    outline: none;
+  }
+  /* The cubby: recessed, lit from above. */
+  .shoe-wall__niche {
+    position: relative;
+    display: flex;
+    aspect-ratio: 1 / 1;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: calc(var(--radius-panel) * 0.75) calc(var(--radius-panel) * 0.75) 0 0;
+    background: linear-gradient(180deg, var(--niche-deep) 0%, var(--niche) 38%, var(--niche) 100%);
+    box-shadow:
+      inset 0 14px 22px -14px rgb(0 0 0 / 0.35),
+      inset 10px 0 18px -16px rgb(0 0 0 / 0.3),
+      inset -10px 0 18px -16px rgb(0 0 0 / 0.3);
+    padding: 12% 10% 16%;
+    transition: box-shadow 0.3s ease;
+  }
+  .shoe-wall__spot {
+    position: absolute;
+    inset: -20% 12% 30%;
+    background: radial-gradient(50% 60% at 50% 0%, var(--glow), transparent 75%);
+    opacity: 0.55;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .shoe-wall__link:hover .shoe-wall__spot,
+  .shoe-wall__link:focus-visible .shoe-wall__spot {
+    opacity: 1;
+  }
+  .shoe-wall__link:focus-visible .shoe-wall__niche {
+    box-shadow:
+      0 0 0 2px var(--wall),
+      0 0 0 4px var(--color-pipe);
+  }
+  .shoe-tilt {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    perspective: 700px;
+  }
+  .shoe-wall__shoe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(calc(var(--lift, 0) * -8px)) scale(calc(1 + var(--lift, 0) * 0.05));
+    transition: transform 0.35s cubic-bezier(0.22, 0.85, 0.3, 1);
+  }
+  /* White-background photos melt into a light cubby; other photos are framed by it. */
+  .shoe-wall--light .shoe-wall__shoe:not(.shoe-wall__shoe--drawn) {
+    mix-blend-mode: multiply;
+  }
+  .shoe-wall--dark .shoe-wall__shoe:not(.shoe-wall__shoe--drawn) {
+    border-radius: calc(var(--radius-panel) * 0.5);
+    background: var(--color-paper);
+    padding: 6%;
+    box-shadow: 0 12px 18px -12px rgb(0 0 0 / 0.6);
+  }
+  .shoe-wall__shoe--drawn {
+    padding: 4%;
+    opacity: 0.32;
+  }
+  /* Where the pair meets the ledge. */
+  .shoe-wall__shadow {
+    position: absolute;
+    bottom: 13%;
+    left: 22%;
+    right: 22%;
+    height: 9%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(0 0 0 / 0.28), transparent);
+    transition: transform 0.35s ease, opacity 0.35s ease;
+  }
+  .shoe-wall__link:hover .shoe-wall__shadow {
+    transform: scaleX(0.82);
+    opacity: 0.6;
+  }
+  .shoe-wall__sold {
+    position: absolute;
+    top: 0.6rem;
+    left: 0.6rem;
+    z-index: 2;
+    border-radius: 999px;
+    background: var(--color-ink);
+    padding: 0.2rem 0.6rem;
+    color: var(--color-paper);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .shoe-wall--dark .shoe-wall__sold {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  /* The shelf's front edge, with a strip of light under it. */
+  .shoe-wall__ledge {
+    display: block;
+    height: 10px;
+    border-radius: 0 0 4px 4px;
+    background: linear-gradient(180deg, var(--ledge), color-mix(in oklab, var(--ledge) 70%, black));
+    box-shadow: 0 8px 14px -8px rgb(0 0 0 / 0.45);
+  }
+  .shoe-wall--dark .shoe-wall__ledge {
+    box-shadow:
+      0 8px 14px -8px rgb(0 0 0 / 0.8),
+      0 6px 18px -6px color-mix(in oklab, var(--color-brass) 45%, transparent);
+  }
+  /* A shelf-edge label: name and price, as a shop would clip on. */
+  .shoe-wall__label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+  .shoe-wall__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    text-underline-offset: 3px;
+  }
+  .shoe-wall__link:hover .shoe-wall__name,
+  .shoe-wall__link:focus-visible .shoe-wall__name {
+    text-decoration: underline;
+  }
+  .shoe-wall__price {
+    flex-shrink: 0;
+    border-radius: 4px;
+    background: color-mix(in oklab, currentColor 9%, transparent);
+    padding: 0.1rem 0.45rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shoe-wall__shoe,
+    .shoe-wall__shadow,
+    .shoe-wall__spot {
+      transform: none;
+      transition: none;
+    }
+  }
+}
+
 /* ── Unlayered: these must beat Tailwind utilities on the same element ──── */
 
 /* Atelier's header over a home page that opens on a photo (option "overlayHeader"). */
@@ -146,8 +490,8 @@ body[data-theme="atelier"]:has(.atelier-hero--overlay) .atelier-header[data-over
   color: #fff;
 }
 
-/* Studio's buttons are pills whatever the corner style. */
-[data-theme="studio"] :is(.btn-primary, .btn-secondary, .btn-brass, .btn-onDark) {
+/* Studio's and Rail's buttons are pills whatever the corner style. */
+:is([data-theme="studio"], [data-theme="rail"]) :is(.btn-primary, .btn-secondary, .btn-brass, .btn-onDark) {
   border-radius: 999px;
 }
 

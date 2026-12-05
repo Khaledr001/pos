@@ -1,6 +1,9 @@
 import {
   BADGE_ICONS,
+  GARMENT_KINDS,
+  HEX_COLOR,
   HOME_SECTION_TYPES,
+  MAX_RAIL_ITEMS,
   MAX_HOME_SECTIONS,
   MAX_PAGE_SECTIONS,
   FORM_SLUG,
@@ -88,6 +91,22 @@ const CardItemSchema = z.object({ imageUrl: sectionImage.optional(), title: labe
 const ImageItemSchema = z.object({ imageUrl: sectionImage, alt: text(200).optional(), caption: text(200).optional() });
 
 const settings = <T extends z.ZodRawShape>(shape: T) => z.object(shape).partial().strict();
+
+const hexColor = z.string().trim().regex(HEX_COLOR, "Use a colour like #1f2a44");
+const productIds = z
+  .array(z.string().uuid())
+  .max(MAX_RAIL_ITEMS)
+  .refine((ids) => new Set(ids).size === ids.length, { message: "Each product only once" });
+const RailItemSchema = z
+  .object({
+    productId: z.string().uuid(),
+    kind: z.enum(GARMENT_KINDS),
+    color: hexColor,
+    trim: hexColor.optional(),
+    photo: z.enum(["illustration", "cutout"]),
+    backImageUrl: sectionImage.optional(),
+  })
+  .strict();
 
 const HomeSectionSchemaUnion = z.discriminatedUnion("type", [
   z.object({
@@ -235,6 +254,26 @@ const HomeSectionSchemaUnion = z.discriminatedUnion("type", [
     ...sectionBase,
     type: z.literal("spacer"),
     settings: settings({ height: z.enum(["sm", "md", "lg"]), divider: z.boolean() }),
+  }),
+  z.object({
+    ...sectionBase,
+    type: z.literal("clothing_rail"),
+    settings: settings({
+      eyebrow: text(80),
+      heading: text(120),
+      caption: text(200),
+      ctaLabel: text(40),
+      ctaHref: href,
+      items: z
+        .array(RailItemSchema)
+        .max(MAX_RAIL_ITEMS)
+        .refine((items) => new Set(items.map((i) => i.productId)).size === items.length, { message: "Each product only once on the rail" }),
+    }),
+  }),
+  z.object({
+    ...sectionBase,
+    type: z.literal("shoe_wall"),
+    settings: settings({ title: text(80), subtitle: text(200), productIds, shelfTone: z.enum(["light", "dark"]), ctaLabel: text(40), ctaHref: href }),
   }),
 ]);
 

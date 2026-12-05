@@ -1,6 +1,8 @@
 import {
   COMMERCE_SECTION_TYPES,
+  HEX_COLOR,
   HOME_SECTION_LABELS,
+  MAX_RAIL_ITEMS,
   NAV_HREF,
   SECTION_ANCHOR,
   type HomeSection,
@@ -9,9 +11,19 @@ import {
 } from "@devsfleet/shared-types";
 
 /** Caps mirror the API's validation, so the editor stops at the same number the server would. */
-export const CAPS = { badges: 6, features: 12, cards: 24, stats: 6, gallery: 24, testimonials: 12, logos: 24, steps: 8, faq: 20, bullets: 8 } as const;
+export const CAPS = { badges: 6, features: 12, cards: 24, stats: 6, gallery: 24, testimonials: 12, logos: 24, steps: 8, faq: 20, bullets: 8, rail: MAX_RAIL_ITEMS } as const;
 
-export const SHOP_TYPES: readonly HomeSectionType[] = ["hero", "trust_badges", "categories", "products", "promo_banner", "brands", "banner_strip"];
+export const SHOP_TYPES: readonly HomeSectionType[] = [
+  "hero",
+  "trust_badges",
+  "categories",
+  "products",
+  "promo_banner",
+  "brands",
+  "banner_strip",
+  "clothing_rail",
+  "shoe_wall",
+];
 export const CONTENT_TYPES: readonly HomeSectionType[] = [
   "rich_text", "faq", "image_text", "features", "cards", "stats", "gallery", "testimonials", "logos", "steps", "cta_banner", "video", "map", "contact_info", "form", "spacer",
 ];
@@ -40,6 +52,8 @@ export const TYPE_HINTS: Record<HomeSectionType, string> = {
   contact_info: "Your address, phone, opening hours and social links.",
   form: "A form from the form builder, such as a contact or quote form.",
   spacer: "Empty space or a divider line between sections.",
+  clothing_rail: "Your clothing on a 3D rail: visitors brush along it, pick a piece and turn it to see the back.",
+  shoe_wall: "Your footwear in lit cubbies, with shelf labels; each pair lifts toward the visitor.",
 };
 
 const newIds = new Set<string>();
@@ -80,6 +94,8 @@ export function blankSection(type: HomeSectionType, taken: Iterable<string> = []
     case "contact_info": return { id, type, enabled: true, settings: { title: "Contact us", showBranches: true, showHours: true, showSocial: true } };
     case "form": return { id, type, enabled: true, settings: { title: "Get in touch", layout: "stacked" } };
     case "spacer": return { id, type, enabled: true, settings: { height: "md", divider: false } };
+    case "clothing_rail": return { id, type, enabled: true, settings: { eyebrow: "New season", heading: "New on the rail", ctaLabel: "Shop clothing", ctaHref: "/search?q=", items: [] } };
+    case "shoe_wall": return { id, type, enabled: true, settings: { title: "The shoe wall", shelfTone: "light", productIds: [] } };
   }
 }
 
@@ -178,6 +194,14 @@ export function sectionProblems(s: HomeSection): string[] {
     case "form":
       if (!str(st.formSlug)) out.push("Choose which form to show.");
       break;
+    case "clothing_rail":
+      for (const i of items<{ color: string; photo: string; backImageUrl?: string }>(st.items)) {
+        if (!HEX_COLOR.test(i.color)) { out.push("Every piece on the rail needs a colour like #1f2a44."); break; }
+      }
+      for (const i of items<{ backImageUrl?: string }>(st.items)) {
+        if (i.backImageUrl && !IMAGE_URL.test(i.backImageUrl)) { out.push("A back photo must be an https:// address or a path starting with /."); break; }
+      }
+      break;
     default:
       break;
   }
@@ -234,5 +258,7 @@ export function summarize(s: HomeSection): string {
     case "contact_info": return first(st.title) || "Contact details";
     case "form": return str(st.formSlug) ? `Form: ${str(st.formSlug)}` : "No form chosen";
     case "spacer": return `${str(st.height) || "md"} space${st.divider ? " with a line" : ""}`;
+    case "clothing_rail": return n(st.items) ? count(st.items, "piece") : "Newest products, drawn";
+    case "shoe_wall": return n(st.productIds) ? count(st.productIds, "pair") : "Newest products";
   }
 }

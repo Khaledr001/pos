@@ -23,6 +23,7 @@ interface Seed {
   pages?: { slug: string; kind?: string; id?: string }[];
   businessEmail?: string;
   noStorefront?: boolean;
+  planId?: string;
 }
 
 /** The service over a fake transaction that records what was inserted and updated, per table. */
@@ -35,7 +36,7 @@ function setup(seed: Seed = {}) {
   const tx = {
     query: {
       storefronts: { findFirst: async () => (seed.noStorefront ? undefined : { id: "sf-1", name: "Shop", isActive: true, settings: stored }) },
-      tenants: { findFirst: async () => ({ planId: "pro", name: "T", settings: { ...(seed.businessEmail ? { email: seed.businessEmail } : {}) } }) },
+      tenants: { findFirst: async () => ({ planId: seed.planId ?? "pro", name: "T", settings: { ...(seed.businessEmail ? { email: seed.businessEmail } : {}) } }) },
       storefrontDomains: { findMany: async () => [] },
       storefrontPaymentAccounts: { findFirst: async () => undefined },
       storefrontForms: {
@@ -207,5 +208,29 @@ describe("SiteAdminService.applyTemplate", () => {
 
   it("needs a storefront to exist", async () => {
     await expect(setup({ noStorefront: true }).apply("shop")).rejects.toMatchObject({ code: "STOREFRONT_NOT_FOUND" });
+  });
+
+  describe("apparel & footwear", () => {
+    it("starts a fashion shop on the Rail theme, with its rail, shoe wall and help pages", async () => {
+      const { apply, writes, latest } = setup();
+      await apply("fashion", { applyTheme: true });
+      expect(latest().theme).toMatchObject({ id: "rail", preset: "bone" });
+      expect(latest().site).toMatchObject({ template: "fashion", mode: "shop" });
+      expect(latest().homeSections.map((s) => s.type)).toEqual(expect.arrayContaining(["clothing_rail", "shoe_wall"]));
+      expect(writes.pagesInserted.map((p) => p.slug)).toEqual(["size-guide", "delivery-returns", "contact"]);
+    });
+
+    it("refuses to put a premium theme live on a plan without premium themes, and changes nothing", async () => {
+      const { apply, writes } = setup({ planId: "starter" });
+      await expect(apply("fashion", { applyTheme: true })).rejects.toMatchObject({ code: "PLAN_LIMIT_EXCEEDED" });
+      expect(writes.settings).toHaveLength(0);
+    });
+
+    it("still gives that plan the fashion layout, on the theme it already has", async () => {
+      const { apply, latest } = setup({ planId: "starter" });
+      await apply("fashion", { applyTheme: false });
+      expect(latest().theme.id).toBe("foundry");
+      expect(latest().homeSections.some((s) => s.type === "clothing_rail")).toBe(true);
+    });
   });
 });

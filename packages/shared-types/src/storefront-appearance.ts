@@ -9,6 +9,7 @@
  */
 
 import { DEFAULT_THEME_ID, isThemeId, type ThemeId, type ThemeOptions } from "./storefront-themes.js";
+import type { GarmentKind } from "./garments.js";
 
 const asConst = <const T extends readonly string[]>(values: T) => values;
 
@@ -33,6 +34,8 @@ export const THEME_PRESET_IDS = asConst([
   "paper",
   "clay",
   "sage",
+  "bone",
+  "chalk",
 ]);
 export type ThemePresetId = (typeof THEME_PRESET_IDS)[number];
 
@@ -259,6 +262,24 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
     radius: "round",
     layout: OWN_LAYOUT,
   },
+  bone: {
+    theme: "rail",
+    label: "Bone",
+    blurb: "Ink on warm bone, a clay highlight. Editorial fashion.",
+    colors: { ink: "#151515", accent: "#151515", highlight: "#b8865b", background: "#f4f1ea", surface: "#ffffff" },
+    font: "inter",
+    radius: "sharp",
+    layout: { ...OWN_LAYOUT, container: "wide" },
+  },
+  chalk: {
+    theme: "rail",
+    label: "Chalk",
+    blurb: "Cool white and ink, softer type. Sneakers and basics.",
+    colors: { ink: "#111214", accent: "#111214", highlight: "#4b6bff", background: "#f7f7f5", surface: "#ffffff" },
+    font: "jakarta",
+    radius: "soft",
+    layout: { ...OWN_LAYOUT, container: "wide" },
+  },
 };
 
 /** The styles a theme offers, its default first. */
@@ -325,11 +346,23 @@ export const HOME_SECTION_TYPES = asConst([
   "contact_info",
   "form",
   "spacer",
+  // fashion
+  "clothing_rail",
+  "shoe_wall",
 ]);
 export type HomeSectionType = (typeof HOME_SECTION_TYPES)[number];
 
 /** Section types that need the product catalogue; hidden in a `showcase` site. */
-export const COMMERCE_SECTION_TYPES: readonly HomeSectionType[] = ["categories", "products", "promo_banner", "brands", "banner_strip", "trust_badges"];
+export const COMMERCE_SECTION_TYPES: readonly HomeSectionType[] = [
+  "categories",
+  "products",
+  "promo_banner",
+  "brands",
+  "banner_strip",
+  "trust_badges",
+  "clothing_rail",
+  "shoe_wall",
+];
 
 /** Icons a feature or trust badge may use. A closed set, so a tenant never injects markup. */
 export const BADGE_ICONS = asConst([
@@ -423,6 +456,37 @@ export interface HomeSectionSettings {
   /** Embeds a form from the form builder. */
   form: { title?: string; subtitle?: string; formSlug?: string; layout?: "stacked" | "split" };
   spacer: { height?: "sm" | "md" | "lg"; divider?: boolean };
+  /**
+   * Garments on a 3D clothing rail. With no items it hangs the newest
+   * products, drawn as the garment their name suggests.
+   */
+  clothing_rail: { eyebrow?: string; heading?: string; caption?: string; ctaLabel?: string; ctaHref?: string; items?: RailItem[] };
+  /** Shoes on lit shelves; with no products picked, the newest ones. */
+  shoe_wall: { title?: string; subtitle?: string; productIds?: string[]; shelfTone?: "light" | "dark"; ctaLabel?: string; ctaHref?: string };
+}
+
+/** Most pieces on one rail, or shoes on one wall: past this the rail is too dense to handle. */
+export const MAX_RAIL_ITEMS = 12;
+
+/**
+ * One piece on a clothing rail. Kind and colour live here, not on the
+ * product: the catalogue has no garment kind and no fixed colour field.
+ */
+export interface RailItem {
+  productId: string;
+  kind: GarmentKind;
+  /** Fabric colour of the drawn garment. */
+  color: HexColor;
+  /** Ribs, cords and buttons; derived from the colour when absent. */
+  trim?: HexColor;
+  /**
+   * `illustration`: the rail draws the garment and the product photo shows in
+   * the detail view. `cutout`: the product photo hangs as it is — only right
+   * for a transparent cut-out.
+   */
+  photo: "illustration" | "cutout";
+  /** Back of a cut-out, on the same canvas and scale as the front. */
+  backImageUrl?: string;
 }
 
 export type HomeSection = {
@@ -463,6 +527,8 @@ export const HOME_SECTION_LABELS: Record<HomeSectionType, string> = {
   contact_info: "Contact details",
   form: "Form",
   spacer: "Spacer / divider",
+  clothing_rail: "Clothing rail",
+  shoe_wall: "Shoe wall",
 };
 
 /** Max sections on one page; keeps the page fast and the editor sane. */

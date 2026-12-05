@@ -94,6 +94,122 @@ const aboutPage = (extra: HomeSection[] = []): SiteTemplate["pages"][number] => 
 
 const legalFooter = { title: "Company", links: [{ label: "About us", href: "/pages/about" }, { label: "Contact", href: "/pages/contact" }] };
 
+// ── apparel & footwear ───────────────────────────────────────────────────
+//
+// A fashion shop on the Rail theme. Its two signature sections start empty
+// and show the shop's newest products until staff pick pieces for them.
+
+const sizeGuidePage = (): SiteTemplate["pages"][number] => ({
+  slug: "size-guide",
+  title: "Size guide",
+  seoDescription: "How our clothing and shoes fit, and how to find your size.",
+  layout: "full",
+  sections: [
+    { id: "intro", type: "hero", enabled: true, settings: { variant: "minimal", headline: "Size guide", subheadline: "Find your fit before you order. Still unsure? Ask us — we'll measure the piece for you." } },
+    {
+      id: "measure",
+      type: "steps",
+      enabled: true,
+      settings: {
+        title: "How to measure",
+        items: [
+          { title: "Chest", text: "Around the fullest part, under the arms, tape level." },
+          { title: "Waist", text: "Around your natural waist, where trousers usually sit." },
+          { title: "Foot length", text: "Heel to longest toe, standing, in the socks you'd wear." },
+        ],
+      },
+    },
+    {
+      id: "clothing",
+      type: "rich_text",
+      enabled: true,
+      settings: {
+        title: "Clothing",
+        body:
+          "Most pieces are a regular fit: take your usual size. Oversized pieces are cut roomy on purpose — size down for a closer fit.\n\n" +
+          "Each product page lists the fit and, where it helps, the garment's own measurements. Replace this text with your size chart.",
+      },
+      style: { background: "surface" },
+    },
+    {
+      id: "shoes",
+      type: "rich_text",
+      enabled: true,
+      settings: {
+        title: "Shoes",
+        body:
+          "Shoes are listed in EU sizes. Between sizes? Go up half a size for trainers and boots, and take your usual size for sandals.\n\n" +
+          "Replace this text with your EU / UK / US conversion table.",
+      },
+    },
+    { id: "help", type: "cta_banner", enabled: true, settings: { headline: "Not sure about a size?", text: "Send us a message with the piece and your measurements.", ctaLabel: "Ask us", ctaHref: "/pages/contact", showWhatsapp: true }, style: { background: "accent" } },
+  ],
+});
+
+const deliveryReturnsPage = (): SiteTemplate["pages"][number] => ({
+  slug: "delivery-returns",
+  title: "Delivery & returns",
+  seoDescription: "How we deliver your order, and how to exchange or return it.",
+  layout: "full",
+  sections: [
+    { id: "intro", type: "hero", enabled: true, settings: { variant: "minimal", headline: "Delivery & returns", subheadline: "Straightforward, and written down so there are no surprises." } },
+    {
+      id: "faq",
+      type: "faq",
+      enabled: true,
+      settings: {
+        title: "Good to know",
+        items: [
+          { q: "How long does delivery take?", a: "Most orders are delivered within 1–3 working days. You'll get a message when your order is on its way." },
+          { q: "Can I pay on delivery?", a: "Yes, cash on delivery is available on most orders. You can also pay online at checkout." },
+          { q: "Can I exchange a size?", a: "Yes. Unworn items with their tags can be exchanged within 7 days of delivery — message us and we'll arrange it." },
+          { q: "How do returns work?", a: "Unworn items with tags can be returned within 7 days. Once we receive them, we refund the way you paid. Replace these terms with your own." },
+        ],
+      },
+    },
+    { id: "help", type: "cta_banner", enabled: true, settings: { headline: "Question about an order?", ctaLabel: "Contact us", ctaHref: "/pages/contact", showWhatsapp: true }, style: { background: "accent" } },
+  ],
+});
+
+const fashionHome: HomeSection[] = [
+  {
+    id: "rail",
+    type: "clothing_rail",
+    enabled: true,
+    settings: {
+      eyebrow: "New season",
+      heading: "New on the rail",
+      caption: "Brush along the rail, choose a piece, lift it to see the back.",
+      ctaLabel: "Shop everything new",
+      ctaHref: "/search?q=",
+      items: [],
+    },
+  },
+  {
+    id: "promise",
+    type: "trust_badges",
+    enabled: true,
+    settings: {
+      items: [
+        { icon: "truck", title: "Fast delivery", text: "Most orders arrive in 1–3 days." },
+        { icon: "refresh", title: "Easy exchanges", text: "Wrong size? Swap it within 7 days." },
+        { icon: "credit-card", title: "Pay your way", text: "Online or cash on delivery." },
+      ],
+    },
+  },
+  { id: "new", type: "products", enabled: true, settings: { title: "New arrivals", source: "new_arrivals", limit: 8 } },
+  { id: "shoes", type: "shoe_wall", enabled: true, settings: { title: "The shoe wall", subtitle: "Trainers, boots and sandals — every pair on the shelf.", shelfTone: "light", productIds: [], ctaLabel: "Shop all footwear", ctaHref: "/departments" } },
+  { id: "departments", type: "categories", enabled: true, settings: { title: "Shop by category", limit: 8 } },
+  { id: "popular", type: "products", enabled: true, settings: { title: "Most wanted", source: "best_sellers", limit: 8 } },
+  {
+    id: "fit",
+    type: "cta_banner",
+    enabled: true,
+    settings: { headline: "Find your fit", text: "Measurements and sizing advice for every piece and pair.", ctaLabel: "Size guide", ctaHref: "/pages/size-guide", secondaryLabel: "Delivery & returns", secondaryHref: "/pages/delivery-returns" },
+    style: { background: "dark" },
+  },
+];
+
 export const SITE_TEMPLATES: Record<SiteTemplateId, SiteTemplate> = {
   shop: {
     id: "shop",
@@ -107,6 +223,39 @@ export const SITE_TEMPLATES: Record<SiteTemplateId, SiteTemplate> = {
     navigation: { header: [], footerColumns: [], legal: [], footerNote: "" },
     homeSections: DEFAULT_HOME_SECTIONS,
     pages: [],
+    forms: [contactForm],
+  },
+  fashion: {
+    id: "fashion",
+    label: "Apparel & footwear",
+    blurb: "A fashion shop: a clothing rail, new arrivals and a shoe wall, on the Rail theme.",
+    bestFor: "Clothing, footwear and accessories shops selling online.",
+    mode: "shop",
+    themePreset: "bone",
+    layout: { container: "wide", stickyHeader: true },
+    site: { template: "fashion", mode: "shop" },
+    navigation: {
+      header: [
+        { label: "New in", href: "/search?q=" },
+        { label: "Shop", href: "/departments" },
+        { label: "Size guide", href: "/pages/size-guide" },
+      ],
+      footerColumns: [
+        {
+          title: "Help",
+          links: [
+            { label: "Size guide", href: "/pages/size-guide" },
+            { label: "Delivery & returns", href: "/pages/delivery-returns" },
+            { label: "Track an order", href: "/track" },
+          ],
+        },
+        { title: "Shop", links: [{ label: "New in", href: "/search?q=" }, { label: "All categories", href: "/departments" }, { label: "Contact", href: "/pages/contact" }] },
+      ],
+      legal: [],
+      footerNote: "",
+    },
+    homeSections: fashionHome,
+    pages: [sizeGuidePage(), deliveryReturnsPage(), contactPage()],
     forms: [contactForm],
   },
   catalogue: {
@@ -553,4 +702,4 @@ export const SITE_TEMPLATES: Record<SiteTemplateId, SiteTemplate> = {
   },
 };
 
-export const SITE_TEMPLATE_ORDER: readonly SiteTemplateId[] = ["shop", "catalogue", "corporate", "landing"];
+export const SITE_TEMPLATE_ORDER: readonly SiteTemplateId[] = ["shop", "fashion", "catalogue", "corporate", "landing"];

@@ -487,6 +487,8 @@ export interface HomeData {
   newArrivals: ProductCard[];
   /** Enabled sections only, in the order the shop wants them. */
   sections: HomeSection[];
+  /** Products picked in fashion sections (clothing rail, shoe wall), by product id. Unpublished ones are absent. */
+  sectionProducts: Record<string, ProductCard>;
 }
 
 export interface Page {
@@ -505,6 +507,8 @@ export interface Page {
   updatedAt: string;
   /** Enabled sections in order; null = a plain text page rendered from `body`. */
   sections: PageSection[] | null;
+  /** Products picked in fashion sections on this page, by product id. */
+  sectionProducts: Record<string, ProductCard>;
   layout: PageLayout;
 }
 

@@ -163,7 +163,7 @@ checks pass.
 - [x] One storefront deployment for every tenant; on-demand TLS for shop domains
 - [x] Shopper notifications (order confirmation, dispatch, ready for pickup, delivered, cancelled, refunded, trade quote ready, back-in-stock) by email and WhatsApp template — outbox + sweep, see STOREFRONT.md
 - [x] Site types — shop / catalogue + enquiry / company site / one-page landing, per-site mode switch with API-enforced features and price hiding, section builder on every page, form builder and leads inbox, templates (see STOREFRONT.md)
-- [x] Themes (D22, [THEMES_PLAN.md](THEMES_PLAN.md)) — Foundry, Atelier, Bazaar, Studio with per-theme styles and options; draft → preview → publish with version history; visual editor in the admin; theme gallery; premium themes gated at publish
+- [x] Themes (D22, [THEMES_PLAN.md](THEMES_PLAN.md)) — Foundry, Atelier, Bazaar, Studio and Rail (fashion: clothing rail + shoe wall sections, Apparel & footwear template) with per-theme styles and options; draft → preview → publish with version history; visual editor in the admin; theme gallery; premium themes gated at publish
 - [ ] Themes: drafts for custom pages (home page, theme and menus only today); Souq (Arabic-first) after storefront i18n / RTL
 - [ ] Tax invoice download in the shopper's account
 - [ ] Fixed-amount coupons (needs a line discount amount on sales)

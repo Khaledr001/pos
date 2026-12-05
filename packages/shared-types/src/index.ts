@@ -20,6 +20,7 @@ export * from "./storefront-notifications.js";
 export * from "./storefront-forms.js";
 export * from "./storefront-site.js";
 export * from "./storefront-themes.js";
+export * from "./garments.js";
 export * from "./couriers.js";
 export * from "./payment-gateways.js";
 export * from "./site-templates.js";
