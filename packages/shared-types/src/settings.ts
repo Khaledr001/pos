@@ -1,4 +1,4 @@
-import type { Currency, Locale, PrintFormat, TaxMode } from "./enums.js";
+import type { Currency, Locale, OrderType, PrintFormat, TaxMode } from "./enums.js";
 import { DEFAULT_EINVOICE_SETTINGS, resolveEinvoiceSettings, type EinvoiceSettings, type PartyAddress } from "./einvoice.js";
 
 /**
@@ -111,6 +111,36 @@ export interface TenantSettings {
 
   /** UAE e-invoicing (PINT AE over Peppol, through an accredited service provider). */
   einvoice: EinvoiceSettings;
+
+  /** The restaurant module. Off for every tenant until it is switched on. */
+  restaurant: RestaurantSettings;
+}
+
+export interface RestaurantSettings {
+  /** Needs the plan's `restaurant` feature; the API refuses to turn it on otherwise. */
+  enabled: boolean;
+  /** What the till offers, in this order. At least one. */
+  orderTypes: OrderType[];
+  defaultOrderType: OrderType;
+  serviceCharge: {
+    /** 0 turns it off. A percentage of the bill's net, after discounts. */
+    percent: number;
+    /** Added only on these order types; a takeaway usually carries none. */
+    orderTypes: OrderType[];
+    /** VAT on the service charge at the tenant's standard rate (UAE: yes). */
+    taxable: boolean;
+    /** Only from this many guests up; 0 means every bill. */
+    minCovers: number;
+  };
+  /** Let a customer add a tip when paying. A tip is not revenue and carries no VAT. */
+  tipsEnabled: boolean;
+  /**
+   * Keep the retail tools in view: quotations, serial numbers, brands, trade
+   * accounts, parcel couriers. Off for a restaurant, which has no use for them
+   * and is better off not seeing them; on for a shop that also runs a café.
+   * Only hides screens; no data is touched, and switching it on brings them back.
+   */
+  retailTools: boolean;
 }
 
 export const DEFAULT_TENANT_SETTINGS: TenantSettings = {
@@ -160,6 +190,14 @@ export const DEFAULT_TENANT_SETTINGS: TenantSettings = {
     minimumRedeemable: 100,
   },
   einvoice: DEFAULT_EINVOICE_SETTINGS,
+  restaurant: {
+    enabled: false,
+    orderTypes: ["dine_in", "takeaway", "delivery"],
+    defaultOrderType: "dine_in",
+    serviceCharge: { percent: 0, orderTypes: ["dine_in"], taxable: true, minCovers: 0 },
+    tipsEnabled: false,
+    retailTools: false,
+  },
 };
 
 /**
@@ -191,5 +229,10 @@ export function resolveTenantSettings(stored: unknown): TenantSettings {
     inventory: { ...d.inventory, ...s.inventory },
     loyalty: { ...d.loyalty, ...s.loyalty },
     einvoice: resolveEinvoiceSettings(s.einvoice),
+    restaurant: {
+      ...d.restaurant,
+      ...s.restaurant,
+      serviceCharge: { ...d.restaurant.serviceCharge, ...s.restaurant?.serviceCharge },
+    },
   };
 }

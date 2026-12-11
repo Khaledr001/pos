@@ -45,12 +45,16 @@ const SALE = {
   saleNumber: "INV-2026-000001",
 };
 
-function setup(opts: { sent: boolean; sale?: Record<string, unknown> }) {
+function setup(opts: { sent: boolean; sale?: Record<string, unknown>; items?: unknown[] }) {
   const writes: string[] = [];
   const order: string[] = [];
   const tx = {
     query: { sales: { findFirst: async () => ({ ...SALE, ...opts.sale }) } },
-    select: () => chain([]),
+    // The first read is the sale's lines; every later one finds nothing.
+    select: (() => {
+      let calls = 0;
+      return () => chain(calls++ === 0 ? (opts.items ?? []) : []);
+    })(),
     update: () => {
       writes.push("update");
       order.push("update");
@@ -71,9 +75,10 @@ function setup(opts: { sent: boolean; sale?: Record<string, unknown> }) {
       order.push("cancel");
     }),
   };
+  const stock = { addStock: vi.fn(async () => "tx"), deductStock: vi.fn(async () => "tx") };
   const service = new SalesService(
     db,
-    {} as StockService,
+    stock as unknown as StockService,
     {} as PriceResolverService,
     {} as SerialsService,
     {} as OverrideGrantsService,
@@ -82,7 +87,7 @@ function setup(opts: { sent: boolean; sale?: Record<string, unknown> }) {
   vi.spyOn(service, "findById").mockResolvedValue({ id: "s1" });
   const asUser = <T>(fn: () => T): T =>
     RequestContext.run({ requestId: "t", startedAt: 0, user: USER, tenantId: "t1" }, fn);
-  return { service, einvoice, tx, writes, order, asUser };
+  return { service, einvoice, stock, tx, writes, order, asUser };
 }
 
 describe("SalesService.void — e-invoicing", () => {
@@ -115,5 +120,32 @@ describe("SalesService.void — e-invoicing", () => {
   it("a credit note can never be voided", async () => {
     const { service, asUser } = setup({ sent: false, sale: { returnOfSaleId: "orig" } });
     await expect(asUser(() => service.void("s1", { reason: "x" }))).rejects.toThrow(/credit|return document/i);
+  });
+});
+
+describe("SalesService.void — a dish made from a recipe", () => {
+  it("puts back the ingredients the sale recorded, times what was sold, and not the dish itself", async () => {
+    const { service, stock, asUser } = setup({
+      sent: false,
+      items: [
+        {
+          id: "i1",
+          variantId: "burger",
+          quantity: "2.0000",
+          unitConversionFactor: "1",
+          isStockTracked: false,
+          components: [
+            { variantId: "mince", quantity: "0.1650", unitCost: "40.0000" },
+            { variantId: "bun", quantity: "1.0000", unitCost: null },
+          ],
+        },
+      ],
+    });
+    await asUser(() => service.void("s1", { reason: "Wrong table" }));
+    const back = stock.addStock.mock.calls.map(([m]: any[]) => [m.variantId, m.quantity, m.referenceType]);
+    expect(back).toEqual([
+      ["mince", "0.3300", "sale"],
+      ["bun", "2.0000", "sale"],
+    ]);
   });
 });

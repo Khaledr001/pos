@@ -172,6 +172,12 @@ export const ERROR_CODES = {
   /** The shipment is past the point where it can be withdrawn. */
   SHIPMENT_NOT_CANCELLABLE: "SHIPMENT_NOT_CANCELLABLE",
 
+  // restaurant
+  /** The tenant hasn't switched the restaurant module on, or its plan doesn't include it. */
+  RESTAURANT_NOT_ENABLED: "RESTAURANT_NOT_ENABLED",
+  /** A line's modifiers don't fit the product's groups: a required choice missing, too many, or one not offered. */
+  MODIFIER_SELECTION_INVALID: "MODIFIER_SELECTION_INVALID",
+
   // generic
   VALIDATION_FAILED: "VALIDATION_FAILED",
   NOT_FOUND: "NOT_FOUND",

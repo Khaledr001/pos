@@ -1,4 +1,4 @@
-import { DEFAULT_PAGE_SIZE, DOCUMENT_SOURCES, MAX_PAGE_SIZE, PAYMENT_METHODS, SALE_STATUSES } from "@devsfleet/shared-types";
+import { DEFAULT_PAGE_SIZE, DOCUMENT_SOURCES, MAX_PAGE_SIZE, ORDER_TYPES, PAYMENT_METHODS, SALE_STATUSES } from "@devsfleet/shared-types";
 import { z } from "zod";
 import { zMoney } from "../../common/validation/money.js";
 import { sortSchema } from "../../common/db/list-query.js";
@@ -24,6 +24,20 @@ const SaleLineSchema = z.object({
    * branch does not physically hold.
    */
   serials: z.array(z.string().trim().min(1)).optional(),
+
+  /**
+   * Restaurant: the modifiers chosen on this dish, each with the price the till
+   * charged for it. `unitPrice` stays the dish's own price; the server adds
+   * the modifiers to it, checking each the way it checks a unit price.
+   */
+  modifiers: z
+    .array(z.object({ modifierId: z.string().uuid(), priceDelta: zMoney().optional() }))
+    .max(30)
+    .optional(),
+  /** Restaurant: a note for the kitchen, "no onion". */
+  kitchenNote: z.string().trim().max(200).optional(),
+  /** Restaurant: the item on the open bill this line pays for. Needs `tabLocalId` on the sale. */
+  tabItemLocalId: z.string().uuid().optional(),
 });
 
 const PaymentSchema = z.object({
@@ -61,6 +75,34 @@ export const CreateSaleSchema = z.object({
    * answer as no approval at all.
    */
   overrideGrants: z.array(z.string().min(1)).max(20).optional(),
+
+  /**
+   * RESTAURANT — refused unless the business has the module switched on, and
+   * never sent by a retail till.
+   *
+   * `serviceChargePercent` is the figure the till applied and printed; the
+   * server works out what the settings call for and refuses only a lower one
+   * without approval. `tipAmount` is paid on top of the bill by the tenders,
+   * and never counted as the shop's revenue.
+   */
+  orderType: z.enum(ORDER_TYPES).optional(),
+  orderNumber: z.string().trim().min(1).max(20).optional(),
+  covers: z.coerce.number().int().min(1).max(500).optional(),
+  serviceChargePercent: z.coerce.number().min(0).max(100).optional(),
+  tipAmount: zMoney().optional(),
+
+  /**
+   * What cash rounding added to the bill, signed: -0.08 when 41.58 was
+   * settled in cash as 41.50. See `Money.roundCash`; the service bounds it.
+   */
+  cashRounding: zMoney({ allowNegative: true }).optional(),
+
+  /**
+   * Restaurant: the open bill this sale pays, part or all of. Each line that
+   * pays for one of its items names it in `tabItemLocalId`; the bill closes
+   * once nothing on it is left unpaid.
+   */
+  tabLocalId: z.string().uuid().optional(),
 
   /**
    * Minted on the terminal. The idempotency key — the server upserts on it, so

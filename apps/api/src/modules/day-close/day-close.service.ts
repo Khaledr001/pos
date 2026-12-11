@@ -294,7 +294,10 @@ export class DayCloseService {
     const tender = await tx
       .select({
         method: schema.payments.method,
-        total: sql<string>`coalesce(sum(${schema.payments.amount}), 0)::text`,
+        // What each tender actually took, tips included: a cash tip is in the
+        // drawer, a card tip is in the card batch. Revenue (totalSales) never
+        // reads from this.
+        total: sql<string>`coalesce(sum(${schema.payments.amount} + coalesce(${schema.payments.tipAmount}, 0)), 0)::text`,
         refunded: sql<string>`coalesce(sum(${schema.payments.amount}) FILTER (WHERE ${schema.payments.amount} < 0), 0)::text`,
       })
       .from(schema.payments)

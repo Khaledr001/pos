@@ -940,6 +940,181 @@ const MIGRATIONS: Array<
       ALTER TABLE local_sale_items ADD COLUMN variant_name TEXT NOT NULL DEFAULT 'Default';
     `,
   },
+  {
+    version: 16,
+    sql: `
+      -- Restaurant: the menu's modifiers, mirrored only while the tenant has
+      -- the module on. A retail till keeps these tables empty forever.
+      CREATE TABLE IF NOT EXISTS modifier_groups (
+        id          TEXT PRIMARY KEY,
+        name        TEXT NOT NULL,
+        min_select  INTEGER NOT NULL DEFAULT 0,
+        max_select  INTEGER NOT NULL DEFAULT 1,
+        sort_order  INTEGER NOT NULL DEFAULT 0,
+        updated_at  TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS modifiers (
+        id          TEXT PRIMARY KEY,
+        group_id    TEXT NOT NULL,
+        name        TEXT NOT NULL,
+        price_delta TEXT NOT NULL DEFAULT '0',
+        sort_order  INTEGER NOT NULL DEFAULT 0,
+        updated_at  TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS modifiers_group_idx ON modifiers(group_id);
+      CREATE TABLE IF NOT EXISTS product_modifier_groups (
+        id          TEXT PRIMARY KEY,
+        product_id  TEXT NOT NULL,
+        group_id    TEXT NOT NULL,
+        sort_order  INTEGER NOT NULL DEFAULT 0,
+        updated_at  TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS product_modifier_groups_product_idx ON product_modifier_groups(product_id);
+
+      -- Nullable on purpose: a retail sale leaves every one of them empty.
+      ALTER TABLE local_sales ADD COLUMN order_type TEXT;
+      ALTER TABLE local_sales ADD COLUMN order_number TEXT;
+      ALTER TABLE local_sales ADD COLUMN covers INTEGER;
+      ALTER TABLE local_sales ADD COLUMN service_charge_percent TEXT;
+      ALTER TABLE local_sales ADD COLUMN service_charge_amount TEXT;
+      ALTER TABLE local_sales ADD COLUMN service_charge_tax TEXT;
+      ALTER TABLE local_sales ADD COLUMN service_charge_tax_percent TEXT;
+      ALTER TABLE local_sales ADD COLUMN tip_amount TEXT;
+      ALTER TABLE local_sale_items ADD COLUMN modifiers TEXT;
+      ALTER TABLE local_sale_items ADD COLUMN kitchen_note TEXT;
+    `,
+  },
+  {
+    version: 17,
+    sql: `
+      -- Restaurant: this branch's kitchen stations and where each prints.
+      CREATE TABLE IF NOT EXISTS kitchen_stations (
+        id              TEXT PRIMARY KEY,
+        code            TEXT NOT NULL,
+        name            TEXT NOT NULL,
+        printer_address TEXT,
+        paper_width     INTEGER NOT NULL DEFAULT 80,
+        copies          INTEGER NOT NULL DEFAULT 1,
+        sort_order      INTEGER NOT NULL DEFAULT 0,
+        updated_at      TEXT NOT NULL
+      );
+
+      -- Where a dish prints, resolved by the server (its own station, else its
+      -- category's). Null for retail and for anything the kitchen doesn't make.
+      ALTER TABLE variants ADD COLUMN kitchen_station TEXT;
+
+      -- Every kitchen ticket this till owes a printer, and the ones it has
+      -- printed. Written in the same transaction as the sale, so a crash
+      -- between "paid" and "printed" can't lose the order: the queue still
+      -- has it when the till comes back.
+      CREATE TABLE IF NOT EXISTS kitchen_tickets (
+        id              TEXT PRIMARY KEY,
+        sale_local_id   TEXT NOT NULL,
+        station_code    TEXT NOT NULL,
+        kind            TEXT NOT NULL,
+        payload         TEXT NOT NULL,
+        status          TEXT NOT NULL DEFAULT 'pending',
+        attempts        INTEGER NOT NULL DEFAULT 0,
+        last_error      TEXT,
+        next_attempt_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        printed_at      TEXT
+      );
+      CREATE INDEX IF NOT EXISTS kitchen_tickets_due_idx ON kitchen_tickets(status, next_attempt_at);
+      CREATE INDEX IF NOT EXISTS kitchen_tickets_sale_idx ON kitchen_tickets(sale_local_id);
+
+      -- Pull everything again once: variants synced before this build carry
+      -- no kitchen station, and nothing else would re-send them. Every pulled
+      -- row is an upsert, so a full pull changes nothing else.
+      DELETE FROM device_state WHERE key = 'checkpoint';
+    `,
+  },
+  {
+    version: 18,
+    sql: `
+      -- What cash rounding added to the bill, signed: -0.08 when 41.58 was
+      -- paid as 41.50. Null on a sale that wasn't rounded.
+      ALTER TABLE local_sales ADD COLUMN cash_rounding TEXT;
+    `,
+  },
+  {
+    version: 19,
+    sql: `
+      -- Restaurant: this branch's floor plan, pulled; the till never edits it.
+      CREATE TABLE IF NOT EXISTS dining_areas (
+        id          TEXT PRIMARY KEY,
+        name        TEXT NOT NULL,
+        sort_order  INTEGER NOT NULL DEFAULT 0,
+        updated_at  TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS dining_tables (
+        id          TEXT PRIMARY KEY,
+        area_id     TEXT,
+        label       TEXT NOT NULL,
+        seats       INTEGER NOT NULL DEFAULT 4,
+        shape       TEXT NOT NULL DEFAULT 'square',
+        x           INTEGER NOT NULL DEFAULT 0,
+        y           INTEGER NOT NULL DEFAULT 0,
+        w           INTEGER NOT NULL DEFAULT 2,
+        h           INTEGER NOT NULL DEFAULT 2,
+        updated_at  TEXT NOT NULL
+      );
+
+      -- Open bills, shared with every till at the branch. Keyed by the id the
+      -- till that opened it minted: every till names a bill by that.
+      CREATE TABLE IF NOT EXISTS dining_tabs (
+        local_id              TEXT PRIMARY KEY,
+        server_id             TEXT,
+        table_id              TEXT,
+        table_label           TEXT,
+        order_type            TEXT NOT NULL,
+        covers                INTEGER,
+        label                 TEXT,
+        customer_id           TEXT,
+        waiter_id             TEXT,
+        status                TEXT NOT NULL DEFAULT 'open',
+        opened_at             TEXT NOT NULL,
+        billed_at             TEXT,
+        closed_at             TEXT,
+        merged_into_local_id  TEXT,
+        updated_at            TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS dining_tabs_status_idx ON dining_tabs(status);
+      CREATE INDEX IF NOT EXISTS dining_tabs_table_idx ON dining_tabs(table_id);
+
+      CREATE TABLE IF NOT EXISTS dining_tab_items (
+        local_id       TEXT PRIMARY KEY,
+        server_id      TEXT,
+        tab_local_id   TEXT NOT NULL,
+        variant_id     TEXT NOT NULL,
+        product_name   TEXT NOT NULL,
+        variant_name   TEXT,
+        sku            TEXT,
+        quantity       TEXT NOT NULL,
+        unit_price     TEXT NOT NULL,
+        tax_percent    TEXT,
+        modifiers      TEXT,
+        kitchen_note   TEXT,
+        seat           INTEGER,
+        course         INTEGER,
+        added_by       TEXT,
+        added_at       TEXT NOT NULL,
+        sent_at        TEXT,
+        voided_at      TEXT,
+        void_reason    TEXT,
+        comped_at      TEXT,
+        comp_reason    TEXT,
+        -- Paid: by a sale on this till (its local id) or, as the server says, by any.
+        settled        INTEGER NOT NULL DEFAULT 0,
+        settled_sale_local_id TEXT,
+        updated_at     TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS dining_tab_items_tab_idx ON dining_tab_items(tab_local_id);
+
+      ALTER TABLE local_sales ADD COLUMN tab_local_id TEXT;
+      ALTER TABLE local_sale_items ADD COLUMN tab_item_local_id TEXT;
+    `,
+  },
 ];
 
 export function migrate(database: Database.Database): void {

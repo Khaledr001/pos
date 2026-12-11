@@ -1,8 +1,20 @@
-import { DEFAULT_TENANT_SETTINGS } from "@devsfleet/shared-types";
-import { Money, calculateDocument, type DocumentTotals } from "@devsfleet/shared-utils";
+import {
+  SERVICE_CHARGE_CODE,
+  expectedServiceChargePercent,
+  serviceChargeTax,
+  type OrderType,
+} from "@devsfleet/shared-types";
+import { Money, calculateDocument, type DocumentInput, type DocumentTotals } from "@devsfleet/shared-utils";
 import { useMemo } from "react";
 import { create } from "zustand";
-import type { PosCustomer, PosProduct, PosVariantUnit } from "../lib/pos-data.js";
+import type {
+  PosCustomer,
+  PosModifierChoice,
+  PosProduct,
+  PosTerminalConfig,
+  PosVariantUnit,
+} from "../lib/pos-data.js";
+import { pricingOf, restaurantOf, useTerminalConfig } from "./terminal-config.js";
 
 /**
  * The cart.
@@ -32,6 +44,29 @@ export interface CartLine {
    * base unit. Snapshotted onto the line (not re-resolved).
    */
   unit: PosVariantUnit | null;
+  /**
+   * Restaurant: options chosen on the dish. `unitPrice` stays the dish's own
+   * price (what the floor and the server check); each option's delta is added
+   * on top when the line is priced. Absent on a line held by an older build.
+   */
+  modifiers?: PosModifierChoice[];
+  /** "No onion" — for the kitchen, not the price. */
+  kitchenNote?: string;
+  /**
+   * Restaurant: the item on an open bill this line pays for. It is what was
+   * ordered and already cooked, so its quantity, price and options are fixed
+   * here; taking the line off just leaves the item on the bill for later.
+   */
+  tabItemLocalId?: string;
+  /** Given away with a manager's approval: settled at 100% off. */
+  comped?: boolean;
+}
+
+/** Restaurant: the open bill this cart is paying, part or all of. */
+export interface CartTab {
+  localId: string;
+  /** "Table 4", or the bill's name. */
+  title: string;
 }
 
 /** What a held cart stores. Versioned, so an older build can decline politely. */
@@ -42,17 +77,42 @@ export interface CartSnapshot {
   documentDiscountPercent: string;
   note: string;
   overrideGrants?: string[];
+  orderType?: OrderType | null;
+  covers?: number | null;
+  serviceChargeWaived?: boolean;
 }
 
-interface CartState {
+/** The restaurant part of a bill. All of it is ignored while the module is off. */
+export interface CartRestaurantState {
+  /** null = the tenant's default order type. */
+  orderType: OrderType | null;
+  /** Guests at the table; the service charge can depend on it. */
+  covers: number | null;
+  /** Set once the cashier (or a manager's grant) removed the service charge. */
+  serviceChargeWaived: boolean;
+}
+
+interface CartState extends CartRestaurantState {
   lines: CartLine[];
   customer: PosCustomer | null;
   /** Applied across the document and pushed down onto lines before tax. */
   documentDiscountPercent: string;
   note: string;
   overrideGrants: string[];
+  /** Set while the cart is paying an open bill. */
+  tab: CartTab | null;
 
-  addProduct: (product: PosProduct, quantity?: string) => void;
+  /** Replace the cart with items from an open bill, to take payment for them. */
+  loadTab: (tab: CartTab, lines: CartLine[], restaurant: { orderType: OrderType | null; covers: number | null }) => void;
+  addProduct: (
+    product: PosProduct,
+    quantity?: string,
+    options?: { modifiers?: PosModifierChoice[]; kitchenNote?: string },
+  ) => void;
+  setLineModifiers: (key: string, modifiers: PosModifierChoice[], kitchenNote: string) => void;
+  setOrderType: (orderType: OrderType) => void;
+  setCovers: (covers: number | null) => void;
+  setServiceChargeWaived: (waived: boolean) => void;
   setQuantity: (key: string, quantity: string) => void;
   adjustQuantity: (key: string, delta: number) => void;
   setUnitPrice: (key: string, unitPrice: string, overrideFloor?: boolean) => void;
@@ -74,8 +134,87 @@ interface CartState {
   floorViolations: () => CartLine[];
 }
 
-const TAX_MODE = DEFAULT_TENANT_SETTINGS.tax.mode;
-const DECIMALS = DEFAULT_TENANT_SETTINGS.currency.decimals;
+/** True unless the catalogue says this has no shelf stock (a service, a dish). */
+function tracksStock(product: PosProduct): boolean {
+  return product.isStockTracked !== false;
+}
+
+function hasOptions(line: CartLine): boolean {
+  return Boolean(line.modifiers?.length || line.kitchenNote);
+}
+
+/** The dish's price plus its options' — what the customer pays per unit. */
+export function chargedUnitPrice(line: Pick<CartLine, "unitPrice" | "modifiers">): string {
+  if (!line.modifiers?.length) return line.unitPrice;
+  const charged = line.modifiers.reduce(
+    (sum, m) => Money.add(sum, Money.toMinor(m.priceDelta)),
+    Money.toMinor(line.unitPrice),
+  );
+  return Money.toDecimalString(charged, 4);
+}
+
+/** The order type this bill is, or null when the restaurant module is off. */
+export function effectiveOrderType(cart: CartRestaurantState, config: PosTerminalConfig): OrderType | null {
+  const restaurant = restaurantOf(config);
+  if (!restaurant) return null;
+  const chosen = cart.orderType ?? restaurant.defaultOrderType;
+  return restaurant.orderTypes.includes(chosen) ? chosen : (restaurant.orderTypes[0] ?? null);
+}
+
+/** What the settings say this bill should carry, before any waiver. */
+export function expectedServiceCharge(cart: CartRestaurantState, config: PosTerminalConfig): number {
+  const restaurant = restaurantOf(config);
+  if (!restaurant) return 0;
+  return expectedServiceChargePercent(restaurant, effectiveOrderType(cart, config), cart.covers);
+}
+
+/** The percentage this bill actually carries. */
+export function appliedServiceCharge(cart: CartRestaurantState, config: PosTerminalConfig): number {
+  return cart.serviceChargeWaived ? 0 : expectedServiceCharge(cart, config);
+}
+
+/**
+ * The one place a cart becomes a `calculateDocument` input, so the screen, the
+ * held-cart total and the committed sale all price it identically.
+ *
+ * Retail: the same input as before the restaurant module existed — no
+ * options, no charges — priced in the tenant's real tax mode.
+ */
+export function cartDocumentInput(
+  cart: Pick<CartState, "lines" | "documentDiscountPercent"> & CartRestaurantState,
+  config: PosTerminalConfig,
+): DocumentInput {
+  const pricing = pricingOf(config);
+  const restaurant = restaurantOf(config);
+  const percent = appliedServiceCharge(cart, config);
+  return {
+    taxMode: pricing.taxMode,
+    decimals: pricing.decimals,
+    documentDiscountPercent: cart.documentDiscountPercent,
+    lines: cart.lines.map((line) => ({
+      quantity: line.quantity,
+      unitPrice: chargedUnitPrice(line),
+      discountPercent: line.discountPercent,
+      taxPercent: line.product.taxPercent,
+    })),
+    ...(restaurant && percent > 0
+      ? {
+          charges: [
+            {
+              code: SERVICE_CHARGE_CODE,
+              percent: String(percent),
+              ...serviceChargeTax(restaurant, { enabled: pricing.taxEnabled, defaultRate: pricing.defaultTaxRate }),
+            },
+          ],
+        }
+      : {}),
+  };
+}
+
+function configNow(): PosTerminalConfig {
+  const { pricing, restaurant } = useTerminalConfig.getState();
+  return { pricing, restaurant };
+}
 
 export function scaledFloor(line: CartLine): Money.Minor4 | null {
   const floor = line.product.minSellingPrice;
@@ -141,22 +280,50 @@ export const useCart = create<CartState>((set, get) => ({
   documentDiscountPercent: "0",
   note: "",
   overrideGrants: [],
+  orderType: null,
+  covers: null,
+  serviceChargeWaived: false,
+  tab: null,
 
-  addProduct(product, quantity = "1") {
+  loadTab(tab, lines, restaurant) {
+    set({
+      lines,
+      tab,
+      customer: null,
+      documentDiscountPercent: "0",
+      note: "",
+      overrideGrants: [],
+      orderType: restaurant.orderType,
+      covers: restaurant.covers,
+      serviceChargeWaived: false,
+    });
+  },
+
+  addProduct(product, quantity = "1", options = {}) {
+    const tracked = tracksStock(product);
     const stock = Number(product.stock);
-    if (!Number.isFinite(stock) || stock <= 0) {
+    if (tracked && (!Number.isFinite(stock) || stock <= 0)) {
       return; // Out of stock: do not add
     }
 
     const requestedQty = Number(quantity);
     if (!Number.isFinite(requestedQty) || requestedQty <= 0) return;
 
-    const existing = get().lines.find(
-      (line) =>
-        line.product.id === product.id &&
-        sameAmount(line.unitPrice, pickTierPrice(product, line.quantity)) &&
-        line.discountPercent === "0",
-    );
+    const modifiers = options.modifiers ?? [];
+    const kitchenNote = options.kitchenNote?.trim() ?? "";
+    const withOptions = modifiers.length > 0 || kitchenNote !== "";
+
+    // A dish with options is its own line: "burger, no onion" and a plain
+    // burger go to the kitchen as two different things.
+    const existing = withOptions
+      ? undefined
+      : get().lines.find(
+          (line) =>
+            line.product.id === product.id &&
+            !hasOptions(line) &&
+            sameAmount(line.unitPrice, pickTierPrice(product, line.quantity)) &&
+            line.discountPercent === "0",
+        );
 
     if (existing) {
       const currentQty = Number(existing.quantity);
@@ -168,7 +335,7 @@ export const useCart = create<CartState>((set, get) => ({
       return;
     }
 
-    const safeQty = Math.min(stock, requestedQty);
+    const safeQty = tracked ? Math.min(stock, requestedQty) : requestedQty;
     const qtyStr = String(Number(safeQty.toFixed(4)));
 
     set((state) => ({
@@ -183,9 +350,34 @@ export const useCart = create<CartState>((set, get) => ({
           floorOverridden: false,
           addedAt: Date.now(),
           unit: null,
+          ...(modifiers.length ? { modifiers } : {}),
+          ...(kitchenNote ? { kitchenNote } : {}),
         },
       ],
     }));
+  },
+
+  setLineModifiers(key, modifiers, kitchenNote) {
+    const note = kitchenNote.trim();
+    set((state) => ({
+      lines: state.lines.map((line) =>
+        line.key === key && !line.tabItemLocalId ? { ...line, modifiers, kitchenNote: note } : line,
+      ),
+    }));
+  },
+
+  setOrderType(orderType) {
+    // A waiver was approved for the bill as it stood; a different order type
+    // is a different bill.
+    set({ orderType, serviceChargeWaived: false });
+  },
+
+  setCovers(covers) {
+    set({ covers: covers && covers > 0 ? Math.floor(covers) : null });
+  },
+
+  setServiceChargeWaived(waived) {
+    set({ serviceChargeWaived: waived });
   },
 
   setQuantity(key, quantity) {
@@ -197,11 +389,14 @@ export const useCart = create<CartState>((set, get) => ({
 
     set((state) => ({
       lines: state.lines.map((line) => {
-        if (line.key !== key) return line;
+        if (line.key !== key || line.tabItemLocalId) return line;
         const stock = Number(line.product.stock);
         // Clamp quantity strictly to available remaining stock (converted into
         // line.unit — see maxQuantityInLineUnit) if stock figure is finite
-        const safeQty = Number.isFinite(stock) && stock > 0 ? Math.min(parsed, maxQuantityInLineUnit(line)) : parsed;
+        const safeQty =
+          tracksStock(line.product) && Number.isFinite(stock) && stock > 0
+            ? Math.min(parsed, maxQuantityInLineUnit(line))
+            : parsed;
         const qtyStr = String(Number(safeQty.toFixed(4)));
 
         const onLadder = sameAmount(line.unitPrice, scaledTierPrice(line, line.quantity));
@@ -213,11 +408,11 @@ export const useCart = create<CartState>((set, get) => ({
 
   adjustQuantity(key, delta) {
     const line = get().lines.find((l) => l.key === key);
-    if (!line) return;
+    if (!line || line.tabItemLocalId) return;
     const current = Number(line.quantity);
     const stock = Number(line.product.stock);
     let next = current + delta;
-    if (delta > 0 && Number.isFinite(stock) && stock > 0) {
+    if (delta > 0 && tracksStock(line.product) && Number.isFinite(stock) && stock > 0) {
       next = Math.min(next, maxQuantityInLineUnit(line));
     }
     if (next <= 0) {
@@ -230,7 +425,7 @@ export const useCart = create<CartState>((set, get) => ({
   setUnitPrice(key, unitPrice, overrideFloor = false) {
     set((state) => ({
       lines: state.lines.map((line) =>
-        line.key === key
+        line.key === key && !line.tabItemLocalId
           ? { ...line, unitPrice, floorOverridden: overrideFloor }
           : line,
       ),
@@ -240,7 +435,7 @@ export const useCart = create<CartState>((set, get) => ({
   setLineUnit(key, unit) {
     set((state) => ({
       lines: state.lines.map((line) => {
-        if (line.key !== key) return line;
+        if (line.key !== key || line.tabItemLocalId) return line;
         const listedPrice = scaledTierPrice({ ...line, unit }, line.quantity);
         return { ...line, unit, unitPrice: listedPrice, floorOverridden: false };
       }),
@@ -259,7 +454,7 @@ export const useCart = create<CartState>((set, get) => ({
   setLineDiscount(key, percent) {
     set((state) => ({
       lines: state.lines.map((line) =>
-        line.key === key ? { ...line, discountPercent: percent } : line,
+        line.key === key && !line.comped ? { ...line, discountPercent: percent } : line,
       ),
     }));
   },
@@ -287,42 +482,51 @@ export const useCart = create<CartState>((set, get) => ({
       documentDiscountPercent: "0",
       note: "",
       overrideGrants: [],
+      orderType: null,
+      covers: null,
+      serviceChargeWaived: false,
+      tab: null,
     });
   },
 
   snapshot() {
-    const { lines, customer, documentDiscountPercent, note, overrideGrants } = get();
-    return { version: 1, lines, customer, documentDiscountPercent, note, overrideGrants };
+    const { lines, customer, documentDiscountPercent, note, overrideGrants, orderType, covers, serviceChargeWaived } = get();
+    return {
+      version: 1,
+      lines,
+      customer,
+      documentDiscountPercent,
+      note,
+      overrideGrants,
+      orderType,
+      covers,
+      serviceChargeWaived,
+    };
   },
 
   restore(snapshot) {
     set({
-      lines: snapshot.lines.map((line) => ({
+      // A held cart is a plain sale: whatever bill its lines came from is
+      // still open, and paying it goes through the bill.
+      lines: snapshot.lines.map(({ tabItemLocalId: _tabItem, comped: _comped, ...line }) => ({
         ...line,
         key: crypto.randomUUID(),
         addedAt: Date.now(),
         unit: line.unit ?? null,
       })),
+      tab: null,
       customer: snapshot.customer ?? null,
       documentDiscountPercent: snapshot.documentDiscountPercent ?? "0",
       note: snapshot.note ?? "",
       overrideGrants: snapshot.overrideGrants ?? [],
+      orderType: snapshot.orderType ?? null,
+      covers: snapshot.covers ?? null,
+      serviceChargeWaived: snapshot.serviceChargeWaived ?? false,
     });
   },
 
   totals() {
-    const { lines, documentDiscountPercent } = get();
-    return calculateDocument({
-      taxMode: TAX_MODE,
-      decimals: DECIMALS,
-      documentDiscountPercent,
-      lines: lines.map((line) => ({
-        quantity: line.quantity,
-        unitPrice: line.unitPrice,
-        discountPercent: line.discountPercent,
-        taxPercent: line.product.taxPercent,
-      })),
-    });
+    return calculateDocument(cartDocumentInput(get(), configNow()));
   },
 
   lineCount() {
@@ -352,21 +556,21 @@ export const useCart = create<CartState>((set, get) => ({
 export function useCartTotals(): DocumentTotals {
   const lines = useCart((state) => state.lines);
   const documentDiscountPercent = useCart((state) => state.documentDiscountPercent);
+  const orderType = useCart((state) => state.orderType);
+  const covers = useCart((state) => state.covers);
+  const serviceChargeWaived = useCart((state) => state.serviceChargeWaived);
+  const pricing = useTerminalConfig((state) => state.pricing);
+  const restaurant = useTerminalConfig((state) => state.restaurant);
 
   return useMemo(
     () =>
-      calculateDocument({
-        taxMode: TAX_MODE,
-        decimals: DECIMALS,
-        documentDiscountPercent,
-        lines: lines.map((line) => ({
-          quantity: line.quantity,
-          unitPrice: line.unitPrice,
-          discountPercent: line.discountPercent,
-          taxPercent: line.product.taxPercent,
-        })),
-      }),
-    [lines, documentDiscountPercent],
+      calculateDocument(
+        cartDocumentInput(
+          { lines, documentDiscountPercent, orderType, covers, serviceChargeWaived },
+          { pricing, restaurant },
+        ),
+      ),
+    [lines, documentDiscountPercent, orderType, covers, serviceChargeWaived, pricing, restaurant],
   );
 }
 

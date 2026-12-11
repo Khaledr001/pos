@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, or, schema, sql } from "@devsfleet/db";
 import {
   CREDIT_NOTE_REASON_LABELS,
+  SERVICE_CHARGE_CODE,
   hasPermission,
   resolveTenantSettings,
   type PaymentMethod,
@@ -29,6 +30,11 @@ import {
 import { OverrideGrantsService } from "../auth/override-grants.service.js";
 import { EinvoiceEnqueueService } from "../einvoice/einvoice-enqueue.service.js";
 import { SerialsService } from "../serials/serials.service.js";
+import { allocateTenders } from "../restaurant/pricing.js";
+import { cashRoundingFor } from "./cash-rounding.js";
+import { prepareRestaurantSale } from "../restaurant/restaurant-sale.js";
+import { lineCostWithRecipe, moveComponents, planKitchenStock } from "../restaurant/recipes.js";
+import { finishTabSettlement, prepareTabSettlement, releaseTabSettlement } from "../restaurant/tab-settlement.js";
 import { resolveCreditNote } from "./credit-note.js";
 import { renderInvoicePdf } from "./invoice-pdf.js";
 import type { CreateReturnDto, CreateSaleDto, ExportSalesDto, ListSalesDto, VoidSaleDto } from "./dto.js";
@@ -124,6 +130,7 @@ export class SalesService {
       const variants = await tx
         .select({
           id: schema.productVariants.id,
+          productId: schema.productVariants.productId,
           sku: schema.productVariants.sku,
           variantName: schema.productVariants.variantName,
           productName: schema.products.name,
@@ -194,7 +201,27 @@ export class SalesService {
       );
       const maxDiscount = Money.toMinor(discountCeiling);
 
-      const lines = dto.lines.map((line) => {
+      /**
+       * The restaurant module's part: modifiers, service charge, order type and
+       * tip. Null on a retail sale, which then runs exactly as it always has.
+       */
+      const restaurant = await prepareRestaurantSale(tx, {
+        orderType: dto.orderType,
+        orderNumber: dto.orderNumber,
+        covers: dto.covers,
+        serviceChargePercent: dto.serviceChargePercent,
+        tipAmount: dto.tipAmount,
+        lines: dto.lines,
+        settings,
+        permissions: effectivePermissions,
+        productIdOf: (variantId) => variantBy.get(variantId)?.productId,
+        productNameOf: (variantId) => variantBy.get(variantId)?.productName ?? "This item",
+      });
+
+      // An open bill this sale pays: which item each line is for, and which were given away.
+      const tab = await prepareTabSettlement(tx, { branchId: dto.branchId, tabLocalId: dto.tabLocalId, lines: dto.lines });
+
+      const lines = dto.lines.map((line, index) => {
         const variant = variantBy.get(line.variantId);
         if (!variant) {
           throw new AppError(
@@ -293,7 +320,10 @@ export class SalesService {
          * the POS is a client and a client can be modified. A hidden button is
          * a courtesy; this is the control.
          */
-        if (Money.toMinor(discountPercent) > maxDiscount) {
+        // A comped item was approved under `restaurant:comp` when it was given
+        // away; settling it at 100% off is that approval, not a discount.
+        const comped = tab?.compedLines.has(index) ?? false;
+        if (!comped && Money.toMinor(discountPercent) > maxDiscount) {
           throw new AppError(
             ERROR_CODES.DISCOUNT_EXCEEDS_LIMIT,
             `You may discount up to ${discountCeiling}%. This line is ${discountPercent}%.`,
@@ -309,7 +339,7 @@ export class SalesService {
           minSellingPrice: listedFloor,
           canOverrideFloor,
         });
-        if (!floor.allowed) {
+        if (!floor.allowed && !comped) {
           throw new AppError(
             ERROR_CODES.BELOW_FLOOR_PRICE,
             `${variant.productName} cannot be sold below ${floor.floor}. A manager must approve this.`,
@@ -345,10 +375,16 @@ export class SalesService {
         // The VAT treatment in force NOW, frozen on the line (rule 5).
         const lineTax = lineTaxFor(variant, settings.tax.defaultRate);
 
+        // A dish's modifiers are part of what it sold for: the price, the
+        // floor and the discount above were all checked on the dish itself.
+        const modifierDelta = restaurant?.lines[index]?.delta ?? 0n;
+        const chargedUnitPrice =
+          modifierDelta === 0n ? unitPrice : Money.toDecimalString(Money.add(Money.toMinor(unitPrice), modifierDelta), 4);
+
         return {
           ...line,
           variant,
-          unitPrice,
+          unitPrice: chargedUnitPrice,
           discountPercent,
           ...lineTax,
           unitCode: unitCodeFor(line.unitId ?? variant.baseUnitId),
@@ -358,6 +394,26 @@ export class SalesService {
         };
       });
 
+      /**
+       * The kitchen's part: the ingredients each dish and option used, and
+       * what they cost. Only a restaurant has recipes, so a shop never runs
+       * this; a dish nobody has written a recipe for passes through as before.
+       */
+      const kitchen = settings.restaurant.enabled
+        ? await planKitchenStock(tx, {
+            branchId: dto.branchId,
+            lines: lines.map((l) => ({ variantId: l.variantId, modifierIds: (l.modifiers ?? []).map((m) => m.modifierId), countedItself: l.variant.isStockTracked })),
+            fallbackCost: async (variantIds) => {
+              const listed = await this.prices.resolveMany(tx, { variantIds, includeCost: true });
+              return new Map(listed.map((p) => [p.variantId, p.purchasePrice]));
+            },
+          })
+        : null;
+      kitchen?.forEach((plan, index) => {
+        const line = lines[index];
+        if (plan && line) line.costPrice = lineCostWithRecipe(line.costPrice, plan);
+      });
+
       // --- totals, from the shared engine ---------------------------------
       const totals = calculateDocument({
         taxMode: settings.tax.mode,
@@ -365,6 +421,7 @@ export class SalesService {
         ...(dto.documentDiscountPercent
           ? { documentDiscountPercent: String(dto.documentDiscountPercent) }
           : {}),
+        ...(restaurant && restaurant.charges.length > 0 ? { charges: restaurant.charges } : {}),
         lines: lines.map((l) => ({
           quantity: String(l.quantity),
           unitPrice: l.unitPrice,
@@ -467,14 +524,30 @@ export class SalesService {
         );
       }
 
-      const tendered = (dto.payments ?? []).reduce<bigint>(
-        (sum, p) => Money.add(sum, Money.toMinor(String(p.amount))),
-        0n,
-      );
-      const funded = Money.add(redemptionValue, tendered);
-      const paid = Money.min(funded, totals.total);
-      const due = Money.max(Money.subtract(totals.total, paid), 0n);
-      const change = Money.max(Money.subtract(funded, totals.total), 0n);
+      /**
+       * Each tender is allocated against what is still owed, in order, and
+       * only the allocated part is a payment. After the bill, a tender covers
+       * the tip (restaurant only), and only cash can go further: the excess is
+       * change from the drawer. A card charged past that is an overcharge, not
+       * change, and is refused.
+       */
+      const tip = restaurant?.tip ?? 0n;
+
+      // See cash-rounding.ts. Whether the bill is then paid in full is checked below.
+      const cashRounding = cashRoundingFor(dto.cashRounding, dto.payments ?? []);
+      const payable = Money.add(totals.total, cashRounding);
+
+      const { allocations, change } = allocateTenders({
+        owed: Money.max(Money.subtract(payable, redemptionValue), 0n),
+        tip,
+        tenders: (dto.payments ?? []).map((p) => ({ method: p.method, amount: Money.toMinor(String(p.amount)) })),
+      });
+      const paid = Money.add(redemptionValue, ...allocations.map((a) => a.applied));
+      const due = Money.max(Money.subtract(payable, paid), 0n);
+
+      if (cashRounding !== 0n && Money.isPositive(due)) {
+        throw new AppError(ERROR_CODES.VALIDATION_FAILED, "Cash rounding only applies to a bill paid in full.");
+      }
 
       if (Money.isPositive(due)) {
         // Unpaid means it goes on an account, and a walk-in has none.
@@ -554,6 +627,7 @@ export class SalesService {
           total: Money.toDecimalString(totals.total, 4),
           paidAmount: Money.toDecimalString(paid, 4),
           dueAmount: Money.toDecimalString(due, 4),
+          cashRounding: Money.toDecimalString(cashRounding, 4),
           createdBy: user.id,
           ...(dto.localId ? { localId: dto.localId } : {}),
           ...(user.deviceId ? { deviceId: user.deviceId } : {}),
@@ -561,6 +635,8 @@ export class SalesService {
           // when the server first saw it. On an offline sale they differ.
           ...(dto.occurredAt ? { occurredAt: new Date(dto.occurredAt) } : {}),
           ...(dto.notes ? { notes: dto.notes } : {}),
+          ...(restaurant ? restaurantColumns(restaurant, totals, tip) : {}),
+          ...(tab ? { tabId: tab.tabId } : {}),
         })
         .returning();
 
@@ -603,6 +679,10 @@ export class SalesService {
             ...(line.floorPriceOverriddenBy
               ? { floorPriceOverriddenBy: line.floorPriceOverriddenBy }
               : {}),
+            ...(restaurant?.lines[index]?.modifiers ? { modifiers: restaurant.lines[index]!.modifiers } : {}),
+            ...(restaurant?.lines[index]?.kitchenNote ? { kitchenNote: restaurant.lines[index]!.kitchenNote } : {}),
+            ...(tab?.itemIds[index] ? { tabItemId: tab.itemIds[index] } : {}),
+            ...(kitchen?.[index] ? { components: kitchen[index]!.components } : {}),
             sortOrder: index,
           })
           .returning({ id: schema.saleItems.id });
@@ -622,6 +702,21 @@ export class SalesService {
             referenceType: "sale",
             referenceId: sale.id,
             ...(line.costPrice ? { unitCost: line.costPrice } : {}),
+            ...(user.deviceId ? { deviceId: user.deviceId } : {}),
+          });
+        }
+
+        // A dish is not on a shelf: what leaves stock is what went into it.
+        const plan = kitchen?.[index];
+        if (plan) {
+          await moveComponents(this.stock, {
+            tx,
+            direction: "out",
+            branchId: dto.branchId,
+            components: plan.components,
+            soldQuantity: Money.toDecimalString(Money.multiplyByQuantity(Money.toMinor(String(line.quantity)), line.conversionFactor), 4),
+            referenceType: "sale",
+            referenceId: sale.id,
             ...(user.deviceId ? { deviceId: user.deviceId } : {}),
           });
         }
@@ -672,28 +767,13 @@ export class SalesService {
           .where(eq(schema.customers.id, dto.customerId!));
       }
 
-      let unallocated = Money.subtract(totals.total, redemptionValue);
-      for (const payment of dto.payments ?? []) {
-        const offered = Money.toMinor(String(payment.amount));
-        const applied = Money.min(offered, unallocated);
-        unallocated = Money.subtract(unallocated, applied);
-
-        /**
-         * Change comes out of the drawer, so only cash can produce it. A card
-         * charged above the total is an overcharge, not change — silently
-         * dropping the excess would leave the customer's statement and the
-         * receipt disagreeing, with nothing recorded to explain it.
-         */
-        if (applied !== offered && payment.method !== "cash") {
-          throw new AppError(
-            ERROR_CODES.VALIDATION_FAILED,
-            `A ${payment.method} payment cannot exceed the amount due. Change can only be given in cash.`,
-          );
-        }
+      for (const [i, payment] of (dto.payments ?? []).entries()) {
+        const { applied, tip: tipPart } = allocations[i]!;
 
         // A tender that lands entirely on already-settled value is not a
         // payment at all — recording a zero row would clutter every statement.
-        if (!Money.isPositive(applied)) continue;
+        // One that only carries a tip still is: it took money.
+        if (!Money.isPositive(applied) && !Money.isPositive(tipPart)) continue;
 
         await tx.insert(schema.payments).values({
           tenantId,
@@ -703,6 +783,7 @@ export class SalesService {
           cashSessionId: dto.cashSessionId ?? null,
           method: payment.method as PaymentMethod,
           amount: Money.toDecimalString(applied, 4),
+          ...(Money.isPositive(tipPart) ? { tipAmount: Money.toDecimalString(tipPart, 4) } : {}),
           currency: settings.currency.base,
           ...(payment.reference ? { reference: payment.reference } : {}),
           createdBy: user.id,
@@ -758,8 +839,14 @@ export class SalesService {
       // replayed push returned the original above and never reaches here.
       await this.einvoice.enqueueForSale(tx, sale.id);
 
+      const settlementWarning = tab ? await finishTabSettlement(tx, tab, sale.id) : null;
+
       const created = await this.findById(sale.id, tx);
-      return { ...(created as object), change: Money.toDecimalString(change, 2) };
+      return {
+        ...(created as object),
+        change: Money.toDecimalString(change, 2),
+        ...(settlementWarning ? { settlementWarning } : {}),
+      };
     });
   }
 
@@ -819,6 +906,7 @@ export class SalesService {
           quantity: schema.saleItems.quantity,
           unitConversionFactor: schema.saleItems.unitConversionFactor,
           isStockTracked: schema.products.isStockTracked,
+          components: schema.saleItems.components,
         })
         .from(schema.saleItems)
         .innerJoin(schema.productVariants, eq(schema.saleItems.variantId, schema.productVariants.id))
@@ -826,6 +914,20 @@ export class SalesService {
         .where(eq(schema.saleItems.saleId, id));
 
       for (const item of items) {
+        // The ingredients the line used, as the sale recorded them: the recipe
+        // may have changed since, and what went out is what comes back.
+        if (item.components?.length) {
+          await moveComponents(this.stock, {
+            tx,
+            direction: "in",
+            branchId: sale.branchId,
+            components: item.components,
+            soldQuantity: Money.toDecimalString(Money.multiplyByQuantity(Money.toMinor(item.quantity), item.unitConversionFactor), 4),
+            referenceType: "sale",
+            referenceId: sale.id,
+            ...(user.deviceId ? { deviceId: user.deviceId } : {}),
+          });
+        }
         if (!item.isStockTracked) continue;
         // The line may have been sold by the carton — stock moves in base
         // units regardless, the same conversion create() applied going out.
@@ -859,6 +961,8 @@ export class SalesService {
           cashSessionId: payment.cashSessionId,
           method: payment.method,
           amount: Money.toDecimalString(Money.negate(Money.toMinor(payment.amount)), 4),
+          // A tip taken with the payment goes back with it.
+          ...(payment.tipAmount ? { tipAmount: Money.toDecimalString(Money.negate(Money.toMinor(payment.tipAmount)), 4) } : {}),
           currency: payment.currency,
           reference: payment.reference ? `Void: ${payment.reference}` : "Void",
           createdBy: user.id,
@@ -889,6 +993,9 @@ export class SalesService {
 
       // Nothing was sent (checked above): withdraw the queued e-invoice too.
       await this.einvoice.cancelForSale(tx, id, dto.reason);
+
+      // Restaurant: what it paid for on an open bill is owed again.
+      if (sale.tabId) await releaseTabSettlement(tx, id);
 
       this.logger.log({ saleId: id, voidedBy: user.id }, "Sale voided");
       return this.findById(id, tx);
@@ -951,6 +1058,7 @@ export class SalesService {
           taxExemptionCode: schema.saleItems.taxExemptionCode,
           unitCode: schema.saleItems.unitCode,
           returnedQuantity: schema.saleItems.returnedQuantity,
+          components: schema.saleItems.components,
           costPrice: schema.saleItems.costPrice,
           unitId: schema.saleItems.unitId,
           unitConversionFactor: schema.saleItems.unitConversionFactor,
@@ -996,10 +1104,21 @@ export class SalesService {
         .then((t) => resolveTenantSettings(t?.settings));
 
       // A POSITIVE document — "what is being taken back" — computed exactly
-      // like a sale, at the ORIGINAL line's own snapshot price and tax.
+      // like a sale, at the ORIGINAL line's own snapshot price and tax. A
+      // restaurant bill's service charge comes back in proportion: the same
+      // percentage, on what is returned, taxed as it was charged.
+      const serviceCharge = original.serviceChargePercent
+        ? {
+            code: SERVICE_CHARGE_CODE,
+            percent: original.serviceChargePercent,
+            taxPercent: original.serviceChargeTaxPercent ?? "0",
+            taxCategory: original.serviceChargeTaxCategory ?? "O",
+          }
+        : null;
       const totals = calculateDocument({
         taxMode: settings.tax.mode,
         decimals: settings.currency.decimals,
+        ...(serviceCharge ? { charges: [serviceCharge] } : {}),
         lines: lines.map((l) => ({
           quantity: String(l.quantity),
           unitPrice: l.original.unitPrice,
@@ -1040,6 +1159,16 @@ export class SalesService {
           source: "pos",
           status: "completed",
           returnOfSaleId: original!.id,
+          ...(serviceCharge && totals.charges[0]
+            ? {
+                orderType: original!.orderType,
+                serviceChargePercent: serviceCharge.percent,
+                serviceChargeAmount: Money.toDecimalString(Money.negate(totals.charges[0].net), 4),
+                serviceChargeTax: Money.toDecimalString(Money.negate(totals.charges[0].tax), 4),
+                serviceChargeTaxPercent: serviceCharge.taxPercent,
+                serviceChargeTaxCategory: serviceCharge.taxCategory,
+              }
+            : {}),
           currency: original!.currency,
           taxMode: original!.taxMode,
           subtotal: Money.toDecimalString(Money.negate(totals.subtotal), 4),
@@ -1096,6 +1225,24 @@ export class SalesService {
             returnedQuantity: sql`${schema.saleItems.returnedQuantity} + ${String(line.quantity)}::numeric`,
           })
           .where(eq(schema.saleItems.id, line.saleItemId));
+
+        // A dish sent back untouched: its ingredients go back at what they cost.
+        if (line.disposition === "restock" && line.original.components?.length) {
+          await moveComponents(this.stock, {
+            tx,
+            direction: "in",
+            branchId: original!.branchId,
+            components: line.original.components,
+            soldQuantity: Money.toDecimalString(
+              Money.multiplyByQuantity(Money.toMinor(String(line.quantity)), line.original.unitConversionFactor),
+              4,
+            ),
+            referenceType: "sale",
+            referenceId: returnSale.id,
+            withCost: true,
+            ...(user.deviceId ? { deviceId: user.deviceId } : {}),
+          });
+        }
 
         if (line.disposition === "restock" && line.original.isStockTracked) {
           // Base units, same conversion the original sale deducted by.
@@ -1400,6 +1547,17 @@ export class SalesService {
       dueAmount: sale.dueAmount,
       voided: sale.voidedAt !== null,
       notes: sale.notes,
+      ...(sale.serviceChargeAmount
+        ? {
+            serviceCharge: {
+              percent: sale.serviceChargePercent,
+              net: sale.serviceChargeAmount,
+              tax: sale.serviceChargeTax ?? "0",
+              taxPercent: sale.serviceChargeTaxPercent ?? "0",
+              taxCategory: sale.serviceChargeTaxCategory ?? "O",
+            },
+          }
+        : {}),
     });
 
     // The invoice number, not the uuid — this lands in somebody's downloads
@@ -1685,4 +1843,24 @@ export class SalesService {
       return { timeZone: settings.locale.timezone, taxLabel: tax, currency: settings.currency.base, sheets };
     });
   }
+}
+
+/** The restaurant columns of a sale row, from the module's plan and the computed totals. */
+function restaurantColumns(
+  restaurant: NonNullable<Awaited<ReturnType<typeof prepareRestaurantSale>>>,
+  totals: ReturnType<typeof calculateDocument>,
+  tip: bigint,
+) {
+  const charge = totals.charges.find((c) => c.code === SERVICE_CHARGE_CODE);
+  return {
+    orderType: restaurant.sale.orderType,
+    orderNumber: restaurant.sale.orderNumber,
+    covers: restaurant.sale.covers,
+    serviceChargePercent: restaurant.sale.serviceChargePercent !== null ? String(restaurant.sale.serviceChargePercent) : null,
+    serviceChargeAmount: charge ? Money.toDecimalString(charge.net, 4) : null,
+    serviceChargeTax: charge ? Money.toDecimalString(charge.tax, 4) : null,
+    serviceChargeTaxPercent: restaurant.sale.serviceChargeTaxPercent,
+    serviceChargeTaxCategory: restaurant.sale.serviceChargeTaxCategory,
+    tipAmount: Money.isPositive(tip) ? Money.toDecimalString(tip, 4) : null,
+  };
 }

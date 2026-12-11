@@ -2,9 +2,12 @@ import type { PrintFormat, SyncStatusSnapshot } from "@devsfleet/shared-types";
 import type {
   PosCashier,
   PosHeldCart,
+  KitchenStatus,
   PosCashSession,
   PosCustomer,
+  PosModifierGroup,
   PosProduct,
+  PosTerminalConfig,
   PosPurchaseOrder,
   PosPurchaseOrderDetails,
   PosTransfer,
@@ -47,6 +50,12 @@ export interface DevsfleetBridge {
     search(query: string, limit?: number): Promise<PosProduct[]>;
     byBarcode(barcode: string): Promise<PosProduct | null>;
     unitsForVariant(variantId: string): Promise<PosVariantUnit[]>;
+    modifierGroups(productId: string): Promise<PosModifierGroup[]>;
+  };
+  terminal: {
+    config(): Promise<PosTerminalConfig>;
+    orderPrefix(): Promise<string>;
+    setOrderPrefix(prefix: string): Promise<string>;
   };
   customers: {
     search(query: string): Promise<PosCustomer[]>;
@@ -147,6 +156,26 @@ export interface DevsfleetBridge {
     list(): Promise<Array<{ name: string; isDefault: boolean }>>;
     getConfig(): Promise<{ devicePath: string; format: PrintFormat }>;
     setConfig(config: { devicePath: string; format: PrintFormat }): Promise<void>;
+  };
+  kitchen: {
+    status(): Promise<KitchenStatus>;
+    retry(): Promise<void>;
+    /** Moves a station's waiting tickets to another; returns how many moved. */
+    reroute(fromCode: string, toCode: string): Promise<number>;
+    /** Queues a REPRINT of a sale's kitchen tickets; returns how many. */
+    reprint(saleLocalId: string): Promise<number>;
+    test(code: string): Promise<void>;
+  };
+  /** Restaurant open bills; typed by the wrappers in ./tabs.ts. */
+  tabs: {
+    floor(): Promise<unknown>;
+    get(localId: string): Promise<unknown>;
+    open(input: unknown): Promise<unknown>;
+    addItems(tabLocalId: string, items: unknown[], userId: string | null): Promise<unknown>;
+    send(tabLocalId: string): Promise<{ sent: number; tickets: number }>;
+    change(tabLocalId: string, change: unknown): Promise<unknown>;
+    changeItem(itemLocalId: string, change: unknown): Promise<{ tickets: number }>;
+    printBill(bill: unknown): Promise<void>;
   };
   cashDrawer: {
     open(reason: string): Promise<void>;

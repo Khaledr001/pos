@@ -1,18 +1,29 @@
-import type { PaymentMethod, Permission } from "@devsfleet/shared-types";
+import { restaurantOnly, serviceChargeTax, type PaymentMethod, type Permission } from "@devsfleet/shared-types";
 import { Money } from "@devsfleet/shared-utils";
-import { ArrowLeft, Check, CheckCircle2, FileText, Loader2, Plus, Printer, Search as SearchIcon, UserPlus } from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2, ChefHat, FileText, Loader2, Plus, Printer, Search as SearchIcon, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Dialog } from "../components/Dialog.js";
 import { HeldCartsDialog } from "../components/HeldCartsDialog.js";
 import { KeyRail, type KeyAction } from "../components/KeyRail.js";
 import { ManagerOverrideDialog } from "../components/ManagerOverrideDialog.js";
+import { ModifierPicker } from "../components/ModifierPicker.js";
 import { PaymentDialog } from "../components/PaymentDialog.js";
 import { ProductSearch } from "../components/ProductSearch.js";
 import { ReceiptPanel } from "../components/ReceiptPanel.js";
 import { useBarcodeScanner, useHotkeys } from "../lib/keyboard.js";
 import { amount, decimalOnly, money, percentOnly } from "../lib/money.js";
-import { hasBridge, posData, type PosCustomer } from "../lib/pos-data.js";
 import {
+  hasBridge,
+  posData,
+  type PosCustomer,
+  type PosModifierGroup,
+  type PosProduct,
+  type PosTerminalConfig,
+} from "../lib/pos-data.js";
+import {
+  appliedServiceCharge,
+  effectiveOrderType,
   scaledFloor,
   scaledListPrice,
   useCart,
@@ -21,6 +32,22 @@ import {
   type CartLine,
 } from "../store/cart.js";
 import { useAuth } from "../store/auth.js";
+import { pricingOf, restaurantOf, useRestaurant, useTerminalConfig } from "../store/terminal-config.js";
+
+/** The VAT rate the service charge was priced at, kept on the sale for its A4 invoice. */
+function serviceChargeTaxOf(config: PosTerminalConfig): string {
+  const restaurant = restaurantOf(config);
+  if (!restaurant) return "0";
+  const pricing = pricingOf(config);
+  return serviceChargeTax(restaurant, { enabled: pricing.taxEnabled, defaultRate: pricing.defaultTaxRate }).taxPercent;
+}
+
+/** A dish waiting on its options: a new add, or a line already on the bill. */
+interface OptionsRequest {
+  product: PosProduct;
+  groups: PosModifierGroup[];
+  line: CartLine | null;
+}
 
 /**
  * The sale screen — where the terminal spends its day.
@@ -35,15 +62,23 @@ export function Sale({ cashSessionId }: { cashSessionId: string | null }) {
   const totals = useCartTotals();
   const violations = useFloorViolations();
   const { can, discountCeiling } = useAuth();
+  const restaurant = useRestaurant();
+  const hideRetail = restaurantOnly(restaurant);
 
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [options, setOptions] = useState<OptionsRequest | null>(null);
   const [customerOpen, setCustomerOpen] = useState(false);
   const [editing, setEditing] = useState<CartLine | null>(null);
   const [completed, setCompleted] = useState<{
     localId: string;
     change: Money.Minor4;
     hasCustomer: boolean;
+    orderNumber: string | null;
+    kitchenTickets: number;
+    /** The open bill it paid, to go back to when the cashier is done here. */
+    tabLocalId: string | null;
   } | null>(null);
+  const navigate = useNavigate();
   const [focusSignal, setFocusSignal] = useState(0);
   const [scanMiss, setScanMiss] = useState<string | null>(null);
   const [heldOpen, setHeldOpen] = useState(false);
@@ -71,18 +106,39 @@ export function Sale({ cashSessionId }: { cashSessionId: string | null }) {
    * A code that matches nothing is surfaced rather than swallowed — silence
    * after a beep makes a cashier scan the same box three times.
    */
+  /**
+   * Into the cart — by way of its options when the restaurant module is on
+   * and the dish has any. A retail till never asks: no module, no lookup.
+   */
+  const pickProduct = useCallback(
+    async (product: PosProduct) => {
+      const groups = restaurant ? await posData.modifierGroups(product.productId) : [];
+      if (groups.length > 0) setOptions({ product, groups, line: null });
+      else useCart.getState().addProduct(product);
+    },
+    [restaurant],
+  );
+
+  const editOptions = useCallback(async (line: CartLine) => {
+    const groups = await posData.modifierGroups(line.product.productId);
+    setOptions({ product: line.product, groups, line });
+  }, []);
+
   useBarcodeScanner(
-    useCallback((barcode: string) => {
-      void posData.findByBarcode(barcode).then((product) => {
-        if (product) {
-          useCart.getState().addProduct(product);
-          setScanMiss(null);
-        } else {
-          setScanMiss(barcode);
-        }
-      });
-    }, []),
-    { enabled: !paymentOpen && !customerOpen && !editing },
+    useCallback(
+      (barcode: string) => {
+        void posData.findByBarcode(barcode).then((product) => {
+          if (product) {
+            void pickProduct(product);
+            setScanMiss(null);
+          } else {
+            setScanMiss(barcode);
+          }
+        });
+      },
+      [pickProduct],
+    ),
+    { enabled: !paymentOpen && !customerOpen && !editing && !options },
   );
 
   const charge = useCallback(() => {
@@ -96,6 +152,8 @@ export function Sale({ cashSessionId }: { cashSessionId: string | null }) {
    * a cart with no lines in it.
    */
   const hold = useCallback(() => {
+    // A bill being paid stays on the bill; there is nothing to park.
+    if (useCart.getState().tab) return;
     if (empty) {
       setHeldOpen(true);
       return;
@@ -123,7 +181,9 @@ export function Sale({ cashSessionId }: { cashSessionId: string | null }) {
     f1: () => setFocusSignal((n) => n + 1),
     f2: () => setCustomerOpen(true),
     f4: charge,
-    f7: () => void saveAsQuote(),
+    f7: () => {
+      if (!hideRetail) void saveAsQuote();
+    },
     f8: hold,
     escape: () => {
       if (!empty) cart.clear();
@@ -133,12 +193,19 @@ export function Sale({ cashSessionId }: { cashSessionId: string | null }) {
   async function completeSale(
     payments: Array<{ method: PaymentMethod; amount: string; reference?: string }>,
     change: Money.Minor4,
+    tip: Money.Minor4,
+    cashRounding: Money.Minor4,
   ) {
+    const config = useTerminalConfig.getState();
+    const cartState = useCart.getState();
+    const orderType = effectiveOrderType(cartState, config);
+    const serviceCharge = totals.charges[0];
     const draft = {
       localId: crypto.randomUUID(),
       customerId: cart.customer?.id ?? null,
       cashSessionId,
       lines: cart.lines.map((line, index) => ({
+        ...(cartState.tab && line.tabItemLocalId ? { tabItemLocalId: line.tabItemLocalId } : {}),
         variantId: line.product.id,
         productName: line.product.name,
         variantName: line.product.variantName ?? "Default",
@@ -156,6 +223,8 @@ export function Sale({ cashSessionId }: { cashSessionId: string | null }) {
         ...(line.unit
           ? { unitId: line.unit.unitId, unitConversionFactor: line.unit.conversionFactor }
           : {}),
+        ...(line.modifiers?.length ? { modifiers: line.modifiers } : {}),
+        ...(line.kitchenNote ? { kitchenNote: line.kitchenNote } : {}),
       })),
       subtotal: Money.toDecimalString(totals.subtotal, 2),
       taxAmount: Money.toDecimalString(totals.taxAmount, 2),
@@ -167,6 +236,25 @@ export function Sale({ cashSessionId }: { cashSessionId: string | null }) {
       // sale because the push may be hours away and goes out on the cashier's
       // session — the server has no other way to know a manager said yes.
       overrideGrants: useCart.getState().overrideGrants,
+      // Restaurant: none of these exist on a retail sale.
+      ...(orderType
+        ? {
+            orderType,
+            ...(cartState.covers ? { covers: cartState.covers } : {}),
+            serviceChargePercent: String(appliedServiceCharge(cartState, config)),
+            ...(serviceCharge
+              ? {
+                  serviceChargeAmount: Money.toDecimalString(serviceCharge.net, 2),
+                  serviceChargeTax: Money.toDecimalString(serviceCharge.tax, 2),
+                  serviceChargeTaxPercent: serviceChargeTaxOf(config),
+                }
+              : {}),
+          }
+        : {}),
+      ...(Money.isPositive(tip) ? { tipAmount: Money.toDecimalString(tip, 2) } : {}),
+      // The server refuses a cash shortfall it can't see; this is what the coin took.
+      ...(cashRounding !== 0n ? { cashRounding: Money.toDecimalString(cashRounding, 4) } : {}),
+      ...(cartState.tab ? { tabLocalId: cartState.tab.localId } : {}),
     };
 
     /**
@@ -179,21 +267,29 @@ export function Sale({ cashSessionId }: { cashSessionId: string | null }) {
      * sale went through — the cashier needs to see why and adjust the cart,
      * not discover a missing sale at reconciliation time.
      */
+    let receipt: Awaited<ReturnType<typeof posData.commitSale>>;
     try {
-      await posData.commitSale(draft);
+      receipt = await posData.commitSale(draft);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Could not complete the sale.");
       return;
     }
 
     setPaymentOpen(false);
-    setCompleted({ localId: draft.localId, change, hasCustomer: cart.customer !== null });
+    setCompleted({
+      localId: draft.localId,
+      change,
+      hasCustomer: cart.customer !== null,
+      orderNumber: receipt.orderNumber ?? null,
+      kitchenTickets: receipt.kitchenTickets ?? 0,
+      tabLocalId: cartState.tab?.localId ?? null,
+    });
     cart.clear();
     setFocusSignal((n) => n + 1);
   }
 
   async function saveAsQuote() {
-    if (empty) return;
+    if (empty || useCart.getState().tab) return;
     const cartState = useCart.getState();
     if (!cartState.customer) {
       alert("A quotation requires a customer. Please attach a customer first.");
@@ -242,17 +338,26 @@ export function Sale({ cashSessionId }: { cashSessionId: string | null }) {
       disabled: empty || blocked || !cashSessionId,
       primary: true,
     },
-    {
-      combo: "F7",
-      label: "Save Quote",
-      onPress: () => void saveAsQuote(),
-      disabled: empty,
-    },
-    {
-      combo: "F8",
-      label: empty ? "Held carts" : "Hold cart",
-      onPress: hold,
-    },
+    // A restaurant doesn't quote; a shop that also runs a café keeps it.
+    ...(hideRetail || cart.tab
+      ? []
+      : [
+          {
+            combo: "F7",
+            label: "Save Quote",
+            onPress: () => void saveAsQuote(),
+            disabled: empty,
+          },
+        ]),
+    ...(cart.tab
+      ? []
+      : [
+          {
+            combo: "F8",
+            label: empty ? "Held carts" : "Hold cart",
+            onPress: hold,
+          },
+        ]),
     {
       combo: "Esc",
       label: "Clear sale",
@@ -271,6 +376,25 @@ export function Sale({ cashSessionId }: { cashSessionId: string | null }) {
               The cash drawer is closed. Open it from the Drawer screen before
               taking payment.
             </p>
+          )}
+
+          {cart.tab && (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-brass/40 bg-brass/10 px-4 py-3 text-[13px] text-pos-text">
+              <span>
+                Paying <strong>{cart.tab.title}</strong>. Items from the bill are as ordered; take one off to leave it on the bill for later.
+              </span>
+              <button
+                type="button"
+                className="btn shrink-0 text-xs"
+                onClick={() => {
+                  const back = cart.tab!.localId;
+                  cart.clear();
+                  navigate(`/tab/${back}`);
+                }}
+              >
+                <ArrowLeft className="size-4" aria-hidden /> Back to the bill
+              </button>
+            </div>
           )}
 
           {scanMiss && (
@@ -294,13 +418,14 @@ export function Sale({ cashSessionId }: { cashSessionId: string | null }) {
 
           <ProductSearch
             autoFocusSignal={focusSignal}
-            onPick={(product) => cart.addProduct(product)}
+            onPick={(product) => void pickProduct(product)}
           />
         </section>
 
         <ReceiptPanel
           onPickCustomer={() => setCustomerOpen(true)}
           onEditLine={setEditing}
+          onEditOptions={(line) => void editOptions(line)}
           onCharge={charge}
           chargeBlockedReason={chargeBlockedReason}
         />
@@ -313,7 +438,25 @@ export function Sale({ cashSessionId }: { cashSessionId: string | null }) {
         onClose={() => setPaymentOpen(false)}
         total={totals.total}
         customer={cart.customer}
+        tipsEnabled={restaurant?.tipsEnabled ?? false}
         onConfirm={completeSale}
+      />
+
+      <ModifierPicker
+        open={options !== null}
+        product={options?.product ?? null}
+        groups={options?.groups ?? []}
+        initial={options?.line?.modifiers}
+        initialNote={options?.line?.kitchenNote ?? ""}
+        confirmLabel={options?.line ? "Update" : "Add"}
+        onClose={() => setOptions(null)}
+        onConfirm={(modifiers, kitchenNote) => {
+          if (!options) return;
+          if (options.line) useCart.getState().setLineModifiers(options.line.key, modifiers, kitchenNote);
+          else useCart.getState().addProduct(options.product, "1", { modifiers, kitchenNote });
+          setOptions(null);
+          setFocusSignal((n) => n + 1);
+        }}
       />
 
       <HeldCartsDialog
@@ -386,7 +529,17 @@ export function Sale({ cashSessionId }: { cashSessionId: string | null }) {
       <SaleCompleteDialog
         key={completed?.localId ?? "idle"}
         result={completed}
-        onClose={() => setCompleted(null)}
+        onClose={() => {
+          const tab = completed?.tabLocalId;
+          setCompleted(null);
+          // Back to the bill if anything is left on it, else to the floor.
+          if (tab) {
+            void window.devsfleet.tabs.get(tab).then((left) => {
+              const open = left as { status?: string } | null;
+              navigate(open && (open.status === "open" || open.status === "billed") ? `/tab/${tab}` : "/floor");
+            });
+          }
+        }}
       />
     </>
   );
@@ -898,7 +1051,14 @@ function SaleCompleteDialog({
   result,
   onClose,
 }: {
-  result: { localId: string; change: Money.Minor4; hasCustomer: boolean } | null;
+  result: {
+    localId: string;
+    change: Money.Minor4;
+    hasCustomer: boolean;
+    orderNumber: string | null;
+    kitchenTickets: number;
+    tabLocalId?: string | null;
+  } | null;
   onClose: () => void;
 }) {
   const [outcome, setOutcome] = useState<PrintOutcome>({ status: "idle" });
@@ -1001,6 +1161,13 @@ function SaleCompleteDialog({
       <div className="flex flex-col items-center gap-4 py-3 text-center">
         <CheckCircle2 className="size-10 text-signal-green" aria-hidden />
 
+        {result?.orderNumber && (
+          <div>
+            <div className="eyebrow">Order number</div>
+            <div className="num mt-1 font-mono text-5xl font-bold text-(--pos-text)">{result.orderNumber}</div>
+          </div>
+        )}
+
         {result && Money.isPositive(result.change) ? (
           <div>
             <div className="eyebrow">Change due</div>
@@ -1014,12 +1181,46 @@ function SaleCompleteDialog({
 
         <PrintStatus outcome={outcome} />
 
+        {result && result.kitchenTickets > 0 && hasBridge() && <KitchenSent saleLocalId={result.localId} count={result.kitchenTickets} />}
+
         <p className="text-[11px] text-(--pos-text-3)">
           Queued for sync. The invoice number is assigned when it reaches the
           server.
         </p>
       </div>
     </Dialog>
+  );
+}
+
+/**
+ * The tickets went to the kitchen queue, not straight to paper; a printer
+ * that's down shows in the banner above. A reprint is for the other failure,
+ * the ticket that printed and then got lost, so it's marked REPRINT and
+ * the kitchen doesn't cook the order twice.
+ */
+function KitchenSent({ saleLocalId, count }: { saleLocalId: string; count: number }) {
+  const [state, setState] = useState<"idle" | "busy" | "done" | "failed">("idle");
+  const reprint = async () => {
+    setState("busy");
+    try {
+      await window.devsfleet.kitchen.reprint(saleLocalId);
+      setState("done");
+    } catch {
+      setState("failed");
+    }
+  };
+  return (
+    <div className="flex items-center gap-3 text-xs text-(--pos-text-2)">
+      <ChefHat className="size-4" aria-hidden />
+      <span>
+        {count} kitchen ticket{count === 1 ? "" : "s"} queued
+        {state === "done" && " · reprint queued"}
+        {state === "failed" && " · reprint failed"}
+      </span>
+      <button type="button" className="btn btn-ghost" disabled={state === "busy"} onClick={() => void reprint()}>
+        Reprint kitchen
+      </button>
+    </div>
   );
 }
 

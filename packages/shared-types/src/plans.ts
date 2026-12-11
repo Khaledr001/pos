@@ -45,6 +45,8 @@ export interface Plan {
      * needs nothing: trying it on your own products is the reason to upgrade.
      */
     premiumThemes: boolean;
+    /** Restaurant module: order types, modifiers, service charge, kitchen tickets, tables. */
+    restaurant: boolean;
   };
 }
 
@@ -65,6 +67,7 @@ export const PLANS: Record<PlanId, Plan> = {
       financialReports: false,
       onlineStore: false,
       premiumThemes: false,
+      restaurant: false,
     },
   },
   trial: {
@@ -85,6 +88,7 @@ export const PLANS: Record<PlanId, Plan> = {
       financialReports: true,
       onlineStore: true,
       premiumThemes: true,
+      restaurant: true,
     },
   },
   starter: {
@@ -103,6 +107,7 @@ export const PLANS: Record<PlanId, Plan> = {
       financialReports: true,
       onlineStore: false,
       premiumThemes: false,
+      restaurant: false,
     },
   },
   pro: {
@@ -121,6 +126,7 @@ export const PLANS: Record<PlanId, Plan> = {
       financialReports: true,
       onlineStore: true,
       premiumThemes: true,
+      restaurant: true,
     },
   },
   enterprise: {
@@ -139,6 +145,7 @@ export const PLANS: Record<PlanId, Plan> = {
       financialReports: true,
       onlineStore: true,
       premiumThemes: true,
+      restaurant: true,
     },
   },
 };

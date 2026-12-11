@@ -191,6 +191,48 @@ describe("reconcileHeldLines", () => {
     const packed = line({ unit: roll, quantity: "1", unitPrice: "125" });
     expect(reconcile([packed], [variant()]).lines[0]!.unit).toEqual(roll);
   });
+  it("never drops or clamps an untracked item for showing no stock", () => {
+    const dish = variant({ productName: "Burger", stock: "0", isStockTracked: false });
+    const res = reconcile([line({ variant: dish, quantity: "3" })], [dish]);
+    expect(res.lines).toHaveLength(1);
+    expect(res.lines[0]!.quantity).toBe("3");
+    expect(res.notices).toEqual([]);
+  });
+
+  it("keeps a line's options and kitchen note", () => {
+    const dish = variant({ stock: "0", isStockTracked: false });
+    const options = [{ modifierId: "m1", groupId: "g1", groupName: "Side", name: "Salad", priceDelta: "2.00" }];
+    const res = reconcile([line({ variant: dish, modifiers: options, kitchenNote: "no onion" })], [dish]);
+    expect(res.lines[0]!.modifiers).toEqual(options);
+    expect(res.lines[0]!.kitchenNote).toBe("no onion");
+  });
+});
+
+describe("restaurant carts", () => {
+  const dish = variant({ stock: "0", isStockTracked: false });
+  const withOptions = line({
+    variant: dish,
+    modifiers: [{ modifierId: "m1", groupId: "g1", groupName: "Extras", name: "No cheese", priceDelta: "-1.00" }],
+    kitchenNote: "well done",
+  });
+
+  it("round-trips options, the note and the order details", () => {
+    const parked = cart("r1", {
+      lines: [withOptions],
+      restaurant: { orderType: "dine_in", covers: 4, serviceChargeWaived: true },
+    });
+    expect(parseHeldCarts(serializeHeldCarts([parked]))).toEqual([parked]);
+  });
+
+  it("still reads a cart parked before restaurant fields existed", () => {
+    expect(parseHeldCarts(serializeHeldCarts([cart("old")]))).toHaveLength(1);
+  });
+
+  it("drops a cart with a malformed option or order type", () => {
+    const badOption = cart("x", { lines: [line({ modifiers: [{ modifierId: "m1" } as never] })] });
+    const badType = cart("y", { restaurant: { orderType: "drive_thru" as never, covers: null, serviceChargeWaived: false } });
+    expect(parseHeldCarts(serializeHeldCarts([badOption, badType, cart("ok")])).map((c) => c.id)).toEqual(["ok"]);
+  });
 });
 
 describe("heldAgo", () => {

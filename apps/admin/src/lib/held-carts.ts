@@ -10,6 +10,8 @@
  * resumed, and the server still recomputes the sale.
  */
 
+import type { OrderType } from "@devsfleet/shared-types";
+
 export const HELD_CARTS_VERSION = 1;
 
 /** Beyond this the list stops being a shortlist and becomes a place carts get lost. */
@@ -28,6 +30,8 @@ export interface HeldVariant {
   stock: string;
   sellingPrice: string;
   minSellingPrice: string | null;
+  /** False on a dish or a service. Absent from carts parked before it existed: tracked. */
+  isStockTracked?: boolean;
 }
 
 export interface HeldUnit {
@@ -50,12 +54,31 @@ export interface HeldCustomer {
   creditOnHold: boolean;
 }
 
+/** A restaurant option on a line, as it was when chosen. */
+export interface HeldModifier {
+  modifierId: string;
+  groupId: string;
+  groupName: string;
+  name: string;
+  priceDelta: string;
+}
+
 export interface HeldLine {
   variant: HeldVariant;
   quantity: string;
   unit: HeldUnit | null;
+  /** The item's own price; options are added on top. */
   unitPrice: string;
   discountPercent: string;
+  modifiers?: HeldModifier[];
+  kitchenNote?: string;
+}
+
+/** The restaurant half of a parked bill. Absent on a retail cart. */
+export interface HeldRestaurant {
+  orderType: OrderType | null;
+  covers: number | null;
+  serviceChargeWaived: boolean;
 }
 
 export interface HeldCart {
@@ -73,6 +96,7 @@ export interface HeldCart {
   lines: HeldLine[];
   documentDiscount: string;
   notes: string;
+  restaurant?: HeldRestaurant;
   /** Display-only, from the page's `calculateDocument` at the moment of parking. */
   total: string;
 }
@@ -120,7 +144,35 @@ function validVariant(v: unknown): v is HeldVariant {
     strOrNull(v.taxRate) &&
     dec(v.stock) &&
     dec(v.sellingPrice) &&
-    (v.minSellingPrice === null || dec(v.minSellingPrice))
+    (v.minSellingPrice === null || dec(v.minSellingPrice)) &&
+    (v.isStockTracked === undefined || typeof v.isStockTracked === "boolean")
+  );
+}
+
+/** Signed: an option can take money off ("no cheese −1.00"). */
+const SIGNED_DECIMAL = /^-?\d*\.?\d*$/;
+
+function validModifier(v: unknown): v is HeldModifier {
+  return (
+    isRec(v) &&
+    str(v.modifierId) &&
+    str(v.groupId) &&
+    str(v.groupName) &&
+    str(v.name) &&
+    str(v.priceDelta) &&
+    SIGNED_DECIMAL.test(v.priceDelta)
+  );
+}
+
+/** Spelled out rather than imported, so a parked cart is checked against the values this build knows. */
+const ORDER_TYPES = ["dine_in", "takeaway", "delivery"];
+
+function validRestaurant(v: unknown): v is HeldRestaurant {
+  return (
+    isRec(v) &&
+    (v.orderType === null || (str(v.orderType) && ORDER_TYPES.includes(v.orderType))) &&
+    (v.covers === null || (typeof v.covers === "number" && Number.isInteger(v.covers) && v.covers > 0)) &&
+    typeof v.serviceChargeWaived === "boolean"
   );
 }
 
@@ -157,7 +209,9 @@ function validLine(v: unknown): v is HeldLine {
     dec(v.quantity) &&
     (v.unit === null || validUnit(v.unit)) &&
     dec(v.unitPrice) &&
-    dec(v.discountPercent)
+    dec(v.discountPercent) &&
+    (v.modifiers === undefined || (Array.isArray(v.modifiers) && v.modifiers.every(validModifier))) &&
+    (v.kitchenNote === undefined || str(v.kitchenNote))
   );
 }
 
@@ -176,6 +230,7 @@ function validCart(v: unknown): v is HeldCart {
     v.lines.every(validLine) &&
     dec(v.documentDiscount) &&
     str(v.notes) &&
+    (v.restaurant === undefined || validRestaurant(v.restaurant)) &&
     dec(v.total)
   );
 }
@@ -252,7 +307,8 @@ export interface ReconcileResult {
  * it had its units unreadable, in which case the parked packaging is kept
  * rather than guessed at.
  *
- * - Variant absent, or no stock left: the line is dropped and reported.
+ * - Variant absent, or no stock left: the line is dropped and reported. An
+ *   untracked item (a dish, a service) has no stock to run out of.
  * - A line sold at list price follows the new list price; a line the operator
  *   deliberately moved off list keeps its figure (that was a decision, not a
  *   stale number) and the notice says list has changed.
@@ -277,7 +333,8 @@ export function reconcileHeldLines(
       notices.push(`${name} is no longer available at this branch and was removed.`);
       continue;
     }
-    if (!(Number(variant.stock) > 0)) {
+    const tracked = variant.isStockTracked !== false;
+    if (tracked && !(Number(variant.stock) > 0)) {
       notices.push(`${name} is out of stock and was removed.`);
       continue;
     }
@@ -313,7 +370,7 @@ export function reconcileHeldLines(
     const factor = unit ? Number(unit.conversionFactor) : 1;
     const ceiling = Number(variant.stock) / (Number.isFinite(factor) && factor > 0 ? factor : 1);
     let quantity = line.quantity;
-    if (Number(quantity) > ceiling) {
+    if (tracked && Number(quantity) > ceiling) {
       quantity = String(Number(ceiling.toFixed(4)));
       notices.push(`${name} quantity reduced to ${quantity} — all that is in stock.`);
     }

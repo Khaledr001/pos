@@ -156,6 +156,20 @@ describe("buildReceipt", () => {
     expect(printer.getText()).toContain("1.12");
   });
 
+  it("prints the cash rounding and settles the change against it", () => {
+    const rounded = printerFor();
+    // 28.88 rounds to 28.75 in cash: no change and no shortfall.
+    buildReceipt(rounded, { ...SALE, cashRounding: "-0.13", payments: [{ method: "cash", amount: "28.75" }] }, BUSINESS);
+    const text = rounded.getText();
+    expect(text).toMatch(/Rounding\s+AED -0\.13/);
+    expect(text).toMatch(/Total paid\s+AED 28\.75/);
+    expect(text).not.toContain("Change");
+
+    const withChange = printerFor();
+    buildReceipt(withChange, { ...SALE, cashRounding: "-0.13", payments: [{ method: "cash", amount: "30.00" }] }, BUSINESS);
+    expect(withChange.getText()).toMatch(/Change\s+AED 1\.25/);
+  });
+
   it("shows no change line when paid exactly", () => {
     const printer = printerFor();
     buildReceipt(printer, { ...SALE, payments: [{ method: "cash", amount: "28.88" }] }, BUSINESS);
@@ -186,5 +200,53 @@ describe("buildReceipt", () => {
     const text = printer.getText();
     expect(text).toContain("Card");
     expect(text).toContain("Cash");
+  });
+
+  it("prints the order number, a dish's options, the service charge and the tip", () => {
+    const printer = printerFor();
+    buildReceipt(
+      printer,
+      {
+        ...SALE,
+        orderType: "dine_in",
+        orderNumber: "A-042",
+        covers: 2,
+        lines: [
+          {
+            ...SALE.lines[0]!,
+            productName: "Burger",
+            modifiers: [
+              { name: "Fries", priceDelta: "0" },
+              { name: "Cheese", priceDelta: "4.00" },
+            ],
+            kitchenNote: "no onion",
+          },
+        ],
+        serviceChargePercent: "10.0000",
+        serviceChargeAmount: "2.75",
+        tipAmount: "5.00",
+        total: "31.76",
+        payments: [{ method: "cash", amount: "40.00" }],
+      },
+      BUSINESS,
+    );
+    const text = printer.getText();
+    expect(text).toContain("ORDER A-042");
+    expect(text).toContain("Dine in, 2 guests");
+    expect(text).toContain("+ Fries");
+    expect(text).not.toContain("+ Fries (");
+    expect(text).toContain("+ Cheese (4.00)");
+    expect(text).toContain("* no onion");
+    expect(text).toContain("Service charge 10%");
+    expect(text).toContain("Tip");
+    // 40.00 tendered for a 31.76 bill and a 5.00 tip.
+    expect(text).toMatch(/Change\s+AED 3\.24/);
+  });
+
+  it("prints nothing restaurant-shaped on a retail sale", () => {
+    const printer = printerFor();
+    buildReceipt(printer, SALE, BUSINESS);
+    const text = printer.getText();
+    for (const absent of ["ORDER", "Service charge", "Tip", "Dine in"]) expect(text).not.toContain(absent);
   });
 });

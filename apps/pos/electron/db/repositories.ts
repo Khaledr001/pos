@@ -1,7 +1,9 @@
 import type Database from "better-sqlite3";
 import { Money } from "@devsfleet/shared-utils";
 import { randomUUID } from "node:crypto";
+import { enqueueOrderTickets } from "../kitchen/queue.js";
 import { getDatabase } from "./sqlite.js";
+import { settleTabItems } from "./tabs.js";
 
 /**
  * Every read and write the terminal performs, against local SQLite only.
@@ -34,6 +36,8 @@ export interface BridgeProduct {
   categoryName: string | null;
   /** Every tier on the default list, lowest minQuantity first. Always has at least one entry when priced at all. */
   priceTiers: BridgePriceTier[];
+  /** False for a service or a dish: nothing on a shelf, so no stock ceiling. */
+  isStockTracked: boolean;
 }
 
 export interface BridgeVariantUnit {
@@ -77,6 +81,31 @@ interface SaleLineInput {
   unitId?: string;
   /** Base units per pack, snapshotted at sale time. Defaults to "1". */
   unitConversionFactor?: string;
+  /**
+   * Restaurant: the options chosen on this dish. `unitPrice` above stays the
+   * dish's own price, as the server expects it; the local row stores the price
+   * actually charged (dish plus options), the same as the server's sale line.
+   */
+  modifiers?: BridgeModifierChoice[];
+  kitchenNote?: string;
+  /** Restaurant: the item on the open bill this line pays for. Already sent to the kitchen. */
+  tabItemLocalId?: string;
+}
+
+export interface BridgeModifierChoice {
+  modifierId: string;
+  groupId: string;
+  groupName: string;
+  name: string;
+  priceDelta: string;
+}
+
+export interface BridgeModifierGroup {
+  id: string;
+  name: string;
+  minSelect: number;
+  maxSelect: number;
+  modifiers: Array<{ id: string; name: string; priceDelta: string }>;
 }
 
 export interface SaleDraftInput {
@@ -98,6 +127,20 @@ export interface SaleDraftInput {
    * it does. Nothing local reads them — they are opaque to the terminal.
    */
   overrideGrants?: string[];
+  /** Restaurant fields; all absent on a retail sale. */
+  orderType?: string;
+  covers?: number;
+  /** The percentage applied and printed, after any approved waiver. */
+  serviceChargePercent?: string;
+  serviceChargeAmount?: string;
+  serviceChargeTax?: string;
+  serviceChargeTaxPercent?: string;
+  /** Paid on top of `total` by the tenders. */
+  tipAmount?: string;
+  /** What cash rounding added to the bill, signed (-0.08 when 41.58 was paid as 41.50). */
+  cashRounding?: string;
+  /** Restaurant: the open bill this sale pays, part or all of. */
+  tabLocalId?: string;
 }
 
 interface ReturnLineInput {
@@ -155,6 +198,7 @@ const VARIANT_COLUMNS = `
     AS TEXT
   ) AS stock,
   v.category_name     AS categoryName,
+  v.is_stock_tracked  AS isStockTracked,
   COALESCE(t.tiersJson, '[]') AS priceTiersJson
 `;
 
@@ -195,7 +239,7 @@ const PRICE_JOIN = `
 `;
 
 function parsePriceTiers(row: Record<string, unknown>): BridgeProduct {
-  const { priceTiersJson, ...rest } = row as { priceTiersJson: string } & Record<string, unknown>;
+  const { priceTiersJson, isStockTracked, ...rest } = row as { priceTiersJson: string; isStockTracked: unknown } & Record<string, unknown>;
   let priceTiers: BridgePriceTier[] = [];
   try {
     priceTiers = JSON.parse(priceTiersJson) as BridgePriceTier[];
@@ -203,7 +247,8 @@ function parsePriceTiers(row: Record<string, unknown>): BridgeProduct {
     // Malformed JSON here would be a bug in the query above, never bad data —
     // falling back to the single sellingPrice column keeps search working.
   }
-  return { ...rest, priceTiers } as BridgeProduct;
+  // SQLite has no boolean; a row that predates the column reads as tracked.
+  return { ...rest, priceTiers, isStockTracked: isStockTracked !== 0 } as BridgeProduct;
 }
 
 export function searchProducts(query: string, limit = 25): BridgeProduct[] {
@@ -587,6 +632,7 @@ export function commitSale(draft: SaleDraftInput): Record<string, unknown> {
     );
 
     for (const line of draft.lines) {
+      if (!isTracked(db, line.variantId)) continue;
       const row = available.get(line.variantId) as { available: number } | undefined;
       // No local inventory row at all reads as "nothing known" here, not
       // "unlimited" — a variant that has never synced its stock figure
@@ -613,12 +659,27 @@ export function commitSale(draft: SaleDraftInput): Record<string, unknown> {
     4,
   );
 
+  // Normalised once: a zero rounding is no rounding, and isn't stored or pushed.
+  const cashRounding =
+    draft.cashRounding && Money.toMinor(draft.cashRounding) !== 0n
+      ? Money.toDecimalString(Money.toMinor(draft.cashRounding), 4)
+      : null;
+
+  let orderNumber: string | null = null;
+  let kitchenTickets = 0;
+
   db.transaction(() => {
+    // Minted inside the transaction, so a refused sale doesn't use one up.
+    orderNumber = draft.orderType ? nextOrderNumber(db, draft.occurredAt) : null;
+
     db.prepare(
       `INSERT INTO local_sales
          (local_id, customer_id, cash_session_id, subtotal, tax_amount,
-          discount_amount, total, paid_amount, status, occurred_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?)`,
+          discount_amount, total, paid_amount, status, occurred_at,
+          order_type, order_number, covers, service_charge_percent,
+          service_charge_amount, service_charge_tax, service_charge_tax_percent, tip_amount, cash_rounding,
+          tab_local_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       draft.localId,
       draft.customerId,
@@ -629,14 +690,24 @@ export function commitSale(draft: SaleDraftInput): Record<string, unknown> {
       draft.total,
       paid,
       draft.occurredAt,
+      draft.orderType ?? null,
+      orderNumber,
+      draft.covers ?? null,
+      draft.serviceChargePercent ?? null,
+      draft.serviceChargeAmount ?? null,
+      draft.serviceChargeTax ?? null,
+      draft.serviceChargeTaxPercent ?? null,
+      draft.tipAmount ?? null,
+      cashRounding,
+      draft.tabLocalId ?? null,
     );
 
     const insertItem = db.prepare(
       `INSERT INTO local_sale_items
          (sale_local_id, variant_id, product_name, variant_name, product_sku, quantity,
           unit_price, discount_percent, tax_percent, line_subtotal, tax_amount,
-          total, sort_order, unit_id, unit_conversion_factor)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          total, sort_order, unit_id, unit_conversion_factor, modifiers, kitchen_note, tab_item_local_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
 
     const decrementStock = db.prepare(
@@ -654,7 +725,7 @@ export function commitSale(draft: SaleDraftInput): Record<string, unknown> {
         line.variantName ?? "Default",
         line.productSku,
         line.quantity,
-        line.unitPrice,
+        chargedUnitPrice(line),
         line.discountPercent,
         line.taxPercent,
         line.lineSubtotal,
@@ -663,10 +734,16 @@ export function commitSale(draft: SaleDraftInput): Record<string, unknown> {
         index,
         line.unitId ?? null,
         conversionFactor,
+        line.modifiers?.length ? JSON.stringify(line.modifiers) : null,
+        line.kitchenNote || null,
+        draft.tabLocalId ? (line.tabItemLocalId ?? null) : null,
       );
       // Stock always moves in base units — a box of 20 sold is 20 leaving
-      // the shelf, whatever the receipt says was sold.
-      decrementStock.run(Number(line.quantity) * Number(conversionFactor), line.variantId);
+      // the shelf, whatever the receipt says was sold. A service or a dish
+      // has no shelf, and the server moves no stock for it either.
+      if (isTracked(db, line.variantId)) {
+        decrementStock.run(Number(line.quantity) * Number(conversionFactor), line.variantId);
+      }
     });
 
     const insertPayment = db.prepare(
@@ -695,7 +772,27 @@ export function commitSale(draft: SaleDraftInput): Record<string, unknown> {
           // variant_units — it is not trusted from the terminal, only which
           // packaging was chosen.
           ...(line.unitId ? { unitId: line.unitId } : {}),
+          ...(line.modifiers?.length
+            ? { modifiers: line.modifiers.map((m) => ({ modifierId: m.modifierId, priceDelta: m.priceDelta })) }
+            : {}),
+          ...(line.kitchenNote ? { kitchenNote: line.kitchenNote } : {}),
+          ...(draft.tabLocalId && line.tabItemLocalId ? { tabItemLocalId: line.tabItemLocalId } : {}),
         })),
+        ...(draft.tabLocalId ? { tabLocalId: draft.tabLocalId } : {}),
+        ...(draft.orderType
+          ? {
+              orderType: draft.orderType,
+              ...(orderNumber ? { orderNumber } : {}),
+              ...(draft.covers ? { covers: draft.covers } : {}),
+              ...(draft.serviceChargePercent !== undefined
+                ? { serviceChargePercent: Number(draft.serviceChargePercent) }
+                : {}),
+            }
+          : {}),
+        ...(draft.tipAmount && Money.isPositive(Money.toMinor(draft.tipAmount))
+          ? { tipAmount: draft.tipAmount }
+          : {}),
+        ...(cashRounding ? { cashRounding } : {}),
         payments: draft.payments.map((payment) => ({
           method: payment.method,
           amount: Number(payment.amount),
@@ -706,9 +803,120 @@ export function commitSale(draft: SaleDraftInput): Record<string, unknown> {
           : {}),
       },
     });
+
+    // Restaurant: the kitchen's tickets, in the same transaction as the sale,
+    // so a paid order can't exist without the tickets that get it cooked.
+    // What came off an open bill went to the kitchen when it was sent.
+    const toCook = draft.tabLocalId ? draft.lines.filter((line) => !line.tabItemLocalId) : draft.lines;
+    if (draft.orderType && toCook.length > 0) {
+      kitchenTickets = enqueueOrderTickets(db, {
+        saleLocalId: draft.localId,
+        orderNumber,
+        orderType: draft.orderType,
+        covers: draft.covers ?? null,
+        occurredAt: draft.occurredAt,
+        lines: toCook,
+      });
+    }
+
+    if (draft.tabLocalId) {
+      settleTabItems(
+        db,
+        draft.localId,
+        draft.lines.map((line) => line.tabItemLocalId).filter((id): id is string => !!id),
+        draft.occurredAt,
+      );
+    }
   })();
 
-  return { ...draft, saleNumber: null, synced: false };
+  return { ...draft, orderNumber, kitchenTickets, saleNumber: null, synced: false };
+}
+
+/** Untracked only when the mirror says so; an unknown variant keeps today's ceiling. */
+function isTracked(db: Database.Database, variantId: string): boolean {
+  const row = db.prepare(`SELECT is_stock_tracked AS tracked FROM variants WHERE id = ?`).get(variantId) as
+    | { tracked: number }
+    | undefined;
+  return row?.tracked !== 0;
+}
+
+/** The dish's price plus its options' — what the line actually charged. */
+function chargedUnitPrice(line: SaleLineInput): string {
+  if (!line.modifiers?.length) return line.unitPrice;
+  const charged = line.modifiers.reduce(
+    (sum, m) => Money.add(sum, Money.toMinor(m.priceDelta)),
+    Money.toMinor(line.unitPrice),
+  );
+  return Money.toDecimalString(charged, 4);
+}
+
+/**
+ * The number a counter-service order is called out by: this terminal's own
+ * daily sequence, so it needs no server to mint. Two tills in one shop tell
+ * theirs apart by the prefix set on each terminal (`order_prefix`).
+ */
+function nextOrderNumber(db: Database.Database, occurredAt: string): string {
+  const read = (key: string) =>
+    (db.prepare(`SELECT value FROM device_state WHERE key = ?`).get(key) as { value: string | null } | undefined)?.value ?? null;
+  const write = db.prepare(
+    `INSERT INTO device_state (key, value) VALUES (?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+  );
+  const day = localDay(occurredAt);
+  const next = read("order_seq_day") === day ? Number(read("order_seq") ?? 0) + 1 : 1;
+  write.run("order_seq_day", day);
+  write.run("order_seq", String(next));
+  const prefix = (read("order_prefix") ?? "").trim();
+  return `${prefix ? `${prefix}-` : ""}${String(next).padStart(3, "0")}`;
+}
+
+/** The terminal's own calendar day, which is the shop's: numbering restarts each morning. */
+function localDay(iso: string): string {
+  const d = new Date(iso);
+  const at = Number.isNaN(d.getTime()) ? new Date() : d;
+  return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
+}
+
+// -----------------------------------------------------------------------------
+// Restaurant
+// -----------------------------------------------------------------------------
+
+/** What the last pull said about pricing and the restaurant module; null when never told. */
+export function terminalConfig(): { pricing: unknown; restaurant: unknown } {
+  const parse = (key: string) => {
+    const raw = getState(key);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as unknown;
+    } catch {
+      return null;
+    }
+  };
+  return { pricing: parse("pricing_info"), restaurant: parse("restaurant_settings") };
+}
+
+/** The option groups a dish offers, in menu order, each with its choices. */
+export function modifierGroupsFor(productId: string): BridgeModifierGroup[] {
+  const db = getDatabase();
+  const groups = db
+    .prepare(
+      `SELECT g.id, g.name, g.min_select AS minSelect, g.max_select AS maxSelect
+       FROM product_modifier_groups l
+       JOIN modifier_groups g ON g.id = l.group_id
+       WHERE l.product_id = ?
+       ORDER BY l.sort_order, g.sort_order, g.name`,
+    )
+    .all(productId) as Array<Omit<BridgeModifierGroup, "modifiers">>;
+  if (groups.length === 0) return [];
+
+  const choices = db.prepare(
+    `SELECT id, name, price_delta AS priceDelta FROM modifiers
+     WHERE group_id = ? ORDER BY sort_order, name`,
+  );
+  return groups
+    .map((group) => ({ ...group, modifiers: choices.all(group.id) as BridgeModifierGroup["modifiers"] }))
+    // A group whose every option is switched off offers nothing to choose.
+    .filter((group) => group.modifiers.length > 0);
 }
 
 /**
@@ -874,7 +1082,13 @@ export function findSale(reference: string): unknown | null {
       `SELECT local_id AS localId, server_id AS serverId, sale_number AS saleNumber,
               customer_id AS customerId, cash_session_id AS cashSessionId,
               subtotal, tax_amount AS taxAmount, discount_amount AS discountAmount,
-              total, status, occurred_at AS occurredAt, synced_at AS syncedAt
+              total, status, occurred_at AS occurredAt, synced_at AS syncedAt,
+              order_type AS orderType, order_number AS orderNumber, covers,
+              service_charge_percent AS serviceChargePercent,
+              service_charge_amount AS serviceChargeAmount,
+              service_charge_tax AS serviceChargeTax,
+              service_charge_tax_percent AS serviceChargeTaxPercent, tip_amount AS tipAmount,
+              cash_rounding AS cashRounding
        FROM local_sales WHERE sale_number = ? OR local_id = ? LIMIT 1`,
     )
     .get(reference.trim(), reference.trim()) as Record<string, unknown> | undefined;
@@ -905,10 +1119,23 @@ function saleLines(db: Database.Database, localId: string): unknown[] {
               product_sku AS productSku, quantity, unit_price AS unitPrice,
               discount_percent AS discountPercent, tax_percent AS taxPercent,
               line_subtotal AS lineSubtotal, tax_amount AS taxAmount, total,
-              unit_id AS unitId, unit_conversion_factor AS unitConversionFactor
+              unit_id AS unitId, unit_conversion_factor AS unitConversionFactor,
+              modifiers AS modifiersJson, kitchen_note AS kitchenNote
        FROM local_sale_items WHERE sale_local_id = ? ORDER BY sort_order`,
     )
-    .all(localId);
+    .all(localId)
+    .map((row) => {
+      const { modifiersJson, ...line } = row as { modifiersJson: string | null } & Record<string, unknown>;
+      let modifiers: BridgeModifierChoice[] = [];
+      if (modifiersJson) {
+        try {
+          modifiers = JSON.parse(modifiersJson) as BridgeModifierChoice[];
+        } catch {
+          modifiers = [];
+        }
+      }
+      return { ...line, modifiers };
+    });
 }
 
 // -----------------------------------------------------------------------------
@@ -1162,7 +1389,7 @@ function nextSequence(db: Database.Database): number {
   return row.next;
 }
 
-function enqueue(
+export function enqueue(
   db: Database.Database,
   item: { localId: string; entity: string; occurredAt: string; payload: unknown },
 ): void {
@@ -1320,6 +1547,8 @@ export function settleOutboxItem(result: {
             result.localId,
           );
         }
+      } else if (result.entity?.startsWith("dining_")) {
+        // A bill or a change to one: the next pull brings the server's view of it.
       } else {
         db.prepare(
           `UPDATE local_sales SET server_id = ?, sale_number = ?, synced_at = datetime('now')

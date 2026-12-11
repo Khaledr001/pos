@@ -6,6 +6,7 @@ import { getDatabase } from "../db/sqlite.js";
 import { findSale, getState, recordDrawerOpen, setState } from "../db/repositories.js";
 import { buildReceipt, type ReceiptBusiness, type ReceiptSale } from "./receipt-template.js";
 import { renderA4Invoice } from "./a4-invoice.js";
+import { buildPreBill, type PreBill } from "./bill-template.js";
 import {
   createThermalPrinter,
   getPrinterDevicePath,
@@ -241,6 +242,18 @@ export function registerHardwareHandlers(ipcMain: IpcMain): void {
     printer.println("The quick brown fox jumps over the lazy dog.");
     printer.newLine();
     printer.cut();
+    await printer.execute();
+  });
+
+  /**
+   * Restaurant: the bill brought to the table. Always on the receipt printer,
+   * even at a till that prints invoices on A4: a guest is handed a slip.
+   */
+  ipcMain.handle("tabs:print-bill", async (_event, bill: PreBill) => {
+    const configured = getState("printer_format") as PrintFormat | null;
+    const format = configured && isThermalFormat(configured) ? configured : "thermal_80";
+    const printer = createThermalPrinter(format);
+    buildPreBill(printer, bill, businessInfo());
     await printer.execute();
   });
 

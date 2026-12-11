@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { closeDatabase, openDatabase } from "./db/sqlite.js";
 import { registerHardwareHandlers } from "./hardware/index.js";
+import { registerKitchenHandlers } from "./kitchen/index.js";
+import { startKitchenQueue, stopKitchenQueue } from "./kitchen/worker.js";
 import { registerDataHandlers } from "./ipc/index.js";
 import { registerSyncHandlers, stopSyncEngine } from "./sync/index.js";
 
@@ -114,6 +116,9 @@ if (!app.requestSingleInstanceLock()) {
     registerDataHandlers(ipcMain);
     registerSyncHandlers(ipcMain, () => mainWindow);
     registerHardwareHandlers(ipcMain);
+    registerKitchenHandlers(ipcMain);
+    // Picks up anything a crash or a dead printer left waiting, then keeps going.
+    startKitchenQueue();
     createWindow();
 
     app.on("activate", () => {
@@ -133,5 +138,6 @@ app.on("window-all-closed", () => {
  */
 app.on("before-quit", () => {
   stopSyncEngine();
+  stopKitchenQueue();
   closeDatabase();
 });

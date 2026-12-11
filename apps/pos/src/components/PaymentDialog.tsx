@@ -41,19 +41,30 @@ const METHODS: Array<{
 export function PaymentDialog({
   open,
   onClose,
-  total,
+  total: billTotal,
   customer,
+  tipsEnabled = false,
   onConfirm,
 }: {
   open: boolean;
   onClose: () => void;
   total: Money.Minor4;
   customer: PosCustomer | null;
+  /** Restaurant: let the customer add a tip, paid on top of the bill. */
+  tipsEnabled?: boolean;
   onConfirm: (
     payments: Array<{ method: PaymentMethod; amount: string; reference?: string }>,
     change: Money.Minor4,
+    tip: Money.Minor4,
+    /** What cash rounding added to the bill, signed: -0.08 when 41.58 was paid as 41.50. */
+    cashRounding: Money.Minor4,
   ) => void;
 }) {
+  const [tipInput, setTipInput] = useState("");
+  // A tip is not revenue and carries no VAT: it sits on top of the bill, and
+  // the tenders cover both.
+  const tip = tipsEnabled ? Money.max(parseAmount(tipInput) ?? 0n, 0n) : 0n;
+  const total = Money.add(billTotal, tip);
   const [tenders, setTenders] = useState<TenderLine[]>([]);
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [input, setInput] = useState("");
@@ -89,6 +100,7 @@ export function PaymentDialog({
       setReference("");
       setRounding(0n);
       setCreditOverrideAllowed(false);
+      setTipInput("");
     }
   }, [open]);
 
@@ -149,7 +161,7 @@ export function PaymentDialog({
       open={open}
       onClose={onClose}
       title="Take Payment"
-      description={`${money(total)} total due`}
+      description={Money.isPositive(tip) ? `${money(billTotal)} bill + ${money(tip)} tip` : `${money(total)} total due`}
       width="lg"
       footer={
         <div className="flex items-center justify-end gap-2.5 w-full">
@@ -168,6 +180,8 @@ export function PaymentDialog({
                   ...(t.reference ? { reference: t.reference } : {}),
                 })),
                 change,
+                tip,
+                Money.negate(rounding),
               )
             }
           >
@@ -200,6 +214,45 @@ export function PaymentDialog({
               ))}
             </div>
           </div>
+
+          {tipsEnabled && (
+            <div>
+              <label htmlFor="tip-amount" className="eyebrow mb-1 block">
+                Tip (optional)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="tip-amount"
+                  value={tipInput}
+                  onChange={(e) => {
+                    setTipInput(e.target.value);
+                    // Tenders were sized against the old total; a different
+                    // tip means taking payment again.
+                    setTenders([]);
+                    setRounding(0n);
+                  }}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="0.00"
+                  className="field num flex-1 border-(--pos-border) bg-(--pos-raised) text-right text-sm font-bold text-(--pos-text)"
+                />
+                {[5, 10, 15].map((percent) => (
+                  <button
+                    key={percent}
+                    type="button"
+                    onClick={() => {
+                      setTipInput(Money.toDecimalString(Money.roundTo(Money.percentOf(billTotal, percent), 2), 2));
+                      setTenders([]);
+                      setRounding(0n);
+                    }}
+                    className="min-w-12 cursor-pointer rounded-xl border border-(--pos-border) bg-(--pos-raised) px-2 text-xs font-semibold text-(--pos-text-2) transition-colors hover:bg-(--pos-hover)"
+                  >
+                    {percent}%
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Tender Amount Input */}
           <div>
@@ -319,6 +372,8 @@ export function PaymentDialog({
           />
 
           <div className="space-y-2 rounded-xl border border-(--pos-border) bg-(--pos-raised) p-3 text-xs">
+            {Money.isPositive(tip) && <Line label="Bill" value={amount(billTotal)} />}
+            {Money.isPositive(tip) && <Line label="Tip" value={amount(tip)} />}
             <Line label="Total Due" value={amount(total)} />
             <Line label="Paid So Far" value={amount(paid)} />
             {Money.isPositive(rounding) && (

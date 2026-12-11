@@ -1,0 +1,1 @@
+ALTER TABLE "product_modifier_groups" ADD COLUMN "deleted_at" timestamp with time zone;

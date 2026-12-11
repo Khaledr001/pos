@@ -75,6 +75,12 @@ export const categories = pgTable(
     description: text(),
     seoTitle: varchar({ length: 255 }),
     seoDescription: varchar({ length: 500 }),
+    /**
+     * Restaurant: the kitchen station (a `kitchen_stations.code`) this
+     * category's dishes print at, inherited by its sub-categories. NULL on a
+     * retail catalogue, and on anything that needs no kitchen (bottled water).
+     */
+    kitchenStation: varchar({ length: 30 }),
     ...activeFlag(),
     ...timestamps(),
     ...softDelete(),
@@ -180,6 +186,8 @@ export const products = pgTable(
 
     /** false = sold but not stock-tracked (labour, delivery charge). */
     isStockTracked: boolean().notNull().default(true),
+    /** Restaurant: overrides the category's kitchen station for this dish. NULL = follow the category. */
+    kitchenStation: varchar({ length: 30 }),
     /** Capture a serial per unit at sale time. Electronics, power tools. */
     trackSerial: boolean().notNull().default(false),
     /** Capture an expiry date. Adhesives, sealants, paint hardeners. */

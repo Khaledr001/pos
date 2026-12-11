@@ -3,10 +3,13 @@ import { hostname, networkInterfaces, platform } from "node:os";
 import type { IpcMain } from "electron";
 import { app } from "electron";
 import * as repo from "../db/repositories.js";
-import { resetDatabase } from "../db/sqlite.js";
+import { getDatabase, resetDatabase } from "../db/sqlite.js";
 import { verifyPinLocally } from "../db/local-auth.js";
 import { ApiError, authorizedRequest, branchId as terminalBranchId, loginWithPin, verifyOverride } from "../sync/api-client.js";
 import { syncNow } from "../sync/index.js";
+import { enqueueFollowUpTickets } from "../kitchen/queue.js";
+import { kickKitchenQueue } from "../kitchen/worker.js";
+import * as tabs from "../db/tabs.js";
 
 /**
  * Every handler the preload bridge declares, in one place.
@@ -26,6 +29,17 @@ export function registerDataHandlers(ipcMain: IpcMain): void {
   ipcMain.handle("catalog:units-for-variant", (_event, variantId: string) =>
     repo.unitsForVariant(variantId ?? ""),
   );
+  ipcMain.handle("catalog:modifier-groups", (_event, productId: string) =>
+    repo.modifierGroupsFor(productId ?? ""),
+  );
+  ipcMain.handle("terminal:config", () => repo.terminalConfig());
+  ipcMain.handle("terminal:order-prefix", () => repo.getState("order_prefix") ?? "");
+  ipcMain.handle("terminal:set-order-prefix", (_event, prefix: string) => {
+    // Short and plain: it is printed huge on the slip and called out loud.
+    const clean = String(prefix ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3);
+    repo.setState("order_prefix", clean || null);
+    return clean;
+  });
   ipcMain.handle("customers:search", (_event, query: string) =>
     repo.searchCustomers(query ?? ""),
   );
@@ -119,12 +133,46 @@ export function registerDataHandlers(ipcMain: IpcMain): void {
 
   ipcMain.handle("sales:commit", (_event, draft: repo.SaleDraftInput) => {
     const receipt = repo.commitSale(draft);
+    // The kitchen first: its printers are on the shop's network and need no server.
+    if (receipt.kitchenTickets) kickKitchenQueue();
     // Fire and forget. Waiting for the server would put the counter behind the
     // shop's internet connection, which is precisely what offline-first means
     // to avoid.
     syncNow();
     return receipt;
   });
+  // --- restaurant: open bills ---------------------------------------------
+  // Each change syncs at once: another till may be standing at the same table.
+  ipcMain.handle("tabs:floor", () => tabs.floorPlan());
+  ipcMain.handle("tabs:get", (_event, localId: string) => tabs.getTab(String(localId)));
+  ipcMain.handle("tabs:open", (_event, input: tabs.OpenTabInput) => {
+    const tab = tabs.openTab(input);
+    syncNow();
+    return tab;
+  });
+  ipcMain.handle("tabs:add-items", (_event, tabLocalId: string, items: tabs.TabItemInput[], userId: string | null) => {
+    const tab = tabs.addTabItems(String(tabLocalId), items ?? [], userId ?? null);
+    syncNow();
+    return tab;
+  });
+  ipcMain.handle("tabs:send", (_event, tabLocalId: string) => {
+    const result = tabs.sendTab(String(tabLocalId));
+    if (result.tickets > 0) kickKitchenQueue();
+    syncNow();
+    return result;
+  });
+  ipcMain.handle("tabs:change", (_event, tabLocalId: string, change: tabs.TabChange) => {
+    const tab = tabs.changeTab(String(tabLocalId), change);
+    syncNow();
+    return tab;
+  });
+  ipcMain.handle("tabs:change-item", (_event, itemLocalId: string, change: tabs.TabItemChange) => {
+    const result = tabs.changeTabItem(String(itemLocalId), change);
+    if (result.tickets > 0) kickKitchenQueue();
+    syncNow();
+    return result;
+  });
+
   ipcMain.handle("sales:recent", (_event, limit?: number) => repo.recentSales(limit));
   ipcMain.handle("sales:find", (_event, reference: string) => repo.findSale(reference ?? ""));
   ipcMain.handle("sales:commit-return", (_event, draft: repo.ReturnDraftInput) => {
@@ -169,6 +217,11 @@ export function registerDataHandlers(ipcMain: IpcMain): void {
 
     // Only now — the server is the authority on whether the void happened.
     repo.markSaleVoided(String(localId));
+
+    // Tell the kitchen to stop: a VOID ticket to every station that got the order.
+    const db = getDatabase();
+    const voidTickets = db.transaction(() => enqueueFollowUpTickets(db, String(localId), "void", String(reason).trim()))();
+    if (voidTickets > 0) kickKitchenQueue();
   });
 
   ipcMain.handle("quotations:save", (_event, draft: repo.SaleDraftInput) => {
@@ -183,6 +236,7 @@ export function registerDataHandlers(ipcMain: IpcMain): void {
 
     try {
       const user = await loginWithPin(pinValue);
+      tabs.rememberSignedIn(user.permissions);
       syncNow();
       return user;
     } catch (err) {
@@ -203,6 +257,7 @@ export function registerDataHandlers(ipcMain: IpcMain): void {
       if (!branch) throw err;
 
       const user = verifyPinLocally(pinValue, branch);
+      tabs.rememberSignedIn(user.permissions);
       // No fresh token to sync with — this still uses whatever the device
       // last stored, and simply does nothing useful if that has expired too.
       syncNow();

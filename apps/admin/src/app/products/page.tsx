@@ -4,8 +4,11 @@ import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
   Package, Search, Plus, RefreshCw, X, AlertCircle, CheckCircle2, Boxes, Trash2,
-  Pencil, Image as ImageIcon, Upload, Star, FileUp, Layers, Eye, Tags,
+  Pencil, Image as ImageIcon, Upload, Star, FileUp, Layers, Eye, Tags, ListChecks,
 } from "lucide-react";
+import { hasPermission, type Permission } from "@devsfleet/shared-types";
+import { ProductOptionsDialog } from "@/app/restaurant/product-options-dialog";
+import { isRestaurantOnly, useRestaurantState } from "@/app/restaurant/restaurant-state";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
@@ -354,7 +357,13 @@ function flattenCategories(cats: Category[], depth = 0): { id: string; label: st
 // ── Component ────────────────────────────────────────────────────────────────
 
 export default function ProductsPage() {
-  const { tokens } = useAuth();
+  const { tokens, user } = useAuth();
+  const permissions = (user?.permissions ?? []) as Permission[];
+  // Restaurant: which option groups a dish offers. Absent for a retail business.
+  const restaurant = useRestaurantState(Boolean(user));
+  const canEditOptions = Boolean(restaurant?.active) && hasPermission(permissions, "restaurant:manage");
+  const restaurantMode = isRestaurantOnly(restaurant);
+  const [optionsProduct, setOptionsProduct] = useState<Product | null>(null);
 
   const currency = useTenantSettings().currency.base;
 
@@ -511,13 +520,19 @@ export default function ProductsPage() {
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Product Catalogue</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              {restaurantMode ? "Menu Items" : "Product Catalogue"}
+            </h1>
             {total > 0 && (
-              <Badge variant="secondary">{total.toLocaleString()} SKUs</Badge>
+              <Badge variant="secondary">
+                {total.toLocaleString()} {restaurantMode ? "items" : "SKUs"}
+              </Badge>
             )}
           </div>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            Multi-unit catalogue for Hardware, Electrical, Sanitary, and Paint retail with wholesale tier pricing.
+            {restaurantMode
+              ? "Your dishes and drinks, plus the ingredients you buy and count. Set a dish's options with the Options button."
+              : "Multi-unit catalogue for Hardware, Electrical, Sanitary, and Paint retail with wholesale tier pricing."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -629,6 +644,11 @@ export default function ProductsPage() {
                   <Button variant="outline" size="sm" onClick={() => setPackagingProduct(product)} aria-label={`Packagings for ${product.name}`}>
                     <Boxes className="h-3.5 w-3.5" /> Packs
                   </Button>
+                  {canEditOptions && (
+                    <Button variant="outline" size="sm" onClick={() => setOptionsProduct(product)} aria-label={`Options for ${product.name}`}>
+                      <ListChecks className="h-3.5 w-3.5" /> Options
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
                     size="sm"
@@ -754,6 +774,17 @@ export default function ProductsPage() {
                         >
                           <Boxes className="h-3.5 w-3.5" />
                         </Button>
+                        {canEditOptions && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setOptionsProduct(product)}
+                            aria-label={`Options for ${product.name}`}
+                            title="Menu options"
+                          >
+                            <ListChecks className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setEditingProduct(product)}
@@ -918,6 +949,8 @@ export default function ProductsPage() {
         </DialogContent>
       </Dialog>
 
+      <ProductOptionsDialog product={optionsProduct} onClose={() => setOptionsProduct(null)} />
+
       <PackagingsDialog
         product={packagingProduct}
         units={units}
@@ -930,6 +963,7 @@ export default function ProductsPage() {
         product={editingProduct}
         categories={categories}
         brands={brands}
+        showBrand={!restaurantMode || Boolean(editingProduct?.brandId)}
         accessToken={tokens?.accessToken}
         onCategoryCreated={reloadCategories}
         onClose={() => setEditingProduct(null)}
@@ -1067,6 +1101,7 @@ function EditProductDialog({
   product,
   categories,
   brands,
+  showBrand,
   accessToken,
   onCategoryCreated,
   onClose,
@@ -1075,6 +1110,8 @@ function EditProductDialog({
   product: Product | null;
   categories: { id: string; label: string }[];
   brands: Brand[];
+  /** Off for a restaurant, unless this product already has a brand to show. */
+  showBrand: boolean;
   accessToken?: string;
   /** Re-fetch the category list after one is created from inside the form. */
   onCategoryCreated: () => Promise<void>;
@@ -1296,7 +1333,7 @@ function EditProductDialog({
                   </SelectContent>
                 </Select>
               </div>
-              <div>
+              {showBrand && <div>
                 <label className="block text-xs font-medium text-foreground mb-1.5">Brand</label>
                 <Select value={fBrandId || "none"} onValueChange={(val) => setFBrandId(val === "none" ? "" : val)}>
                   <SelectTrigger className="h-9 text-xs">
@@ -1311,7 +1348,7 @@ function EditProductDialog({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </div>}
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1.5">Tax Rate % (blank = default)</label>
                 <Input

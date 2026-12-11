@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLS, renderTaxDocument, summariseTax, type TaxDocumentInput } from "./tax-document.js";
+import { COLS, renderTaxDocument, summariseTax, withServiceCharge, type TaxDocumentInput } from "./tax-document.js";
 
 /**
  * pdfkit's output stream is compressed, so a rendered word cannot be grepped
@@ -351,5 +351,35 @@ describe("summariseTax", () => {
 
   it("treats a line with no category as standard-rated", () => {
     expect(summariseTax([BASE.lines[0]!])[0]!.category).toBe("S");
+  });
+});
+
+describe("withServiceCharge", () => {
+  const charge = { percent: "10.0000", net: "11.0000", tax: "0.5500", taxPercent: "5", taxCategory: "S" as const };
+
+  it("prints a restaurant's service charge as a line, and the subtotal includes it", () => {
+    const out = withServiceCharge({ ...BASE, serviceCharge: charge });
+    const line = out.lines.at(-1)!;
+    expect(out.lines).toHaveLength(BASE.lines.length + 1);
+    expect(line).toMatchObject({ productName: "Service charge 10%", quantity: "1", beforeTax: "11.0000", taxAmount: "0.5500", total: "11.5500" });
+    expect(Number(out.subtotal)).toBeCloseTo(Number(BASE.subtotal) + 11, 4);
+    expect(summariseTax(out.lines).find((g) => g.category === "S")?.tax).toBe(
+      (summariseTax(BASE.lines).find((g) => g.category === "S")?.tax ?? 0n) + 5500n,
+    );
+  });
+
+  it("credits it on a credit note", () => {
+    const out = withServiceCharge({ ...BASE, kind: "credit_note", serviceCharge: { ...charge, net: "-11.0000", tax: "-0.5500" } });
+    expect(out.lines.at(-1)).toMatchObject({ quantity: "-1", unitPrice: "11.0000", beforeTax: "-11.0000", total: "-11.5500" });
+  });
+
+  it("leaves a document without one exactly as it was", () => {
+    expect(withServiceCharge(BASE)).toBe(BASE);
+    expect(withServiceCharge({ ...BASE, serviceCharge: { ...charge, net: "0" } }).lines).toHaveLength(BASE.lines.length);
+  });
+
+  it("renders a PDF with one", async () => {
+    const buffer = await renderTaxDocument({ ...BASE, serviceCharge: charge });
+    expect(buffer.subarray(0, 5).toString()).toBe("%PDF-");
   });
 });

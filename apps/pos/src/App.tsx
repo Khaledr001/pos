@@ -1,12 +1,15 @@
-import type { Permission } from "@devsfleet/shared-types";
-import { Banknote, Settings2, ShoppingCart, Undo2, FileText, Landmark, PackageOpen, PackageCheck } from "lucide-react";
+import { restaurantOnly, type Permission } from "@devsfleet/shared-types";
+import { Banknote, Settings2, ShoppingCart, Undo2, FileText, Landmark, PackageOpen, PackageCheck, LayoutGrid } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { HashRouter, NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { KitchenBanner } from "./components/KitchenBanner.js";
 import { TopBar } from "./components/TopBar.js";
 import { useIdleTimer } from "./lib/idle-timer.js";
 import { useHotkeys } from "./lib/keyboard.js";
 import { hasBridge, posData, type PosCashSession } from "./lib/pos-data.js";
 import { CashRegister } from "./pages/CashRegister.js";
+import { Floor } from "./pages/Floor.js";
+import { Tab } from "./pages/Tab.js";
 import { Login } from "./pages/Login.js";
 import { RegisterTerminal } from "./pages/RegisterTerminal.js";
 import { Quotations } from "./pages/Quotations.js";
@@ -17,6 +20,8 @@ import { Transfers } from "./pages/Transfers.js";
 import { Receiving } from "./pages/Receiving.js";
 import { Settings } from "./pages/Settings.js";
 import { useAuth } from "./store/auth.js";
+import { useRestaurant, useTerminalConfigSync } from "./store/terminal-config.js";
+import { tablesAvailable } from "./lib/tabs.js";
 
 /**
  * HashRouter, not BrowserRouter.
@@ -35,6 +40,7 @@ export function App() {
 
 function Shell() {
   useIdleTimer(5); // 5 minutes inactivity locks the screen
+  useTerminalConfigSync();
   const cashier = useAuth((s) => s.cashier);
   const terminal = useAuth((s) => s.terminal);
   const [session, setSession] = useState<PosCashSession | null>(null);
@@ -58,6 +64,7 @@ function Shell() {
         cashSessionFloat={session?.openingAmount ?? null}
         onSyncNow={() => hasBridge() && void window.devsfleet.sync.now()}
       />
+      <KitchenBanner />
 
       <div className="flex min-h-0 flex-1">
         <SideNav />
@@ -72,6 +79,8 @@ function Shell() {
               path="/drawer"
               element={<CashRegister session={session} onChanged={refreshSession} />}
             />
+            <Route path="/floor" element={<Floor />} />
+            <Route path="/tab/:localId" element={<Tab />} />
             <Route path="/quotations" element={<Quotations />} />
             <Route
               path="/returns"
@@ -104,16 +113,22 @@ function Shell() {
 function SideNav() {
   const can = useAuth((s) => s.can);
 
+  const restaurant = useRestaurant();
+  const tables = !!restaurant && tablesAvailable();
   const allItems: Array<{
     to: string;
     label: string;
     icon: typeof ShoppingCart;
     end?: boolean;
     permission?: Permission;
+    /** Hidden on a restaurant-only till (see `restaurantOnly`); the page itself still works. */
+    retail?: true;
   }> = [
+    // Restaurant table service: open bills shared with the other tills.
+    ...(tables ? [{ to: "/floor", label: "Tables", icon: LayoutGrid, permission: "restaurant:order" as Permission }] : []),
     { to: "/", label: "Sell", icon: ShoppingCart, end: true },
     { to: "/drawer", label: "Drawer", icon: Banknote },
-    { to: "/quotations", label: "Quotes", icon: FileText, permission: "quotation:read" },
+    { to: "/quotations", label: "Quotes", icon: FileText, permission: "quotation:read", retail: true },
     { to: "/accounts", label: "Accounts", icon: Landmark, permission: "payment:write" },
     { to: "/transfers", label: "Transfers", icon: PackageOpen, permission: "transfer:read" },
     { to: "/receiving", label: "Receiving", icon: PackageCheck, permission: "purchase:receive" },
@@ -121,17 +136,23 @@ function SideNav() {
     { to: "/settings", label: "Settings", icon: Settings2 },
   ];
 
-  const items = allItems.filter((item) => !item.permission || can(item.permission));
+  const hideRetail = restaurantOnly(restaurant);
+  const items = allItems.filter((item) => (!item.permission || can(item.permission)) && !(item.retail && hideRetail));
 
   useHotkeys({
     "ctrl+1": () => (location.hash = "#/"),
     "ctrl+2": () => (location.hash = "#/drawer"),
-    "ctrl+3": () => (location.hash = "#/quotations"),
+    "ctrl+3": () => {
+      if (!hideRetail) location.hash = "#/quotations";
+    },
     "ctrl+4": () => (location.hash = "#/accounts"),
     "ctrl+5": () => (location.hash = "#/transfers"),
     "ctrl+6": () => (location.hash = "#/receiving"),
     "ctrl+7": () => (location.hash = "#/returns"),
     "ctrl+8": () => (location.hash = "#/settings"),
+    "ctrl+9": () => {
+      if (tables) location.hash = "#/floor";
+    },
   });
 
   return (

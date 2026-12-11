@@ -553,6 +553,122 @@ defaults-free base — keep them that way.
 
 ---
 
+## D23 — Restaurants are a module of the retail platform, switched on per tenant
+
+**Decided**, when restaurants asked to run on the POS (plan:
+`restaurant` module, Phases 1–4 built).
+
+- **One platform, not a fork.** A tenant switches it on in Settings
+  (`settings.restaurant.enabled`), and only when the plan has the `restaurant`
+  feature. Off, nothing changes: no menu, no screen on the till, the same
+  receipt. Switching it off hides it and keeps the data.
+- **The money path stays one implementation.** A service charge is a
+  document-level `charges` entry in `calculateDocument`, settled into its VAT
+  group like a line. With no charges the function's output is unchanged (a test
+  pins it). The till and the server get the service-charge rule from one
+  function in shared-types.
+- **Modifiers fold into the line's price.** The sale line stores the charged
+  unit price (dish plus options) and a `modifiers` snapshot (rule 5). The till
+  sends the dish's own price and each option's price; the server checks them
+  the way it checks a unit price (lower than current needs `price:override`,
+  higher stands as printed). A group's *minimum* is the till's rule only: it
+  keeps the kitchen ticket complete and isn't money.
+- **The service charge is checked like a price.** Lower than the settings say
+  needs `restaurant:waive_service_charge` (the cashier's own or a manager's
+  signed grant, rule 9); anything else stands as printed, because an offline
+  till charged what its receipt says.
+- **A tip is not revenue.** `payments.tip_amount` is the part of a tender
+  above the bill; it carries no VAT and stays out of sales totals. Tenders pay
+  the bill first, then the tip, then cash change; a card can't pay more than
+  bill plus tip. Cash tips count in the drawer.
+- **On documents the service charge is a line of its own** (e-invoice, A4
+  invoice), so the lines add up to the total the customer was charged.
+- **Order numbers are minted by each till**, per day, with a per-terminal
+  prefix (A-042, B-042), so counter service needs no server.
+- **A restaurant-only business doesn't see the retail tools.** Quotations,
+  serial numbers, brands, image review, trade applications, website quotes and
+  stock alerts, and parcel couriers leave the admin menu and the till, and
+  products are called menu items. It hides screens only: nothing is deleted
+  and each screen still works by its URL. A shop that also runs a café ticks
+  `restaurant.retailTools` to keep them.
+- **Kitchen printers are network printers the till prints to directly**
+  (`tcp://ip:9100`, or a `/dev/...` path). This amends D16, which stays for
+  the receipt printer. A station (grill, bar) belongs to a branch; dishes are
+  routed by station *code*, so one routing works at every branch. A dish's own
+  code wins, else the nearest category up its path; the server resolves this
+  in the product pull, so the till never needs categories. No station means
+  the item isn't sent to the kitchen.
+- **Tickets go through a queue in the till's SQLite**, written in the same
+  transaction as the sale, so a sale is never recorded without its tickets.
+  A worker prints them, retrying with backoff (5 s doubling to 60 s). A failing
+  printer shows a banner on every till screen with Retry and "Send to" another
+  station. It never fails silently, because a ticket that doesn't print is food
+  that isn't cooked. A void prints a VOID ticket and a reprint is marked
+  REPRINT, so nothing is cooked twice. Tickets carry no prices.
+- **Kitchen ticket records are not synced to the server yet.** They're only
+  needed by the kitchen screen and reports, and will sync up with that work.
+- **An open bill is a tab plus append-only items.** Every dish added is a
+  `dining_tab_items` row with its own `localId`, so two tills adding to one
+  table offline merge cleanly: there is nothing to overwrite. Everything that
+  changes a bill afterwards (send, void, comp, move, transfer, merge, covers,
+  billed) is an event pushed with its own `localId` and kept in
+  `dining_tab_events`, which is append-only like the other ledgers (rule 4).
+- **An item added to a bill another till already closed** goes onto a new bill
+  on the same table, minted by the server, and the push comes back
+  `applied_with_warning` (`tab_closed`). It's never lost and never charged
+  silently. Adding to a billed tab reopens it.
+- **Voids and comps need authority, not just a reason.** Removing an unsent
+  item is free. A void after it went to the kitchen needs `restaurant:void`,
+  and a comp needs `restaurant:comp`: the cashier's own permission or a
+  manager's signed grant on the event (rule 9). The server records who
+  approved it. A comp is a 100% line discount and skips the discount ceiling
+  and price floor, because it was authorised as a comp. The till checks the
+  same before printing anything: a VOID ticket tells the kitchen to stop, so a
+  void the server would refuse must never reach the printer. The main process
+  keeps the permissions of whoever last signed in by PIN for this.
+- **A bill is settled through `sales.create`.** The sale names the tab and,
+  per line, the item it pays. The server checks the items belong to the tab and
+  match it (variant, quantity), claims them, and closes the tab when nothing is
+  left owing. Splitting by items or seats is several sales from one tab;
+  voiding the sale gives the items back to the bill.
+- **Two tills settling the same items: both sales stand** — a deliberate
+  departure from the plan, which said reject the second. The second till has
+  already taken the customer's money and printed a receipt, so rejecting its
+  sale would leave money in a drawer with no record. The second sale is
+  `applied_with_warning` (`already_settled`): the money is recorded and a
+  refund is owed, which a manager sees and resolves with a return.
+- **What the server said about a bill is shown on the Tables screen**, under
+  "Needs a look": an item moved to a new bill, a bill paid twice, a change it
+  refused. The general sync queue in Settings is too far away for a waiter.
+- **A rejected change makes the server touch the bill**, in its own
+  transaction, so every till re-pulls the true state and drops its optimistic
+  copy. Bills and items are pulled with a 30-second hold-back, so a push that
+  commits late with an older `updated_at` is never skipped by a till's pull
+  mark. After a pull that touched bills, the till replays its own changes still
+  in the outbox, so the screen doesn't flicker back to the server's older view.
+- **Recipes are one level deep.** A dish with a recipe is not counted in stock
+  itself, and an ingredient is a counted product with no recipe. The two rules
+  are disjoint, so a sale never unwinds a chain of sub-recipes. An option can
+  have a recipe too ("Extra cheese" is 20 g of cheese), added to the dish's.
+  Quantities are in each ingredient's own base unit (0.150 of mince stocked by
+  the kg), with a waste allowance on top; units have no conversions between
+  them, so the recipe is written in the unit the stock is counted in.
+- **A sale deducts ingredients and snapshots them** on the line
+  (`sale_items.components`, rule 5). A void or a restocking return puts back
+  exactly that, whatever the recipe says by then. The line's cost is what the
+  ingredients cost at that branch (their weighted average, else the list
+  purchase price), so food cost comes out of the ordinary margin reports.
+  Unknown if any ingredient has no cost, rather than a figure that is too low.
+  Only a tenant with the restaurant module on runs any of this.
+- **Waste is a ledger row, never an edit** (rule 4): an `adjustment` with
+  reference type `kitchen_waste` and the reason in its notes. A dish voided on
+  a bill after the kitchen made it is written off automatically; anything else
+  thrown away is recorded on the admin Kitchen Waste page, which needs
+  `inventory:adjust` rather than `restaurant:manage`, because it is a stock
+  write-off a head chef makes, not menu work.
+
+---
+
 ## Still open
 
 | # | Question | Blocks |

@@ -1,9 +1,12 @@
 import type {
   Currency,
   DocumentSource,
+  ModifierSnapshot,
   OrderStatus,
+  OrderType,
   CreditNoteReason,
   QuotationStatus,
+  RecipeComponentSnapshot,
   SaleStatus,
   TaxCategory,
   TaxExemptionCode,
@@ -15,6 +18,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -243,8 +247,14 @@ export const sales = pgTable(
 
     /** Sum of `payments` rows. Below `total` on a credit sale. */
     paidAmount: money().notNull().default("0"),
-    /** total - paidAmount. Non-zero means it went on the customer's account. */
+    /** total + cashRounding - paidAmount. Non-zero means it went on the customer's account. */
     dueAmount: money().notNull().default("0"),
+    /**
+     * What cash rounding added to the bill: -0.08 when 41.58 was settled as
+     * 41.50 because the smallest coin is 25 fils. Kept apart from `total`,
+     * which is the tax document's figure and must not move with the coins.
+     */
+    cashRounding: money().notNull().default("0"),
 
     /** Points at the original sale when this row is a return. */
     returnOfSaleId: uuid().references((): AnyPgColumn => sales.id, {
@@ -259,6 +269,29 @@ export const sales = pgTable(
 
     notes: text(),
     createdBy: uuid().references(() => users.id, { onDelete: "set null" }),
+
+    /**
+     * RESTAURANT — every column null on a retail sale.
+     *
+     * `orderNumber` is what the counter calls out ("42"), minted on the
+     * terminal so it works offline; `saleNumber` stays the tax document's
+     * number. The service charge is already inside `total` and `taxAmount`
+     * (calculateDocument's `charges`); it is kept apart here because a tax
+     * invoice shows it as its own charge. A tip is NOT in `total`: it isn't
+     * revenue and carries no VAT, it is paid on top and belongs to staff.
+     */
+    orderType: varchar({ length: 20 }).$type<OrderType>(),
+    orderNumber: varchar({ length: 20 }),
+    covers: integer(),
+    serviceChargePercent: percent(),
+    serviceChargeAmount: money(),
+    serviceChargeTax: money(),
+    /** The VAT treatment the charge was taxed under, frozen like a line's (rule 5). */
+    serviceChargeTaxPercent: percent(),
+    serviceChargeTaxCategory: varchar({ length: 2 }).$type<TaxCategory>(),
+    tipAmount: money(),
+    /** Restaurant: the open bill this sale settled (all or part of). No FK: dining_tabs lives in restaurant.ts, which already points here. */
+    tabId: uuid(),
 
     /**
      * OFFLINE ORIGIN
@@ -329,6 +362,23 @@ export const saleItems = pgTable(
      * an ordinary sale line has no disposition — it has not been returned.
      */
     returnDisposition: varchar({ length: 10 }).$type<"restock" | "scrap">(),
+
+    /**
+     * Restaurant: the modifiers chosen, as they were. Their prices are already
+     * in `unitPrice`; this is what the receipt and the kitchen print under the
+     * dish, and what a report counts. Null on a retail line.
+     */
+    modifiers: jsonb().$type<ModifierSnapshot[]>(),
+    /** Free text for the kitchen: "no onion", "well done". */
+    kitchenNote: text(),
+    /** Restaurant: the open-bill item this line paid for. */
+    tabItemId: uuid(),
+    /**
+     * Restaurant: the ingredients one unit of this line used, from its recipe
+     * and its options' recipes. What a void or a return puts back. Null when
+     * nothing had a recipe.
+     */
+    components: jsonb().$type<RecipeComponentSnapshot[]>(),
     ...timestamps(),
   },
   (t) => [

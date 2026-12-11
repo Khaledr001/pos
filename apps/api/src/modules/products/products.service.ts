@@ -436,6 +436,19 @@ export class ProductsService {
       if (!updated) throw new AppError(ERROR_CODES.PRODUCT_NOT_FOUND, `Product ${id} not found`);
 
       /**
+       * The till's copy of a variant carries its category's name and, for a
+       * restaurant, the kitchen station it inherits from the category. Both
+       * live on the product, so a move re-sends the variants or the till
+       * keeps the old ones.
+       */
+      if (dto.categoryId !== undefined && dto.categoryId !== existing.categoryId) {
+        await tx
+          .update(schema.productVariants)
+          .set({ updatedAt: new Date() })
+          .where(eq(schema.productVariants.productId, id));
+      }
+
+      /**
        * Renaming the product, or retranslating it, changes what the POS and
        * the bot match on — so every variant's key has to be rebuilt.
        *
@@ -940,6 +953,8 @@ export class ProductsService {
           productName: schema.products.name,
           taxRate: schema.products.taxRate,
           taxCategory: schema.products.taxCategory,
+          /** False on a dish or a service: the screen must not refuse it for showing no stock. */
+          isStockTracked: schema.products.isStockTracked,
           unitAbbr: schema.units.abbreviation,
           categoryName: schema.categories.name,
           imageUrl: schema.productVariants.imageUrl,

@@ -11,9 +11,10 @@ import { SyncService } from "./sync.service.js";
  */
 import { CustomersModule } from "../customers/customers.module.js";
 import { QuotationsModule } from "../quotations/quotations.module.js";
+import { RestaurantModule } from "../restaurant/restaurant.module.js";
 
 @Module({
-  imports: [SalesModule, CashRegisterModule, CustomersModule, QuotationsModule],
+  imports: [SalesModule, CashRegisterModule, CustomersModule, QuotationsModule, RestaurantModule],
   controllers: [SyncController],
   providers: [SyncService],
 })

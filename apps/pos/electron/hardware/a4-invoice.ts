@@ -1,4 +1,5 @@
 import { renderTaxDocument, type TaxDocumentInput } from "@devsfleet/pdf-documents";
+import { Money } from "@devsfleet/shared-utils";
 import type { ReceiptBusiness, ReceiptSale } from "./receipt-template.js";
 
 /**
@@ -27,8 +28,19 @@ export function renderA4Invoice(
     customer?: TaxDocumentInput["customer"];
   } = {},
 ): Promise<Buffer> {
-  const paid = sale.payments.reduce((sum, p) => sum + Number(p.amount || "0"), 0);
-  const due = Math.max(0, Number(sale.total || "0") - paid);
+  const paid = sale.payments.reduce((sum, p) => Money.add(sum, Money.toMinor(p.amount || "0")), 0n);
+  // The tenders paid the bill and the tip on top of it; only the bill is owed.
+  // Cash rounding settled the bill too: 41.58 paid as 41.50 owes nothing.
+  const due = Money.toDecimalString(
+    Money.max(
+      Money.subtract(
+        Money.add(Money.toMinor(sale.total || "0"), Money.toMinor(sale.tipAmount || "0"), Money.toMinor(sale.cashRounding || "0")),
+        paid,
+      ),
+      0n,
+    ),
+    2,
+  );
 
   const document: TaxDocumentInput = {
     kind: "invoice",
@@ -61,11 +73,21 @@ export function renderA4Invoice(
     discountAmount: sale.discountAmount,
     taxAmount: sale.taxAmount,
     total: sale.total,
-    dueAmount: due.toFixed(2),
+    dueAmount: due,
     // A reprint of a duplicate is still the SAME sale, not a cancelled one —
     // "voided" is reserved for a sale actually voided at the till.
     voided: false,
     notes: options.duplicate ? "DUPLICATE — reprinted copy." : null,
+    ...(sale.serviceChargeAmount
+      ? {
+          serviceCharge: {
+            percent: sale.serviceChargePercent ?? null,
+            net: sale.serviceChargeAmount,
+            tax: sale.serviceChargeTax ?? "0",
+            taxPercent: sale.serviceChargeTaxPercent ?? "0",
+          },
+        }
+      : {}),
   };
 
   return renderTaxDocument(document);

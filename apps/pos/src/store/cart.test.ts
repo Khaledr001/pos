@@ -1,6 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import type { PosProduct, PosVariantUnit } from "../lib/pos-data.js";
-import { pickTierPrice, scaledTierPrice, useCart } from "./cart.js";
+import { DEFAULT_TENANT_SETTINGS, type RestaurantSettings } from "@devsfleet/shared-types";
+import { Money } from "@devsfleet/shared-utils";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { PosModifierChoice, PosProduct, PosVariantUnit } from "../lib/pos-data.js";
+import { appliedServiceCharge, pickTierPrice, scaledTierPrice, useCart } from "./cart.js";
+import { useTerminalConfig } from "./terminal-config.js";
 
 function product(overrides: Partial<PosProduct> = {}): PosProduct {
   return {
@@ -110,5 +113,169 @@ describe("useCart quantity-tier pricing", () => {
     expect(useCart.getState().lines).toHaveLength(1);
     expect(useCart.getState().lines[0]?.quantity).toBe("10");
     expect(useCart.getState().lines[0]?.unitPrice).toBe("8.50");
+  });
+});
+
+// -----------------------------------------------------------------------------
+// Restaurant
+// -----------------------------------------------------------------------------
+
+const RESTAURANT: RestaurantSettings = {
+  ...DEFAULT_TENANT_SETTINGS.restaurant,
+  enabled: true,
+  serviceCharge: { percent: 10, orderTypes: ["dine_in"], taxable: true, minCovers: 0 },
+};
+const PRICING = { taxMode: "exclusive" as const, decimals: 2, defaultTaxRate: 5, taxEnabled: true };
+const BURGER = product({ id: "burger", sellingPrice: "30.00", stock: "0", isStockTracked: false });
+const CHEESE: PosModifierChoice = { modifierId: "m1", groupId: "g1", groupName: "Extras", name: "Cheese", priceDelta: "4.00" };
+const amount = (v: bigint) => Money.toDecimalString(v, 2);
+
+describe("cart — restaurant", () => {
+  beforeEach(() => {
+    useCart.getState().clear();
+    useTerminalConfig.setState({ pricing: PRICING, restaurant: RESTAURANT });
+  });
+  afterEach(() => {
+    useTerminalConfig.setState({ pricing: null, restaurant: null });
+  });
+
+  it("prices a retail cart exactly as before while the module is off", () => {
+    useTerminalConfig.setState({ pricing: null, restaurant: null });
+    useCart.getState().addProduct(product(), "2");
+    const totals = useCart.getState().totals();
+    expect(amount(totals.total)).toBe("21.00");
+    expect(totals.charges).toEqual([]);
+  });
+
+  it("prices in the tenant's own tax mode once the server has said so", () => {
+    useTerminalConfig.setState({ pricing: { ...PRICING, taxMode: "inclusive" }, restaurant: null });
+    useCart.getState().addProduct(product({ sellingPrice: "10.50" }), "1");
+    const totals = useCart.getState().totals();
+    // VAT comes out of the menu price rather than on top of it.
+    expect(amount(totals.total)).toBe("10.50");
+    expect(amount(totals.taxAmount)).toBe("0.50");
+  });
+
+  it("sells a dish with no stock figure, because it has no shelf", () => {
+    useCart.getState().addProduct(BURGER, "3");
+    expect(useCart.getState().lines[0]?.quantity).toBe("3");
+  });
+
+  it("adds an option's price to the dish and keeps it a line of its own", () => {
+    useCart.getState().addProduct(BURGER, "1", { modifiers: [CHEESE] });
+    useCart.getState().addProduct(BURGER, "1");
+    const { lines } = useCart.getState();
+    expect(lines).toHaveLength(2);
+    // The line keeps the dish's own price; the option is added when priced.
+    expect(lines[0]?.unitPrice).toBe("30.00");
+    useCart.getState().setOrderType("takeaway");
+    expect(amount(useCart.getState().totals().subtotal)).toBe("64.00");
+  });
+
+  it("adds the service charge on a dine-in bill, with its VAT", () => {
+    useCart.getState().addProduct(BURGER, "2");
+    const totals = useCart.getState().totals();
+    expect(amount(totals.subtotal)).toBe("60.00");
+    expect(amount(totals.chargeAmount)).toBe("6.00");
+    expect(amount(totals.taxAmount)).toBe("3.30");
+    expect(amount(totals.total)).toBe("69.30");
+  });
+
+  it("charges none on a takeaway, or below the minimum party size", () => {
+    useCart.getState().addProduct(BURGER, "1");
+    useCart.getState().setOrderType("takeaway");
+    expect(useCart.getState().totals().charges).toEqual([]);
+
+    useTerminalConfig.setState({ restaurant: { ...RESTAURANT, serviceCharge: { ...RESTAURANT.serviceCharge, minCovers: 6 } } });
+    useCart.getState().setOrderType("dine_in");
+    useCart.getState().setCovers(4);
+    expect(useCart.getState().totals().charges).toEqual([]);
+    useCart.getState().setCovers(6);
+    expect(useCart.getState().totals().charges).toHaveLength(1);
+  });
+
+  it("drops the charge once waived, and a new order type undoes the waiver", () => {
+    useCart.getState().addProduct(BURGER, "1");
+    useCart.getState().setServiceChargeWaived(true);
+    expect(appliedServiceCharge(useCart.getState(), useTerminalConfig.getState())).toBe(0);
+    useCart.getState().setOrderType("dine_in");
+    expect(appliedServiceCharge(useCart.getState(), useTerminalConfig.getState())).toBe(10);
+  });
+
+  it("keeps the restaurant state through hold and restore", () => {
+    useCart.getState().addProduct(BURGER, "1", { modifiers: [CHEESE], kitchenNote: "no onion" });
+    useCart.getState().setOrderType("takeaway");
+    useCart.getState().setCovers(2);
+    const held = useCart.getState().snapshot();
+    useCart.getState().clear();
+    useCart.getState().restore(held);
+    const state = useCart.getState();
+    expect(state.orderType).toBe("takeaway");
+    expect(state.covers).toBe(2);
+    expect(state.lines[0]?.modifiers).toEqual([CHEESE]);
+    expect(state.lines[0]?.kitchenNote).toBe("no onion");
+  });
+});
+
+describe("paying an open bill", () => {
+  const item = {
+    localId: "item-1",
+    tabLocalId: "tab-1",
+    variantId: "v-burger",
+    productName: "Burger",
+    variantName: null,
+    sku: "BRG",
+    quantity: "2",
+    unitPrice: "30.00",
+    taxPercent: "5",
+    modifiers: [],
+    kitchenNote: null,
+    seat: 1,
+    course: null,
+    addedBy: null,
+    addedAt: "2026-12-11T12:00:00.000Z",
+    sentAt: "2026-12-11T12:01:00.000Z",
+    voidedAt: null,
+    voidReason: null,
+    compedAt: null,
+    compReason: null,
+    settled: false,
+  };
+
+  beforeEach(() => useCart.getState().clear());
+
+  it("holds the bill's items as ordered: quantity and price can't change, a comp stays at 100% off", async () => {
+    const { cartLinesFor } = await import("../lib/tabs.js");
+    const config = { pricing: null, restaurant: null };
+    const lines = cartLinesFor([item, { ...item, localId: "item-2", compedAt: "2026-12-11T12:05:00.000Z", compReason: "Long wait" }], config);
+    useCart.getState().loadTab({ localId: "tab-1", title: "Table 4" }, lines, { orderType: "dine_in", covers: 2 });
+
+    const cart = useCart.getState();
+    cart.setQuantity("item-1", "5");
+    cart.adjustQuantity("item-1", 1);
+    cart.setUnitPrice("item-1", "1.00");
+    cart.setLineDiscount("item-2", "0");
+
+    const after = useCart.getState();
+    expect(after.lines[0]).toMatchObject({ quantity: "2", unitPrice: "30.00", tabItemLocalId: "item-1" });
+    expect(after.lines[1]).toMatchObject({ discountPercent: "100", comped: true });
+    expect(after.tab).toEqual({ localId: "tab-1", title: "Table 4" });
+    expect(Money.toDecimalString(after.totals().subtotal, 2)).toBe("60.00");
+
+    // Taking a line off leaves the item on the bill: it's just not paid now.
+    after.removeLine("item-1");
+    expect(useCart.getState().lines.map((l) => l.tabItemLocalId)).toEqual(["item-2"]);
+  });
+
+  it("forgets the bill when cleared, and a held copy of its lines is a plain sale", async () => {
+    const { cartLinesFor } = await import("../lib/tabs.js");
+    useCart.getState().loadTab({ localId: "tab-1", title: "Table 4" }, cartLinesFor([item], { pricing: null, restaurant: null }), { orderType: "dine_in", covers: 2 });
+    const snapshot = useCart.getState().snapshot();
+    useCart.getState().clear();
+    expect(useCart.getState().tab).toBeNull();
+
+    useCart.getState().restore(snapshot);
+    expect(useCart.getState().tab).toBeNull();
+    expect(useCart.getState().lines[0]?.tabItemLocalId).toBeUndefined();
   });
 });

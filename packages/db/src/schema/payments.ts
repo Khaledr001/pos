@@ -53,6 +53,14 @@ export const payments = pgTable(
     tenderedAmount: money(),
     changeAmount: money(),
 
+    /**
+     * Restaurant: the part of this tender that was a tip, ON TOP of `amount`.
+     * Kept out of `amount` so a sale's payments still add up to what the sale
+     * took (`paidAmount`); a tip is staff's money, not the shop's revenue. A
+     * cash tip is in the drawer; a card tip is owed out of it to staff.
+     */
+    tipAmount: money(),
+
     /** Card auth code, transfer reference, cheque number. */
     reference: varchar({ length: 100 }),
     /** Cheque clearing date, for post-dated cheques. */

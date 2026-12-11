@@ -302,8 +302,9 @@ export class CashRegisterService {
 
       const [counted] = await tx.select({ value: count() }).from(schema.cashSessions).where(where);
 
+      // A cash tip is in the drawer too (restaurant; tip_amount is null elsewhere).
       const cashSales = sql<string>`(
-        SELECT coalesce(sum(${schema.payments.amount}), 0) FROM ${schema.payments}
+        SELECT coalesce(sum(${schema.payments.amount} + coalesce(${schema.payments.tipAmount}, 0)), 0) FROM ${schema.payments}
         WHERE ${schema.payments.cashSessionId} = ${schema.cashSessions.id}
           AND ${schema.payments.method} = 'cash'
       )`;
@@ -479,9 +480,10 @@ export class CashRegisterService {
         ),
       );
 
+    // A cash tip lands in the drawer with the payment it came on.
     const [sales] = await tx
       .select({
-        total: sql<string>`coalesce(sum(amount), 0)::text`,
+        total: sql<string>`coalesce(sum(amount + coalesce(tip_amount, 0)), 0)::text`,
       })
       .from(schema.payments)
       .where(

@@ -1,4 +1,4 @@
-import type { SyncStatusSnapshot } from "@devsfleet/shared-types";
+import type { RestaurantSettings, SyncPricingInfo, SyncStatusSnapshot } from "@devsfleet/shared-types";
 import type { BrowserWindow, IpcMain } from "electron";
 import { getDatabase } from "../db/sqlite.js";
 import {
@@ -9,6 +9,7 @@ import {
   setState,
   settleOutboxItem,
 } from "../db/repositories.js";
+import { applyDiningTombstone, applyPulledDiningRecord, replayPendingTabChanges } from "../db/tabs.js";
 import { ApiError, authorized, deviceId, isAuthenticated, ping } from "./api-client.js";
 
 /**
@@ -32,8 +33,11 @@ import { ApiError, authorized, deviceId, isAuthenticated, ping } from "./api-cli
  */
 
 const PULL_PAGE_LIMIT = 500;
+const RESTAURANT_INTERVAL_MS = 5_000;
 
 let timer: NodeJS.Timeout | null = null;
+/** No cycle has finished since the till started, so "offline" is only a default. */
+let untried = true;
 let cycleInFlight: Promise<SyncStatusSnapshot> | null = null;
 let getWindow: () => BrowserWindow | null = () => null;
 
@@ -68,18 +72,40 @@ export function registerSyncHandlers(
   ipcMain.handle("sync:status", () => emit());
   ipcMain.handle("sync:now", () => runCycle());
 
+  scheduleNext();
+}
+
+/**
+ * The next cycle, re-timed after every one.
+ *
+ * A restaurant's tills share open tables and order numbers through the server,
+ * so while the module is on and the server answers, they sync every few
+ * seconds. Offline there is nothing to gain from asking more often, and a
+ * retail till keeps the ordinary interval.
+ */
+function scheduleNext(): void {
   const interval = Number(process.env.POS_SYNC_INTERVAL_MS ?? 30_000);
-  timer = setInterval(() => {
-    void runCycle().catch(() => {
-      // Reported through status; an unhandled rejection here would take down
-      // the main process and with it the till.
-    });
-  }, interval);
+  const restaurantOn = getState("restaurant_settings") !== null;
+  // Until a first cycle has answered, the till is not known to be offline: a
+  // restaurant till that waited the full interval after every restart would
+  // show the other tills' bills half a minute late.
+  const delay = restaurantOn && (status.online || untried) ? Math.min(interval, RESTAURANT_INTERVAL_MS) : interval;
+  timer = setTimeout(() => {
+    untried = false;
+    void runCycle()
+      .catch(() => {
+        // Reported through status; an unhandled rejection here would take down
+        // the main process and with it the till.
+      })
+      .finally(() => {
+        if (timer) scheduleNext();
+      });
+  }, delay);
 }
 
 export function stopSyncEngine(): void {
   if (timer) {
-    clearInterval(timer);
+    clearTimeout(timer);
     timer = null;
   }
 }
@@ -198,6 +224,9 @@ async function pullChanges(): Promise<void> {
         currency: string;
         taxLabel: string;
       };
+      /** Absent from a server older than the restaurant module. */
+      pricing?: SyncPricingInfo;
+      restaurant?: RestaurantSettings | null;
     }>("/sync/pull", {
       deviceId: deviceId(),
       since: getState("checkpoint"),
@@ -212,6 +241,13 @@ async function pullChanges(): Promise<void> {
     // The seller's own identity for a compliant tax invoice header — read by
     // the receipt template, which has no other way to know it offline.
     setState("business_info", JSON.stringify(response.business));
+    // The tenant's real tax mode and decimals, so a till prices a VAT-inclusive
+    // menu the way the server will. An older server sends neither, and the
+    // terminal keeps whatever it last knew.
+    if (response.pricing) setState("pricing_info", JSON.stringify(response.pricing));
+    if (response.restaurant !== undefined) {
+      setState("restaurant_settings", response.restaurant ? JSON.stringify(response.restaurant) : null);
+    }
     emit({ lastPullAt: new Date().toISOString(), lastCheckpoint: response.checkpoint });
 
     if (!response.hasMore) return;
@@ -246,6 +282,12 @@ function applyChanges(
       applyRecord(change.entity, change.id, change.record);
     }
 
+    // The server's view of a bill doesn't yet include what this till hasn't
+    // pushed; put that back on top before anyone sees the bill.
+    if (changes.some((change) => change.entity === "dining_tab" || change.entity === "dining_tab_item")) {
+      replayPendingTabChanges(db);
+    }
+
     db.prepare(
       `INSERT INTO device_state (key, value) VALUES ('checkpoint', ?)
        ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
@@ -255,6 +297,7 @@ function applyChanges(
 
 function applyTombstone(entity: string, id: string): void {
   const db = getDatabase();
+  if (applyDiningTombstone(db, entity, id)) return;
 
   const table = {
     product: "variants",
@@ -263,6 +306,10 @@ function applyTombstone(entity: string, id: string): void {
     category: null,
     unit: null,
     variant_unit: null,
+    modifier_group: "modifier_groups",
+    modifier: "modifiers",
+    product_modifier_group: "product_modifier_groups",
+    kitchen_station: "kitchen_stations",
   }[entity];
   if (table) db.prepare(`DELETE FROM ${table} WHERE id = ?`).run(id);
 
@@ -274,6 +321,7 @@ function applyTombstone(entity: string, id: string): void {
 
 function applyRecord(entity: string, id: string, record: Record<string, unknown>): void {
   const db = getDatabase();
+  if (applyPulledDiningRecord(db, entity, id, record)) return;
   const text = (value: unknown): string | null =>
     value === null || value === undefined ? null : String(value);
 
@@ -282,15 +330,16 @@ function applyRecord(entity: string, id: string, record: Record<string, unknown>
       db.prepare(
         `INSERT INTO variants
            (id, product_id, sku, barcode, product_name, variant_name, search_key,
-            unit_abbr, category_name, tax_rate, min_stock, is_stock_tracked, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+            unit_abbr, category_name, tax_rate, min_stock, is_stock_tracked, kitchen_station, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
          ON CONFLICT(id) DO UPDATE SET
            product_id = excluded.product_id, sku = excluded.sku,
            barcode = excluded.barcode, product_name = excluded.product_name,
            variant_name = excluded.variant_name, search_key = excluded.search_key,
            unit_abbr = excluded.unit_abbr, category_name = excluded.category_name,
            tax_rate = excluded.tax_rate, min_stock = excluded.min_stock,
-           is_stock_tracked = excluded.is_stock_tracked, updated_at = datetime('now')`,
+           is_stock_tracked = excluded.is_stock_tracked, kitchen_station = excluded.kitchen_station,
+           updated_at = datetime('now')`,
       ).run(
         id,
         text(record.productId),
@@ -304,6 +353,7 @@ function applyRecord(entity: string, id: string, record: Record<string, unknown>
         text(record.taxRate),
         text(record.minStock),
         record.isStockTracked === false ? 0 : 1,
+        text(record.kitchenStation),
       );
       return;
 
@@ -424,6 +474,57 @@ function applyRecord(entity: string, id: string, record: Record<string, unknown>
         JSON.stringify(record.permissions ?? []),
         text(record.pinHash),
         text(record.maxDiscountPercent) ?? "0",
+      );
+      return;
+
+    case "modifier_group":
+      db.prepare(
+        `INSERT INTO modifier_groups (id, name, min_select, max_select, sort_order, updated_at)
+         VALUES (?, ?, ?, ?, ?, datetime('now'))
+         ON CONFLICT(id) DO UPDATE SET
+           name = excluded.name, min_select = excluded.min_select,
+           max_select = excluded.max_select, sort_order = excluded.sort_order,
+           updated_at = datetime('now')`,
+      ).run(id, text(record.name) ?? "", Number(record.minSelect ?? 0), Number(record.maxSelect ?? 1), Number(record.sortOrder ?? 0));
+      return;
+
+    case "modifier":
+      db.prepare(
+        `INSERT INTO modifiers (id, group_id, name, price_delta, sort_order, updated_at)
+         VALUES (?, ?, ?, ?, ?, datetime('now'))
+         ON CONFLICT(id) DO UPDATE SET
+           group_id = excluded.group_id, name = excluded.name,
+           price_delta = excluded.price_delta, sort_order = excluded.sort_order,
+           updated_at = datetime('now')`,
+      ).run(id, text(record.groupId), text(record.name) ?? "", text(record.priceDelta) ?? "0", Number(record.sortOrder ?? 0));
+      return;
+
+    case "product_modifier_group":
+      db.prepare(
+        `INSERT INTO product_modifier_groups (id, product_id, group_id, sort_order, updated_at)
+         VALUES (?, ?, ?, ?, datetime('now'))
+         ON CONFLICT(id) DO UPDATE SET
+           product_id = excluded.product_id, group_id = excluded.group_id,
+           sort_order = excluded.sort_order, updated_at = datetime('now')`,
+      ).run(id, text(record.productId), text(record.groupId), Number(record.sortOrder ?? 0));
+      return;
+
+    case "kitchen_station":
+      db.prepare(
+        `INSERT INTO kitchen_stations (id, code, name, printer_address, paper_width, copies, sort_order, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
+         ON CONFLICT(id) DO UPDATE SET
+           code = excluded.code, name = excluded.name, printer_address = excluded.printer_address,
+           paper_width = excluded.paper_width, copies = excluded.copies,
+           sort_order = excluded.sort_order, updated_at = datetime('now')`,
+      ).run(
+        id,
+        text(record.code) ?? "",
+        text(record.name) ?? "",
+        text(record.printerAddress),
+        Number(record.paperWidth) === 58 ? 58 : 80,
+        Math.min(Math.max(Number(record.copies ?? 1) || 1, 1), 5),
+        Number(record.sortOrder ?? 0),
       );
       return;
 

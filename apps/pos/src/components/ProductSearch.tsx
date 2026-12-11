@@ -86,8 +86,8 @@ export function ProductSearch({
   }, [highlighted, viewMode]);
 
   function handlePick(product: PosProduct) {
-    const stock = Number(product.stock);
-    if (stock <= 0) return; // Out of stock cannot be selected!
+    // Out of stock cannot be selected. A dish or a service has no stock to run out of.
+    if (product.isStockTracked !== false && Number(product.stock) <= 0) return;
     onPick(product);
     setQuery("");
     inputRef.current?.focus();
@@ -201,7 +201,8 @@ export function ProductSearch({
           <div className="space-y-1">
             {results.map((product, index) => {
               const stock = Number(product.stock);
-              const isOutOfStock = stock <= 0;
+              const untracked = product.isStockTracked === false;
+              const isOutOfStock = !untracked && stock <= 0;
               const active = index === highlighted;
 
               return (
@@ -239,14 +240,18 @@ export function ProductSearch({
                       <span>·</span>
                       <span
                         className={
-                          isOutOfStock
+                          untracked
+                            ? "font-medium text-(--pos-text-3)"
+                            : isOutOfStock
                             ? "font-bold text-signal-red"
                             : stock < 10
                               ? "font-semibold text-signal-amber"
                               : "font-medium text-signal-green"
                         }
                       >
-                        {isOutOfStock
+                        {untracked
+                          ? "Made to order"
+                          : isOutOfStock
                           ? "Out of Stock"
                           : `${fmtQuantity(product.stock)} ${product.unitAbbr} in stock`}
                       </span>
@@ -292,7 +297,8 @@ export function ProductSearch({
           <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5">
             {results.map((product, index) => {
               const stock = Number(product.stock);
-              const isOutOfStock = stock <= 0;
+              const untracked = product.isStockTracked === false;
+              const isOutOfStock = !untracked && stock <= 0;
               const active = index === highlighted;
 
               return (
@@ -319,14 +325,16 @@ export function ProductSearch({
                       <span
                         className={[
                           "text-[9px] font-bold px-1.5 py-0.2 rounded-md shrink-0",
-                          isOutOfStock
+                          untracked
+                            ? "bg-(--pos-raised) text-(--pos-text-3) border border-(--pos-border)"
+                            : isOutOfStock
                             ? "bg-signal-red/10 text-signal-red border border-signal-red/30"
                             : stock < 10
                               ? "bg-signal-amber/10 text-signal-amber border border-signal-amber/30"
                               : "bg-signal-green/10 text-signal-green border border-signal-green/30",
                         ].join(" ")}
                       >
-                        {isOutOfStock ? "Out of Stock" : `${fmtQuantity(product.stock)} ${product.unitAbbr}`}
+                        {untracked ? "Made to order" : isOutOfStock ? "Out of Stock" : `${fmtQuantity(product.stock)} ${product.unitAbbr}`}
                       </span>
                     </div>
 

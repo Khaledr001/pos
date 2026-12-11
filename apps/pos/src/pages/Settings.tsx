@@ -2,9 +2,11 @@ import type { PrintFormat, SyncStatusSnapshot } from "@devsfleet/shared-types";
 import {
   AlertTriangle,
   CheckCircle2,
+  ChefHat,
   Copy,
   Cpu,
   HardDrive,
+  Hash,
   Loader2,
   LogOut,
   Moon,
@@ -24,10 +26,12 @@ import {
   dataMode,
   hasBridge,
   posData,
+  type KitchenStatus,
   type PosSaleReceipt,
 } from "../lib/pos-data.js";
 import { applyTheme, type PosTheme } from "../main.js";
 import { useAuth } from "../store/auth.js";
+import { useRestaurant } from "../store/terminal-config.js";
 
 /**
  * Terminal Settings & Diagnostics.
@@ -433,6 +437,9 @@ export function Settings() {
                 </div>
               </Section>
 
+              <OrderNumbering />
+              <KitchenPrinters />
+
               {/* Sync Status */}
               <Section title="Sync & Connectivity" icon={RefreshCw}>
                 <div className="divide-y divide-(--pos-border)/60">
@@ -787,6 +794,140 @@ export function Settings() {
 }
 
 // ── Helper Sub-Components ─────────────────────────────────────────────────────
+
+/**
+ * Restaurant only: each till numbers its own orders, so two tills in one shop
+ * need different prefixes (A-042, B-042) or the kitchen calls one number twice.
+ */
+function OrderNumbering() {
+  const restaurant = useRestaurant();
+  const [prefix, setPrefix] = useState("");
+  const [saved, setSaved] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!restaurant || !hasBridge()) return;
+    void window.devsfleet.terminal.orderPrefix().then((value) => {
+      setPrefix(value);
+      setSaved(value);
+    });
+  }, [restaurant]);
+
+  if (!restaurant || !hasBridge()) return null;
+
+  async function save() {
+    const stored = await window.devsfleet.terminal.setOrderPrefix(prefix);
+    setPrefix(stored);
+    setSaved(stored);
+  }
+
+  return (
+    <Section title="Order Numbers" icon={Hash}>
+      <label htmlFor="order-prefix" className="block text-xs text-(--pos-text-3)">
+        Prefix for this till's order numbers. Give every till in the shop a different one.
+      </label>
+      <div className="flex items-center gap-2">
+        <input
+          id="order-prefix"
+          value={prefix}
+          onChange={(e) => setPrefix(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3))}
+          placeholder="A"
+          autoComplete="off"
+          className="field num w-24 border-(--pos-border) bg-(--pos-raised) text-center text-sm font-bold text-(--pos-text)"
+        />
+        <span className="num text-xs text-(--pos-text-3)">Next: {prefix ? `${prefix}-` : ""}001 each morning</span>
+        <button
+          type="button"
+          className="btn btn-ghost ml-auto border border-(--pos-border) text-xs"
+          disabled={prefix === saved}
+          onClick={() => void save()}
+        >
+          Save
+        </button>
+      </div>
+    </Section>
+  );
+}
+
+/**
+ * Restaurant only. Stations and their printer addresses are set in the admin
+ * panel and arrive by sync; this is where someone standing at the till checks
+ * that each printer actually answers.
+ */
+function KitchenPrinters() {
+  const restaurant = useRestaurant();
+  const [status, setStatus] = useState<KitchenStatus | null>(null);
+  const [testing, setTesting] = useState<string | null>(null);
+  const [results, setResults] = useState<Record<string, { ok: boolean; text: string }>>({});
+
+  useEffect(() => {
+    if (!restaurant || !hasBridge()) return;
+    void window.devsfleet.kitchen.status().then(setStatus);
+  }, [restaurant]);
+
+  if (!restaurant || !hasBridge()) return null;
+
+  async function test(code: string) {
+    setTesting(code);
+    try {
+      await window.devsfleet.kitchen.test(code);
+      setResults((r) => ({ ...r, [code]: { ok: true, text: "Test ticket printed." } }));
+    } catch (err) {
+      const text = err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : "Printing failed.";
+      setResults((r) => ({ ...r, [code]: { ok: false, text } }));
+    } finally {
+      setTesting(null);
+    }
+  }
+
+  const stations = status?.stations ?? [];
+  return (
+    <Section title="Kitchen Printers" icon={ChefHat}>
+      {stations.length === 0 ? (
+        <p className="text-xs text-(--pos-text-3)">
+          No kitchen stations at this branch yet. Add them in the admin panel under Restaurant → Kitchen Printers; they
+          reach this till on the next sync.
+        </p>
+      ) : (
+        <ul className="divide-y divide-(--pos-border)">
+          {stations.map((station) => {
+            const waiting = status?.waiting.find((w) => w.stationCode === station.code);
+            const result = results[station.code];
+            return (
+              <li key={station.id} className="flex flex-wrap items-center gap-3 py-2.5 text-xs">
+                <div className="min-w-0 flex-1">
+                  <span className="block font-semibold text-(--pos-text)">{station.name}</span>
+                  <span className="num block truncate font-mono text-[11px] text-(--pos-text-3)">
+                    {station.printerAddress ?? "No printer set"} · {station.paperWidth}mm
+                    {station.copies > 1 ? ` · ${station.copies} copies` : ""}
+                  </span>
+                  {waiting && (
+                    <span className="block text-[11px] font-semibold text-signal-amber">
+                      {waiting.count} ticket{waiting.count === 1 ? "" : "s"} waiting
+                    </span>
+                  )}
+                  {result && (
+                    <span className={cn("block text-[11px] font-semibold", result.ok ? "text-signal-green" : "text-signal-red")}>
+                      {result.text}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-ghost border border-(--pos-border) text-xs"
+                  disabled={!station.printerAddress || testing !== null}
+                  onClick={() => void test(station.code)}
+                >
+                  {testing === station.code ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Printer className="size-3.5" aria-hidden />}
+                  Test print
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Section>
+  );
+}
 
 function Section({
   title,

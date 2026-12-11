@@ -1,4 +1,4 @@
-import { and, eq, isNull, or, schema, sql } from "@devsfleet/db";
+import { and, eq, inArray, isNull, or, schema, sql } from "@devsfleet/db";
 import type {
   SyncPullChange,
   SyncPullRequest,
@@ -6,6 +6,7 @@ import type {
   SyncPushRequest,
   SyncPushResponse,
   SyncPushResult,
+  SyncWarning,
 } from "@devsfleet/shared-types";
 import { hasPermission, resolveTenantSettings, type Permission } from "@devsfleet/shared-types";
 import { AppError, ERROR_CODES } from "@devsfleet/shared-utils";
@@ -13,6 +14,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { z } from "zod";
 import { zMoney } from "../../common/validation/money.js";
 import { RequestContext } from "../../common/context/request-context.js";
+import { restaurantActive } from "../restaurant/pricing.js";
 import { TenantDatabase } from "../../database/tenant-database.service.js";
 import { CashMovementSchema, OpenSessionSchema } from "../cash-register/dto.js";
 import { CashRegisterService } from "../cash-register/cash-register.service.js";
@@ -22,6 +24,14 @@ import { CustomersService } from "../customers/customers.service.js";
 import { QuotationsService } from "../quotations/quotations.service.js";
 import { CreateCustomerSchema, RecordPaymentSchema } from "../customers/dto.js";
 import { CreateQuotationSchema } from "../quotations/dto.js";
+import { TabsService } from "../restaurant/tabs.service.js";
+import {
+  AddTabItemPayloadSchema,
+  OpenTabPayloadSchema,
+  TabChangePayloadSchema,
+  TabItemChangePayloadSchema,
+} from "../restaurant/tabs-dto.js";
+import { TabNotYetSyncedError } from "../restaurant/tab-settlement.js";
 
 /**
  * The POS sync engine, server side.
@@ -83,6 +93,12 @@ const PUSH_PERMISSIONS: Partial<
   // route for why receiving a repayment is `payment:write` and not the
   // credit-GRANTING permission it used to demand.
   customer_payment: ["payment:write"],
+  // Restaurant bills. A void or a comp needs more, decided per item by
+  // TabsService: the user's own permission or a manager's signed grant.
+  dining_tab: ["restaurant:order"],
+  dining_tab_item: ["restaurant:order"],
+  dining_tab_change: ["restaurant:order"],
+  dining_tab_item_change: ["restaurant:order"],
 };
 
 /**
@@ -128,6 +144,7 @@ export class SyncService {
     private readonly cash: CashRegisterService,
     private readonly customers: CustomersService,
     private readonly quotations: QuotationsService,
+    private readonly tabs: TabsService,
   ) {}
 
   /**
@@ -146,7 +163,7 @@ export class SyncService {
 
     for (const item of ordered) {
       try {
-        results.push(await this.applyItem(item, device.branchId));
+        results.push(await this.applyItem(item, device.branchId, device.id));
       } catch (error) {
         const isBusiness = error instanceof AppError;
 
@@ -235,6 +252,7 @@ export class SyncService {
     );
     const settings = resolveTenantSettings(tenantRow?.settings);
     const defaultTaxRate = String(settings.tax.defaultRate);
+    const restaurantOn = restaurantActive(settings, RequestContext.requireUser().planId);
 
     /**
      * Wanted by the terminal AND permitted to this principal.
@@ -357,6 +375,20 @@ export class SyncService {
             isStockTracked: schema.products.isStockTracked,
             unitAbbr: schema.units.abbreviation,
             categoryName: schema.categories.name,
+            /**
+             * Restaurant: where this dish prints — its own station, else the
+             * nearest category up its path that names one. Resolved here so a
+             * till never needs the category tree; the kitchen service re-sends
+             * the variants a routing change affects. Null for retail.
+             */
+            kitchenStation: restaurantOn
+              ? sql<string | null>`coalesce(${schema.products.kitchenStation}, (
+                  SELECT c2.kitchen_station FROM categories c2
+                  WHERE c2.kitchen_station IS NOT NULL AND c2.deleted_at IS NULL
+                    AND (${schema.categories.path} = c2.path OR ${schema.categories.path} LIKE c2.path || '/%')
+                  ORDER BY c2.depth DESC LIMIT 1
+                ))`
+              : sql<string | null>`NULL`,
           })
           .from(schema.productVariants)
           .innerJoin(schema.products, eq(schema.productVariants.productId, schema.products.id))
@@ -529,6 +561,243 @@ export class SyncService {
           (r) => r.deletedAt !== null || !r.isActive,
         );
       }
+
+      // --- restaurant menu, for a tenant with the module on ------------------
+      // Catalogue data like a price: no branch scope. Switched off or retired
+      // travels as a tombstone, the same as a deactivated variant.
+      if (restaurantOn && wanted("modifier_group")) {
+        const rows = await tx
+          .select({
+            id: schema.modifierGroups.id,
+            updatedAt: schema.modifierGroups.updatedAt,
+            updatedAtRaw: sql<string>`modifier_groups.updated_at::text`,
+            deletedAt: schema.modifierGroups.deletedAt,
+            isActive: schema.modifierGroups.isActive,
+            name: schema.modifierGroups.name,
+            minSelect: schema.modifierGroups.minSelect,
+            maxSelect: schema.modifierGroups.maxSelect,
+            sortOrder: schema.modifierGroups.sortOrder,
+          })
+          .from(schema.modifierGroups)
+          .where(after("modifier_group", schema.modifierGroups))
+          .orderBy(schema.modifierGroups.updatedAt, schema.modifierGroups.id)
+          .limit(limit);
+        collect("modifier_group", rows, (r) => r, (r) => r.deletedAt !== null || !r.isActive);
+      }
+
+      if (restaurantOn && wanted("modifier")) {
+        const rows = await tx
+          .select({
+            id: schema.modifiers.id,
+            updatedAt: schema.modifiers.updatedAt,
+            updatedAtRaw: sql<string>`modifiers.updated_at::text`,
+            deletedAt: schema.modifiers.deletedAt,
+            isActive: schema.modifiers.isActive,
+            groupId: schema.modifiers.groupId,
+            name: schema.modifiers.name,
+            priceDelta: schema.modifiers.priceDelta,
+            sortOrder: schema.modifiers.sortOrder,
+          })
+          .from(schema.modifiers)
+          .where(after("modifier", schema.modifiers))
+          .orderBy(schema.modifiers.updatedAt, schema.modifiers.id)
+          .limit(limit);
+        collect("modifier", rows, (r) => r, (r) => r.deletedAt !== null || !r.isActive);
+      }
+
+      if (restaurantOn && wanted("product_modifier_group")) {
+        const rows = await tx
+          .select({
+            id: schema.productModifierGroups.id,
+            updatedAt: schema.productModifierGroups.updatedAt,
+            updatedAtRaw: sql<string>`product_modifier_groups.updated_at::text`,
+            deletedAt: schema.productModifierGroups.deletedAt,
+            productId: schema.productModifierGroups.productId,
+            groupId: schema.productModifierGroups.groupId,
+            sortOrder: schema.productModifierGroups.sortOrder,
+          })
+          .from(schema.productModifierGroups)
+          .where(after("product_modifier_group", schema.productModifierGroups))
+          .orderBy(schema.productModifierGroups.updatedAt, schema.productModifierGroups.id)
+          .limit(limit);
+        collect("product_modifier_group", rows, (r) => r, (r) => r.deletedAt !== null);
+      }
+
+      // The stations at THIS terminal's branch only: a till prints to its own
+      // kitchen, and another branch's printer addresses are none of its business.
+      if (restaurantOn && wanted("kitchen_station")) {
+        const rows = await tx
+          .select({
+            id: schema.kitchenStations.id,
+            updatedAt: schema.kitchenStations.updatedAt,
+            updatedAtRaw: sql<string>`kitchen_stations.updated_at::text`,
+            deletedAt: schema.kitchenStations.deletedAt,
+            isActive: schema.kitchenStations.isActive,
+            code: schema.kitchenStations.code,
+            name: schema.kitchenStations.name,
+            printerAddress: schema.kitchenStations.printerAddress,
+            paperWidth: schema.kitchenStations.paperWidth,
+            copies: schema.kitchenStations.copies,
+            sortOrder: schema.kitchenStations.sortOrder,
+          })
+          .from(schema.kitchenStations)
+          .where(and(after("kitchen_station", schema.kitchenStations), eq(schema.kitchenStations.branchId, device.branchId)))
+          .orderBy(schema.kitchenStations.updatedAt, schema.kitchenStations.id)
+          .limit(limit);
+        collect("kitchen_station", rows, (r) => r, (r) => r.deletedAt !== null || !r.isActive);
+      }
+
+      // --- restaurant floor plan and open bills, this terminal's branch only --
+      if (restaurantOn && wanted("dining_area")) {
+        const rows = await tx
+          .select({
+            id: schema.diningAreas.id,
+            updatedAt: schema.diningAreas.updatedAt,
+            updatedAtRaw: sql<string>`dining_areas.updated_at::text`,
+            deletedAt: schema.diningAreas.deletedAt,
+            isActive: schema.diningAreas.isActive,
+            name: schema.diningAreas.name,
+            sortOrder: schema.diningAreas.sortOrder,
+          })
+          .from(schema.diningAreas)
+          .where(and(after("dining_area", schema.diningAreas), eq(schema.diningAreas.branchId, device.branchId)))
+          .orderBy(schema.diningAreas.updatedAt, schema.diningAreas.id)
+          .limit(limit);
+        collect("dining_area", rows, (r) => r, (r) => r.deletedAt !== null || !r.isActive);
+      }
+
+      if (restaurantOn && wanted("dining_table")) {
+        const rows = await tx
+          .select({
+            id: schema.diningTables.id,
+            updatedAt: schema.diningTables.updatedAt,
+            updatedAtRaw: sql<string>`dining_tables.updated_at::text`,
+            deletedAt: schema.diningTables.deletedAt,
+            isActive: schema.diningTables.isActive,
+            areaId: schema.diningTables.areaId,
+            label: schema.diningTables.label,
+            seats: schema.diningTables.seats,
+            shape: schema.diningTables.shape,
+            x: schema.diningTables.x,
+            y: schema.diningTables.y,
+            w: schema.diningTables.w,
+            h: schema.diningTables.h,
+          })
+          .from(schema.diningTables)
+          .where(and(after("dining_table", schema.diningTables), eq(schema.diningTables.branchId, device.branchId)))
+          .orderBy(schema.diningTables.updatedAt, schema.diningTables.id)
+          .limit(limit);
+        collect("dining_table", rows, (r) => r, (r) => r.deletedAt !== null || !r.isActive);
+      }
+
+      /**
+       * Bills are written by every till at once, and `updated_at` is when the
+       * writing transaction STARTED, not when it committed. A sale settling a
+       * bill can start at :01.200 and commit at :01.900; a pull at :01.500 that
+       * saw a row stamped :01.400 would move its mark past the sale's items
+       * and never send them. So for these two the mark is held back to
+       * 30 s ago: anything newer comes again on the next pull (harmless, the
+       * till applies a row it already has as a no-op) until it is old enough
+       * that no open transaction can still be writing behind it.
+       *
+       * A full page is the exception, or a busy room would page forever.
+       */
+      const holdBack = async (entity: string, before: Mark | undefined, pageFull: boolean) => {
+        const mark = marks[entity];
+        if (!mark || pageFull) return;
+        const [row] = await tx.execute<{ cutoff: string }>(sql`SELECT (now() - interval '30 seconds')::text AS cutoff`);
+        const cutoff = (row as { cutoff: string }).cutoff;
+        if (new Date(mark.at) <= new Date(cutoff)) return;
+        marks[entity] =
+          before && new Date(before.at) > new Date(cutoff) ? before : { at: cutoff, id: EPOCH.id };
+      };
+      /** A till's first pull takes today's bills, not the restaurant's whole history. */
+      const recentOrOpen = (entity: string, status: typeof schema.diningTabs.status, updatedAt: typeof schema.diningTabs.updatedAt) =>
+        marks[entity] ? undefined : or(inArray(status, ["open", "billed"]), sql`${updatedAt} > now() - interval '1 day'`);
+
+      if (restaurantOn && wanted("dining_tab")) {
+        const before = marks.dining_tab;
+        const rows = await tx
+          .select({
+            id: schema.diningTabs.id,
+            updatedAt: schema.diningTabs.updatedAt,
+            updatedAtRaw: sql<string>`dining_tabs.updated_at::text`,
+            localId: schema.diningTabs.localId,
+            tableId: schema.diningTabs.tableId,
+            tableLabel: schema.diningTabs.tableLabel,
+            orderType: schema.diningTabs.orderType,
+            covers: schema.diningTabs.covers,
+            label: schema.diningTabs.label,
+            customerId: schema.diningTabs.customerId,
+            waiterId: schema.diningTabs.waiterId,
+            status: schema.diningTabs.status,
+            openedAt: schema.diningTabs.openedAt,
+            billedAt: schema.diningTabs.billedAt,
+            closedAt: schema.diningTabs.closedAt,
+            // Written out in full: Drizzle leaves a column unqualified in a query
+            // with no join, and inside this subquery a bare merged_into_tab_id
+            // would be m's own, so every merge would read as none.
+            mergedIntoLocalId: sql<string | null>`(SELECT m.local_id FROM dining_tabs m WHERE m.id = dining_tabs.merged_into_tab_id)`,
+          })
+          .from(schema.diningTabs)
+          .where(
+            and(
+              after("dining_tab", schema.diningTabs),
+              eq(schema.diningTabs.branchId, device.branchId),
+              recentOrOpen("dining_tab", schema.diningTabs.status, schema.diningTabs.updatedAt),
+            ),
+          )
+          .orderBy(schema.diningTabs.updatedAt, schema.diningTabs.id)
+          .limit(limit);
+        // A closed bill is sent as one, not as a tombstone: the till shows it
+        // went, and to where if it was merged.
+        collect("dining_tab", rows, (r) => r, () => false);
+        await holdBack("dining_tab", before, rows.length >= limit);
+      }
+
+      if (restaurantOn && wanted("dining_tab_item")) {
+        const before = marks.dining_tab_item;
+        const rows = await tx
+          .select({
+            id: schema.diningTabItems.id,
+            updatedAt: schema.diningTabItems.updatedAt,
+            updatedAtRaw: sql<string>`dining_tab_items.updated_at::text`,
+            localId: schema.diningTabItems.localId,
+            tabLocalId: schema.diningTabs.localId,
+            variantId: schema.diningTabItems.variantId,
+            productName: schema.diningTabItems.productName,
+            variantName: schema.diningTabItems.variantName,
+            sku: schema.diningTabItems.sku,
+            quantity: schema.diningTabItems.quantity,
+            unitPrice: schema.diningTabItems.unitPrice,
+            taxPercent: schema.diningTabItems.taxPercent,
+            modifiers: schema.diningTabItems.modifiers,
+            kitchenNote: schema.diningTabItems.kitchenNote,
+            seat: schema.diningTabItems.seat,
+            course: schema.diningTabItems.course,
+            addedBy: schema.diningTabItems.addedBy,
+            addedAt: schema.diningTabItems.addedAt,
+            sentAt: schema.diningTabItems.sentAt,
+            voidedAt: schema.diningTabItems.voidedAt,
+            voidReason: schema.diningTabItems.voidReason,
+            compedAt: schema.diningTabItems.compedAt,
+            compReason: schema.diningTabItems.compReason,
+            settledSaleId: schema.diningTabItems.settledSaleId,
+          })
+          .from(schema.diningTabItems)
+          .innerJoin(schema.diningTabs, eq(schema.diningTabs.id, schema.diningTabItems.tabId))
+          .where(
+            and(
+              after("dining_tab_item", schema.diningTabItems),
+              eq(schema.diningTabs.branchId, device.branchId),
+              recentOrOpen("dining_tab_item", schema.diningTabs.status, schema.diningTabs.updatedAt),
+            ),
+          )
+          .orderBy(schema.diningTabItems.updatedAt, schema.diningTabItems.id)
+          .limit(limit);
+        collect("dining_tab_item", rows, (r) => r, () => false);
+        await holdBack("dining_tab_item", before, rows.length >= limit);
+      }
     });
 
     return {
@@ -549,6 +818,13 @@ export class SyncService {
         branchName: branchRow?.name ?? null,
         timezone: settings.locale.timezone,
       },
+      pricing: {
+        taxMode: settings.tax.mode,
+        decimals: settings.currency.decimals,
+        defaultTaxRate: settings.tax.defaultRate,
+        taxEnabled: settings.tax.enabled,
+      },
+      restaurant: restaurantOn ? settings.restaurant : null,
     };
   }
 
@@ -557,6 +833,7 @@ export class SyncService {
   private async applyItem(
     item: SyncPushRequest["items"][number],
     branchId: string,
+    deviceId: string,
   ): Promise<SyncPushResult> {
     // The contract types this `unknown` on purpose — a terminal on an older
     // build can send anything, and `parsePayload` is what decides it is a sale.
@@ -613,11 +890,14 @@ export class SyncService {
           source: "pos",
         });
 
-        const sale = (await this.sales.create(dto)) as {
-          id: string;
-          saleNumber: string;
-          dueAmount: string;
-        };
+        let sale: { id: string; saleNumber: string; dueAmount: string; settlementWarning?: SyncWarning };
+        try {
+          sale = (await this.sales.create(dto)) as typeof sale;
+        } catch (error) {
+          // The bill it pays is still on its way up: retry, don't refuse.
+          if (error instanceof TabNotYetSyncedError) throw new Error(error.message);
+          throw error;
+        }
 
         /**
          * A sale whose drawer could not be found is still a sale.
@@ -629,14 +909,23 @@ export class SyncService {
          */
         const detached = payload.cashSessionId != null && session === null;
 
+        /**
+         * Paid for bill items another till had already settled: the money was
+         * taken, so the sale stands, and a manager is told a refund is owed.
+         */
+        const warning = sale.settlementWarning;
+        const messages = [
+          ...(detached ? ["Uploaded, but the drawer session it belonged to was not found"] : []),
+          ...(warning ? [warning.message] : []),
+        ];
+
         return {
           localId: item.localId,
-          outcome: detached ? "applied_with_warning" : "applied",
+          outcome: messages.length > 0 ? "applied_with_warning" : "applied",
           serverId: sale.id,
           documentNumber: sale.saleNumber,
-          ...(detached
-            ? { message: "Uploaded, but the drawer session it belonged to was not found" }
-            : {}),
+          ...(messages.length > 0 ? { message: messages.join(" ") } : {}),
+          ...(warning ? { warning } : {}),
         };
       }
 
@@ -747,6 +1036,13 @@ export class SyncService {
           {
             ...payload,
             branchId,
+            /**
+             * The pushing terminal, never the payload's claim. Without it the
+             * one-open-drawer rule had no terminal to apply to and became one
+             * open drawer per BRANCH: any drawer left open there (the admin
+             * Sales Terminal's, say) refused every till's open.
+             */
+            deviceId,
             localId: item.localId,
             openedAt: (payload.openedAt as string | undefined) ?? item.occurredAt,
           },
@@ -939,6 +1235,20 @@ export class SyncService {
         return { localId: item.localId, outcome: "applied" };
       }
 
+      // --- restaurant: open bills, shared by every till at the branch --------
+      case "dining_tab":
+        return this.tabs.openTab(item.localId, this.parsePayload(OpenTabPayloadSchema, "dining_tab", payload), branchId);
+      case "dining_tab_item":
+        return this.tabs.addItem(item.localId, this.parsePayload(AddTabItemPayloadSchema, "dining_tab_item", payload), branchId);
+      case "dining_tab_change":
+        return this.tabs.changeTab(item.localId, this.parsePayload(TabChangePayloadSchema, "dining_tab_change", payload), branchId);
+      case "dining_tab_item_change":
+        return this.tabs.changeItem(
+          item.localId,
+          this.parsePayload(TabItemChangePayloadSchema, "dining_tab_item_change", payload),
+          branchId,
+        );
+
       default:
         /**
          * A terminal must never push catalogue data. The catalogue flows one
@@ -977,7 +1287,7 @@ export class SyncService {
     if (missing.length > 0) {
       throw new AppError(
         ERROR_CODES.INSUFFICIENT_PERMISSIONS,
-        `Uploading a ${entity.replace("_", " ")} needs: ${missing.join(", ")}`,
+        `Uploading a ${entity.replaceAll("_", " ")} needs: ${missing.join(", ")}`,
       );
     }
   }
@@ -1002,7 +1312,7 @@ export class SyncService {
     const [first] = parsed.error.issues;
     throw new AppError(
       ERROR_CODES.SYNC_PAYLOAD_INVALID,
-      `This ${entity.replace("_", " ")} cannot be uploaded: ${
+      `This ${entity.replaceAll("_", " ")} cannot be uploaded: ${
         first ? `${first.path.join(".") || "payload"} — ${first.message}` : "malformed payload"
       }`,
       { issues: parsed.error.issues },

@@ -14,6 +14,7 @@ import {
   Landmark,
   LayoutGrid,
   List,
+  ListChecks,
   Loader2,
   Minus,
   Package,
@@ -28,13 +29,20 @@ import {
   ShoppingCart,
   Trash2,
   UserRound,
+  Users,
   X,
 } from "lucide-react";
 import {
   DEFAULT_TENANT_SETTINGS,
+  ORDER_TYPES,
+  SERVICE_CHARGE_CODE,
+  expectedServiceChargePercent,
   hasPermission,
+  serviceChargeTax,
+  type OrderType,
   type Permission,
   type PaymentMethod,
+  type RestaurantSettings,
   type TaxMode,
 } from "@devsfleet/shared-types";
 import { Money, calculateDocument } from "@devsfleet/shared-utils";
@@ -53,6 +61,7 @@ import {
 } from "@/lib/held-carts";
 import { cn } from "@/lib/utils";
 import { HeldCartsDialog, type ResumeMode } from "./held-carts-dialog";
+import { ModifierPicker, type OptionChoice, type OptionGroup } from "./modifier-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -133,6 +142,11 @@ interface SearchVariant {
   stock: string;
   sellingPrice: string;
   minSellingPrice: string | null;
+  /**
+   * False on a dish or a service, which has no stock to count. Absent from an
+   * API older than the restaurant module: treated as tracked.
+   */
+  isStockTracked?: boolean;
 }
 
 /** A packaging from `GET /products/variants/:id/units` — a box, a roll. */
@@ -169,6 +183,8 @@ interface SaleReceipt {
   subtotal: string;
   taxAmount: string;
   discountAmount: string;
+  serviceChargeAmount?: string | null;
+  tipAmount?: string | null;
   items?: Array<{ id: string; productName: string; quantity: string; total: string }>;
 }
 
@@ -185,9 +201,19 @@ interface SellLine {
   quantity: string;
   /** `null` is the base unit, which has no `variant_units` row at all. */
   unit: VariantUnit | null;
+  /** The item's own price. Options are added on top: see `chargedUnitPrice`. */
   unitPrice: string;
   discountPercent: string;
+  /** Restaurant: options chosen on a dish, as they were priced when chosen. */
+  modifiers?: OptionChoice[];
+  kitchenNote?: string;
 }
+
+const ORDER_TYPE_LABEL: Record<OrderType, string> = {
+  dine_in: "Dine in",
+  takeaway: "Takeaway",
+  delivery: "Delivery",
+};
 
 interface Tender {
   id: string;
@@ -272,12 +298,36 @@ function floorFor(variant: SearchVariant, unit: VariantUnit | null): Money.Minor
   );
 }
 
+/** A dish or a service has no stock count, so nothing on this page may refuse it for one. */
+function isTracked(variant: SearchVariant): boolean {
+  return variant.isStockTracked !== false;
+}
+
+/** Can this be put in the cart at all? */
+function isAvailable(variant: SearchVariant): boolean {
+  return !isTracked(variant) || Number(variant.stock) > 0;
+}
+
+/**
+ * What one unit of the line actually costs: the item plus its options. The
+ * server adds the options the same way, from the `unitPrice` it is sent.
+ */
+function chargedUnitPrice(line: Pick<SellLine, "unitPrice" | "modifiers">): string {
+  if (!line.modifiers?.length) return line.unitPrice || "0";
+  const charged = line.modifiers.reduce(
+    (sum, m) => Money.add(sum, Money.toMinor(m.priceDelta)),
+    Money.toMinor(line.unitPrice || "0"),
+  );
+  return Money.toDecimalString(charged, 4);
+}
+
 /**
  * Stock is held in the BASE unit. A quantity typed in a packaging has to be
  * scaled down from it before it means anything as a ceiling — otherwise 250 m
  * on the shelf reads as 250 sellable rolls instead of 2.5.
  */
 function maxQuantityFor(line: SellLine): number {
+  if (!isTracked(line.variant)) return Number.POSITIVE_INFINITY;
   const stock = Number(line.variant.stock);
   if (!Number.isFinite(stock) || stock <= 0) return 0;
   const factor = line.unit ? Number(line.unit.conversionFactor) : 1;
@@ -329,6 +379,22 @@ export default function SellPage() {
   const [defaultTaxRate, setDefaultTaxRate] = useState(
     String(DEFAULT_TENANT_SETTINGS.tax.defaultRate),
   );
+
+  const [taxEnabled, setTaxEnabled] = useState(DEFAULT_TENANT_SETTINGS.tax.enabled);
+
+  /**
+   * The restaurant module's settings when it is on and in the plan, else null.
+   * Null keeps this page exactly the retail terminal it always was.
+   */
+  const [restaurant, setRestaurant] = useState<RestaurantSettings | null>(null);
+  /** Null follows the settings' default order type. */
+  const [orderType, setOrderType] = useState<OrderType | null>(null);
+  const [covers, setCovers] = useState<number | null>(null);
+  const [serviceChargeWaived, setServiceChargeWaived] = useState(false);
+  /** A dish's options, once fetched, keyed by product id. `[]`: it has none. */
+  const [optionsByProduct, setOptionsByProduct] = useState<Record<string, OptionGroup[]>>({});
+  /** The options dialog: adding `variant`, or editing the options on `lineKey`. */
+  const [picking, setPicking] = useState<{ variant: SearchVariant; groups: OptionGroup[]; lineKey?: string } | null>(null);
 
   const [branches, setBranches] = useState<Branch[]>([]);
   const [branchId, setBranchId] = useState<string>("");
@@ -453,11 +519,17 @@ export default function SellPage() {
       try {
         const tenant = await api.get<{
           settings: {
-            tax: { mode: TaxMode; defaultRate: number | string; label: string };
+            tax: { mode: TaxMode; defaultRate: number | string; label: string; enabled: boolean };
             currency: { base: string; decimals: number };
+            restaurant?: RestaurantSettings;
           };
+          plan?: { features?: { restaurant?: boolean } };
         }>("/tenant", { accessToken });
         setTaxMode(tenant.settings.tax.mode);
+        setTaxEnabled(tenant.settings.tax.enabled);
+        // On AND in the plan, the same rule the API applies.
+        const r = tenant.settings.restaurant;
+        setRestaurant(r?.enabled && tenant.plan?.features?.restaurant ? r : null);
         setTaxLabel(tenant.settings.tax.label);
         setDefaultTaxRate(String(tenant.settings.tax.defaultRate));
         setCurrency(tenant.settings.currency.base);
@@ -586,12 +658,12 @@ export default function SellPage() {
 
     const chosen = exact ?? results[activeIndex >= 0 ? activeIndex : 0];
     if (!chosen) return;
-    if (Number(chosen.stock) <= 0) {
+    if (!isAvailable(chosen)) {
       setError(`${chosen.productName} has no stock at this branch.`);
       return;
     }
 
-    addVariant(chosen);
+    void pickVariant(chosen);
     // Cleared so the next scan starts from nothing rather than appending to
     // the last code; focus never leaves the box.
     setQuery("");
@@ -647,10 +719,47 @@ export default function SellPage() {
     [accessToken, unitsByVariant],
   );
 
-  function addVariant(variant: SearchVariant) {
+  /**
+   * A dish's options, fetched once per product. Null when they could not be
+   * read: adding the dish without them could skip a required choice.
+   */
+  async function loadOptions(productId: string): Promise<OptionGroup[] | null> {
+    const known = optionsByProduct[productId];
+    if (known) return known;
+    if (!accessToken) return null;
+    try {
+      const groups = await api.get<OptionGroup[]>(`/restaurant/products/${productId}/options`, { accessToken });
+      setOptionsByProduct((current) => ({ ...current, [productId]: groups ?? [] }));
+      return groups ?? [];
+    } catch {
+      return null;
+    }
+  }
+
+  /** A click or a scan. A dish with options opens the picker; anything else goes straight in. */
+  async function pickVariant(variant: SearchVariant) {
+    setError(null);
+    if (!isAvailable(variant)) {
+      setError(`${variant.productName} has no stock at this branch.`);
+      return;
+    }
+    if (!restaurant) {
+      addVariant(variant);
+      return;
+    }
+    const groups = await loadOptions(variant.productId);
+    if (groups === null) {
+      setError(`Couldn't load the options for ${variant.productName}. Try again.`);
+      return;
+    }
+    if (groups.length === 0) addVariant(variant);
+    else setPicking({ variant, groups });
+  }
+
+  function addVariant(variant: SearchVariant, options?: { modifiers: OptionChoice[]; kitchenNote: string }) {
     setError(null);
 
-    if (Number(variant.stock) <= 0) {
+    if (!isAvailable(variant)) {
       setError(`${variant.productName} has no stock at this branch.`);
       return;
     }
@@ -658,16 +767,25 @@ export default function SellPage() {
     localIdRef.current ??= crypto.randomUUID();
     void loadUnits(variant.id);
 
+    const modifiers = options?.modifiers.length ? options.modifiers : undefined;
+    const kitchenNote = options?.kitchenNote || undefined;
+
     setLines((current) => {
       // Same variant, same packaging, untouched price and no discount: one
-      // line with a bigger number reads better than two identical rows.
-      const existing = current.find(
-        (l) =>
-          l.variant.id === variant.id &&
-          !l.unit &&
-          !isRepriced(l) &&
-          l.discountPercent === "0",
-      );
+      // line with a bigger number reads better than two identical rows. A
+      // dish with options or a note is its own order and never merges.
+      const existing =
+        modifiers || kitchenNote
+          ? undefined
+          : current.find(
+              (l) =>
+                l.variant.id === variant.id &&
+                !l.unit &&
+                !isRepriced(l) &&
+                l.discountPercent === "0" &&
+                !l.modifiers?.length &&
+                !l.kitchenNote,
+            );
 
       if (existing) {
         const ceiling = maxQuantityFor(existing);
@@ -687,9 +805,48 @@ export default function SellPage() {
           unit: null,
           unitPrice: variant.sellingPrice,
           discountPercent: "0",
+          ...(modifiers ? { modifiers } : {}),
+          ...(kitchenNote ? { kitchenNote } : {}),
         },
       ];
     });
+  }
+
+  async function editOptions(line: SellLine) {
+    const groups = await loadOptions(line.variant.productId);
+    if (groups === null) {
+      setError(`Couldn't load the options for ${line.variant.productName}. Try again.`);
+      return;
+    }
+    setPicking({ variant: line.variant, groups, lineKey: line.key });
+  }
+
+  function confirmOptions(modifiers: OptionChoice[], kitchenNote: string) {
+    if (!picking) return;
+    if (picking.lineKey) {
+      const key = picking.lineKey;
+      setLines((current) =>
+        current.map((l) => {
+          if (l.key !== key) return l;
+          const { modifiers: _m, kitchenNote: _k, ...rest } = l;
+          return {
+            ...rest,
+            ...(modifiers.length ? { modifiers } : {}),
+            ...(kitchenNote ? { kitchenNote } : {}),
+          };
+        }),
+      );
+    } else {
+      addVariant(picking.variant, { modifiers, kitchenNote });
+    }
+    setPicking(null);
+    searchRef.current?.focus();
+  }
+
+  /** Another order type may not carry the charge at all, so a waiver doesn't follow the switch. */
+  function chooseOrderType(type: OrderType) {
+    setOrderType(type);
+    setServiceChargeWaived(false);
   }
 
   function patchLine(key: string, patch: Partial<SellLine>) {
@@ -743,11 +900,18 @@ export default function SellPage() {
    * nothing will refill — no dependency changed, so the effect never re-runs.
    * Same branch, same rows: they are still correct.
    */
+  function resetRestaurant() {
+    setOrderType(null);
+    setCovers(null);
+    setServiceChargeWaived(false);
+  }
+
   function resetCart() {
     setLines([]);
     setCustomer(null);
     setDocumentDiscount("0");
     setNotes("");
+    resetRestaurant();
     setQuery("");
     setError(null);
     localIdRef.current = null;
@@ -760,6 +924,17 @@ export default function SellPage() {
    * function on the same inputs, so the figure on screen and the figure on the
    * invoice cannot drift apart.
    */
+  /** The order type this bill is, or null with the restaurant module off. */
+  const activeOrderType: OrderType | null = restaurant
+    ? restaurant.orderTypes.includes(orderType ?? restaurant.defaultOrderType)
+      ? (orderType ?? restaurant.defaultOrderType)
+      : (restaurant.orderTypes[0] ?? null)
+    : null;
+  /** What the settings say this bill carries; the server applies the same rule. */
+  const expectedCharge = restaurant ? expectedServiceChargePercent(restaurant, activeOrderType, covers) : 0;
+  const appliedCharge = serviceChargeWaived ? 0 : expectedCharge;
+  const mayWaive = hasPermission((user?.permissions ?? []) as Permission[], "restaurant:waive_service_charge");
+
   const totals = useMemo(
     () =>
       calculateDocument({
@@ -768,12 +943,23 @@ export default function SellPage() {
         documentDiscountPercent: documentDiscount || "0",
         lines: lines.map((l) => ({
           quantity: Number(l.quantity) > 0 ? l.quantity : "0",
-          unitPrice: l.unitPrice || "0",
+          unitPrice: chargedUnitPrice(l),
           discountPercent: l.discountPercent || "0",
           taxPercent: l.variant.taxRate ?? defaultTaxRate,
         })),
+        ...(restaurant && appliedCharge > 0
+          ? {
+              charges: [
+                {
+                  code: SERVICE_CHARGE_CODE,
+                  percent: String(appliedCharge),
+                  ...serviceChargeTax(restaurant, { enabled: taxEnabled, defaultRate: Number(defaultTaxRate) }),
+                },
+              ],
+            }
+          : {}),
       }),
-    [lines, documentDiscount, taxMode, decimals, defaultTaxRate],
+    [lines, documentDiscount, taxMode, decimals, defaultTaxRate, restaurant, appliedCharge, taxEnabled],
   );
 
   /** Lines priced under the floor. The server refuses these without approval. */
@@ -850,9 +1036,12 @@ export default function SellPage() {
         unit: l.unit,
         unitPrice: l.unitPrice,
         discountPercent: l.discountPercent,
+        ...(l.modifiers?.length ? { modifiers: l.modifiers } : {}),
+        ...(l.kitchenNote ? { kitchenNote: l.kitchenNote } : {}),
       })),
       documentDiscount,
       notes,
+      ...(restaurant ? { restaurant: { orderType, covers, serviceChargeWaived } } : {}),
       total: Money.toDecimalString(totals.total, 2),
     };
   }
@@ -970,8 +1159,13 @@ export default function SellPage() {
       setCustomer(customerNow);
       setDocumentDiscount(target.documentDiscount);
       setNotes(target.notes);
+      setOrderType(target.restaurant?.orderType ?? null);
+      setCovers(target.restaurant?.covers ?? null);
+      setServiceChargeWaived(target.restaurant?.serviceChargeWaived ?? false);
       setQuery("");
       for (const l of kept) void loadUnits(l.variant.id);
+      // So each dish's "Options" button is there to edit with.
+      if (restaurant) for (const l of kept) if (l.modifiers?.length) void loadOptions(l.variant.productId);
 
       setNotices(
         kept.length === 0
@@ -1012,7 +1206,7 @@ export default function SellPage() {
 
   const [committing, setCommitting] = useState(false);
 
-  async function commit(tenders: Tender[]) {
+  async function commit(tenders: Tender[], tip: Money.Minor4 = 0n) {
     if (!accessToken || !branchId) return;
     setCommitting(true);
     setError(null);
@@ -1045,7 +1239,21 @@ export default function SellPage() {
             ...(Number(l.discountPercent) > 0
               ? { discountPercent: Number(l.discountPercent) }
               : {}),
+            /* Each option with the price shown here: the server adds them to
+               the unit price and refuses one charged below its current price. */
+            ...(l.modifiers?.length
+              ? { modifiers: l.modifiers.map((m) => ({ modifierId: m.modifierId, priceDelta: m.priceDelta })) }
+              : {}),
+            ...(l.kitchenNote ? { kitchenNote: l.kitchenNote } : {}),
           })),
+          ...(activeOrderType
+            ? {
+                orderType: activeOrderType,
+                ...(covers ? { covers } : {}),
+                serviceChargePercent: appliedCharge,
+              }
+            : {}),
+          ...(Money.isPositive(tip) ? { tipAmount: Money.toDecimalString(tip, 2) } : {}),
           payments: tenders
             .filter((t) => Money.isPositive(Money.toMinor(t.amount || "0")))
             .map((t) => ({
@@ -1070,6 +1278,7 @@ export default function SellPage() {
       setCustomer(null);
       setDocumentDiscount("0");
       setNotes("");
+      resetRestaurant();
       setQuery("");
       // `results` is left standing — see resetCart. The next sale starts on
       // the same catalogue rather than a blank pane.
@@ -1106,10 +1315,107 @@ export default function SellPage() {
             onResetPrice={() => patchLine(line.key, { unitPrice: listPriceFor(line.variant, line.unit) })}
             onDiscount={(v) => patchLine(line.key, { discountPercent: percentOnly(v) })}
             onRemove={() => removeLine(line.key)}
+            onEditOptions={
+              restaurant && (optionsByProduct[line.variant.productId]?.length ?? 0) > 0
+                ? () => void editOptions(line)
+                : undefined
+            }
           />
         ))}
       </ul>
     );
+
+  /**
+   * Restaurant: the order type, guests and the service charge. Nothing at all
+   * while the module is off, so a retail counter is unchanged.
+   */
+  const offeredOrderTypes = restaurant ? ORDER_TYPES.filter((t) => restaurant.orderTypes.includes(t)) : [];
+  const restaurantBar = (where: "pane" | "drawer") =>
+    restaurant && (
+      <div className="space-y-2 border-b border-border px-3 py-2.5 sm:px-4">
+        {offeredOrderTypes.length > 1 && (
+          <div role="radiogroup" aria-label="Order type" className="grid grid-flow-col gap-1 rounded-lg border border-input p-0.5">
+            {offeredOrderTypes.map((type) => (
+              <button
+                key={type}
+                type="button"
+                role="radio"
+                aria-checked={activeOrderType === type}
+                onClick={() => chooseOrderType(type)}
+                className={cn(
+                  "min-h-8 cursor-pointer rounded-md px-2 text-xs font-semibold transition-colors",
+                  activeOrderType === type
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                )}
+              >
+                {ORDER_TYPE_LABEL[type]}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {activeOrderType === "dine_in" && (
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={`covers-${where}`} className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <Users className="size-3.5" aria-hidden />
+              Guests
+            </label>
+            <div className="flex items-center rounded-lg border border-input">
+              <button
+                type="button"
+                aria-label="One guest fewer"
+                onClick={() => setCovers((c) => ((c ?? 1) - 1 > 0 ? (c ?? 1) - 1 : null))}
+                className="cursor-pointer px-1.5 py-1 text-muted-foreground hover:text-foreground"
+              >
+                <Minus className="size-3" />
+              </button>
+              <input
+                id={`covers-${where}`}
+                value={covers ?? ""}
+                onChange={(e) => {
+                  const n = Number(e.target.value.replace(/\D/g, "").slice(0, 3));
+                  setCovers(n > 0 ? n : null);
+                }}
+                inputMode="numeric"
+                placeholder="–"
+                className="w-10 border-0 bg-transparent text-center font-mono text-xs focus:outline-none"
+              />
+              <button
+                type="button"
+                aria-label="One guest more"
+                onClick={() => setCovers((c) => Math.min((c ?? 0) + 1, 500))}
+                className="cursor-pointer px-1.5 py-1 text-muted-foreground hover:text-foreground"
+              >
+                <Plus className="size-3" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {expectedCharge > 0 && (
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className={cn(serviceChargeWaived ? "font-semibold text-amber-700 dark:text-amber-400" : "text-muted-foreground")}>
+              {serviceChargeWaived ? "Service charge waived" : `Service charge ${expectedCharge}% applies`}
+            </span>
+            {/* Waiving costs the business money, so it takes the permission;
+                putting the charge back never does. The server checks it again. */}
+            {(serviceChargeWaived || mayWaive) && (
+              <button
+                type="button"
+                onClick={() => setServiceChargeWaived(!serviceChargeWaived)}
+                className="cursor-pointer rounded px-1.5 py-0.5 font-semibold text-primary hover:underline"
+              >
+                {serviceChargeWaived ? "Restore" : "Waive"}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+
+  const serviceChargeLabel = `Service charge ${appliedCharge}%`;
+  const serviceChargeNet = totals.charges[0]?.net ?? 0n;
 
   /** Discount and note. `where` keeps the input id unique while the pane and the drawer both exist. */
   const cartExtras = (where: "pane" | "drawer") => (
@@ -1376,17 +1682,17 @@ export default function SellPage() {
               ) : view === "list" ? (
                 <div ref={resultsRef} className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
                   {results.map((variant, index) => {
-                    const stock = Number(variant.stock);
+                    const available = isAvailable(variant);
                     return (
                       <button
                         key={variant.id}
                         type="button"
                         data-index={index}
-                        onClick={() => addVariant(variant)}
-                        disabled={stock <= 0}
+                        onClick={() => void pickVariant(variant)}
+                        disabled={!available}
                         className={cn(
                           "flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors",
-                          stock > 0 ? "cursor-pointer hover:bg-accent" : "cursor-not-allowed opacity-50",
+                          available ? "cursor-pointer hover:bg-accent" : "cursor-not-allowed opacity-50",
                           /* Keyboard highlight is an inset ring, not a background:
                              the row already uses background for hover, and two
                              meanings on one property cannot both be read. */
@@ -1411,7 +1717,7 @@ export default function SellPage() {
                           </p>
                           <p className="text-[11px] text-muted-foreground">per {variant.unitAbbr}</p>
                         </div>
-                        <StockBadge variant={variant} />
+                        <StockBadge variant={variant} madeToOrder={restaurant !== null} />
                       </button>
                     );
                   })}
@@ -1422,17 +1728,17 @@ export default function SellPage() {
                   className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4"
                 >
                   {results.map((variant, index) => {
-                    const stock = Number(variant.stock);
+                    const available = isAvailable(variant);
                     return (
                       <button
                         key={variant.id}
                         type="button"
                         data-index={index}
-                        onClick={() => addVariant(variant)}
-                        disabled={stock <= 0}
+                        onClick={() => void pickVariant(variant)}
+                        disabled={!available}
                         className={cn(
                           "flex min-h-32 flex-col gap-2 rounded-xl border border-border bg-card p-3 text-left shadow-xs transition-colors",
-                          stock > 0
+                          available
                             ? "cursor-pointer hover:border-primary/50 hover:bg-accent"
                             : "cursor-not-allowed opacity-50",
                           index === activeIndex && "border-primary ring-2 ring-primary",
@@ -1454,7 +1760,7 @@ export default function SellPage() {
                               per {variant.unitAbbr}
                             </span>
                           </p>
-                          <StockBadge variant={variant} />
+                          <StockBadge variant={variant} madeToOrder={restaurant !== null} />
                         </div>
                       </button>
                     );
@@ -1473,6 +1779,7 @@ export default function SellPage() {
               </span>
             </div>
 
+            {restaurantBar("pane")}
             {cartLines}
             <div className="shrink-0 border-t border-border bg-card px-3 py-2.5 sm:px-4">
               {cartExtras("pane")}
@@ -1488,6 +1795,9 @@ export default function SellPage() {
           <BarFigure label="Subtotal" value={money(totals.subtotal, currency)} />
           {Money.isPositive(totals.discountAmount) && (
             <BarFigure label="Discount" value={`− ${money(totals.discountAmount, currency)}`} />
+          )}
+          {Money.isPositive(serviceChargeNet) && (
+            <BarFigure label={serviceChargeLabel} value={money(serviceChargeNet, currency)} />
           )}
           <BarFigure label={taxLabel} value={money(totals.taxAmount, currency)} />
           <div className="flex items-baseline gap-2">
@@ -1553,13 +1863,19 @@ export default function SellPage() {
               {customer ? ` · ${customer.name}` : " · Walk-in customer"}
             </SheetDescription>
           </SheetHeader>
-          <SheetBody className="flex flex-col p-0 sm:px-0">{cartLines}</SheetBody>
+          <SheetBody className="flex flex-col p-0 sm:px-0">
+            {restaurantBar("drawer")}
+            {cartLines}
+          </SheetBody>
           <SheetFooter className="flex-col gap-3 sm:flex-col sm:justify-start">
             {cartExtras("drawer")}
             <div className="space-y-1 border-t border-border pt-2 text-xs">
               <TotalRow label="Subtotal" value={money(totals.subtotal, currency)} />
               {Money.isPositive(totals.discountAmount) && (
                 <TotalRow label="Discount" value={`− ${money(totals.discountAmount, currency)}`} />
+              )}
+              {Money.isPositive(serviceChargeNet) && (
+                <TotalRow label={serviceChargeLabel} value={money(serviceChargeNet, currency)} />
               )}
               <TotalRow label={taxLabel} value={money(totals.taxAmount, currency)} />
               <div className="flex items-baseline justify-between border-t border-border pt-1.5">
@@ -1585,7 +1901,29 @@ export default function SellPage() {
         /* A refusal has to be readable where the operator is looking — the
            banner behind is covered by this very dialog. */
         error={error}
+        tipsEnabled={restaurant?.tipsEnabled ?? false}
         onConfirm={commit}
+      />
+
+      <ModifierPicker
+        open={picking !== null}
+        title={picking ? picking.variant.productName : "Options"}
+        basePrice={
+          picking
+            ? (picking.lineKey ? lines.find((l) => l.key === picking.lineKey)?.unitPrice : undefined) ??
+              picking.variant.sellingPrice
+            : "0"
+        }
+        groups={picking?.groups ?? []}
+        initial={picking?.lineKey ? lines.find((l) => l.key === picking.lineKey)?.modifiers : undefined}
+        initialNote={picking?.lineKey ? (lines.find((l) => l.key === picking.lineKey)?.kitchenNote ?? "") : ""}
+        confirmLabel={picking?.lineKey ? "Update" : "Add"}
+        format={(minor) => money(minor, currency)}
+        onClose={() => {
+          setPicking(null);
+          searchRef.current?.focus();
+        }}
+        onConfirm={confirmOptions}
       />
 
       <HeldCartsDialog
@@ -1675,7 +2013,14 @@ function BarFigure({ label, value }: { label: string; value: string }) {
   );
 }
 
-function StockBadge({ variant }: { variant: SearchVariant }) {
+function StockBadge({ variant, madeToOrder }: { variant: SearchVariant; madeToOrder: boolean }) {
+  if (!isTracked(variant)) {
+    return (
+      <Badge variant="secondary" className="shrink-0">
+        {madeToOrder ? "Made to order" : "No stock count"}
+      </Badge>
+    );
+  }
   const stock = Number(variant.stock);
   return (
     <Badge variant={stock > 0 ? "success" : "destructive"} className="shrink-0 font-mono">
@@ -1870,6 +2215,7 @@ function CartRow({
   onResetPrice,
   onDiscount,
   onRemove,
+  onEditOptions,
 }: {
   line: SellLine;
   units: VariantUnit[];
@@ -1881,6 +2227,8 @@ function CartRow({
   onResetPrice: () => void;
   onDiscount: (value: string) => void;
   onRemove: () => void;
+  /** Only for a dish that offers options. */
+  onEditOptions?: () => void;
 }) {
   const unitLabel = line.unit?.unitAbbr ?? line.variant.unitAbbr;
   const ceiling = maxQuantityFor(line);
@@ -1890,13 +2238,14 @@ function CartRow({
   const repriced = isRepriced(line);
   const raised = Money.toMinor(line.unitPrice || "0") > listPrice;
 
+  const charged = chargedUnitPrice(line);
   const lineTotal = useMemo(() => {
     const gross = Money.multiplyByQuantity(
-      Money.toMinor(line.unitPrice || "0"),
+      Money.toMinor(charged),
       Number(line.quantity) > 0 ? line.quantity : "0",
     );
     return gross - Money.percentOf(gross, line.discountPercent || "0");
-  }, [line.unitPrice, line.quantity, line.discountPercent]);
+  }, [charged, line.quantity, line.discountPercent]);
 
   return (
     <li className="space-y-2 px-3 py-2.5">
@@ -1906,6 +2255,35 @@ function CartRow({
           <p className="truncate font-mono text-[11px] text-muted-foreground">
             {line.variant.sku}
           </p>
+          {(line.modifiers?.length || line.kitchenNote) && (
+            <ul className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
+              {line.modifiers?.map((m) => {
+                const delta = Money.toMinor(m.priceDelta);
+                return (
+                  <li key={m.modifierId} className="flex justify-between gap-2">
+                    <span className="truncate">+ {m.name}</span>
+                    {delta !== 0n && (
+                      <span className="shrink-0 font-mono tabular-nums">
+                        {Money.isPositive(delta) ? "+" : "−"}
+                        {Money.toDecimalString(Money.abs(delta), 2)}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+              {line.kitchenNote && <li className="italic">“{line.kitchenNote}”</li>}
+            </ul>
+          )}
+          {onEditOptions && (
+            <button
+              type="button"
+              onClick={onEditOptions}
+              className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded text-[11px] font-medium text-primary hover:underline"
+            >
+              <ListChecks className="size-3" />
+              {line.modifiers?.length || line.kitchenNote ? "Change options" : "Options"}
+            </button>
+          )}
         </div>
         <span className="shrink-0 font-mono text-sm font-semibold">
           {money(lineTotal, currency)}
@@ -2027,7 +2405,7 @@ function CartRow({
         </p>
       )}
 
-      {atCeiling && (
+      {atCeiling && Number.isFinite(ceiling) && (
         <p className="text-[10px] text-muted-foreground">
           All {trimQty(ceiling)} {unitLabel} in stock at this branch.
         </p>
@@ -2055,6 +2433,7 @@ function PaymentDialog({
   customer,
   committing,
   error,
+  tipsEnabled,
   onConfirm,
 }: {
   open: boolean;
@@ -2064,12 +2443,15 @@ function PaymentDialog({
   customer: Customer | null;
   committing: boolean;
   error: string | null;
-  onConfirm: (tenders: Tender[]) => void | Promise<void>;
+  /** Restaurant: the customer may add a tip on top of the bill. */
+  tipsEnabled: boolean;
+  onConfirm: (tenders: Tender[], tip: Money.Minor4) => void | Promise<void>;
 }) {
   const [tenders, setTenders] = useState<Tender[]>([]);
   const [method, setMethod] = useState<Tender["method"]>("cash");
   const [amountInput, setAmountInput] = useState("");
   const [reference, setReference] = useState("");
+  const [tipInput, setTipInput] = useState("");
   const amountRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -2078,17 +2460,26 @@ function PaymentDialog({
       setMethod("cash");
       setAmountInput("");
       setReference("");
+      setTipInput("");
     }
   }, [open]);
+
+  /**
+   * A tip is paid by the same tenders but is not the shop's revenue and
+   * carries no VAT: the server takes the bill out of the tenders first, then
+   * the tip, and only cash past both is change.
+   */
+  const tip = tipsEnabled && tipInput.trim() ? Money.toMinor(tipInput) : 0n;
+  const owed = Money.add(total, tip);
 
   /** What was handed over, cash over-tender included. */
   const tendered = tenders.reduce<Money.Minor4>(
     (sum, t) => Money.add(sum, Money.toMinor(t.amount || "0")),
     0n,
   );
-  const outstanding = Money.max(Money.subtract(total, tendered), 0n);
-  /** Only cash can be over-tendered, so whatever exceeds the total is change. */
-  const change = Money.max(Money.subtract(tendered, total), 0n);
+  const outstanding = Money.max(Money.subtract(owed, tendered), 0n);
+  /** Only cash can be over-tendered, so whatever exceeds what is owed is change. */
+  const change = Money.max(Money.subtract(tendered, owed), 0n);
   const settled = !Money.isPositive(outstanding);
 
   const pending = amountInput.trim() ? Money.toMinor(amountInput) : outstanding;
@@ -2132,7 +2523,9 @@ function PaymentDialog({
 
   /** The unpaid remainder goes on the customer's account, not into a payment row. */
   const onAccount = !settled;
-  const accountBlocked = onAccount && !customer;
+  /** The server refuses a tip on a bill that isn't paid in full. */
+  const tipUnpaid = onAccount && Money.isPositive(tip);
+  const accountBlocked = onAccount && (!customer || tipUnpaid);
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
@@ -2148,6 +2541,41 @@ function PaymentDialog({
         </DialogHeader>
 
         <div className="space-y-3">
+          {tipsEnabled && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-2">
+              <label htmlFor="sell-tip" className="text-xs font-medium">
+                Tip ({currency})
+              </label>
+              <Input
+                id="sell-tip"
+                value={tipInput}
+                onChange={(e) => setTipInput(decimalOnly(e.target.value, 2))}
+                inputMode="decimal"
+                placeholder="0.00"
+                className="h-8 w-24 text-right font-mono text-xs"
+              />
+              <div className="flex gap-1">
+                {["5", "10", "15"].map((pct) => (
+                  <Button
+                    key={pct}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 px-2 text-xs"
+                    onClick={() => setTipInput(Money.toDecimalString(Money.percentOf(total, pct), 2))}
+                  >
+                    {pct}%
+                  </Button>
+                ))}
+                {Money.isPositive(tip) && (
+                  <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={() => setTipInput("")}>
+                    No tip
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-4 gap-2">
             {PAYMENT_METHODS.map(({ method: value, label, icon: Icon }) => (
               <button
@@ -2270,7 +2698,13 @@ function PaymentDialog({
           )}
 
           <div className="space-y-1 rounded-lg border border-border bg-secondary/40 p-2.5 text-xs">
-            <TotalRow label="Total due" value={money(total, currency)} />
+            {Money.isPositive(tip) && (
+              <>
+                <TotalRow label="Bill" value={money(total, currency)} />
+                <TotalRow label="Tip" value={money(tip, currency)} />
+              </>
+            )}
+            <TotalRow label="Total due" value={money(owed, currency)} />
             <TotalRow label="Tendered" value={money(tendered, currency)} />
             {Money.isPositive(change) ? (
               <div
@@ -2308,7 +2742,9 @@ function PaymentDialog({
             >
               <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
               <span>
-                {accountBlocked
+                {tipUnpaid
+                  ? "A tip can only be added to a bill that is paid in full. Take the full amount or remove the tip."
+                  : accountBlocked
                   ? "An unpaid balance goes on an account, and a walk-in has none. Attach a customer or take the full amount."
                   : `${money(outstanding, currency)} will be added to ${customer!.name}’s balance. Their credit limit is checked by the server.`}
               </span>
@@ -2331,7 +2767,7 @@ function PaymentDialog({
             Cancel
           </Button>
           <Button
-            onClick={() => void onConfirm(tenders)}
+            onClick={() => void onConfirm(tenders, tip)}
             disabled={committing || accountBlocked}
             className="min-w-40"
           >
@@ -2667,8 +3103,14 @@ function ReceiptDialog({
         {sale && (
           <div className="space-y-1 rounded-lg border border-border bg-secondary/40 p-3 text-xs">
             <TotalRow label="Subtotal" value={money(Money.toMinor(sale.subtotal), currency)} />
+            {sale.serviceChargeAmount && Money.isPositive(Money.toMinor(sale.serviceChargeAmount)) && (
+              <TotalRow label="Service charge" value={money(Money.toMinor(sale.serviceChargeAmount), currency)} />
+            )}
             <TotalRow label={taxLabel} value={money(Money.toMinor(sale.taxAmount), currency)} />
             <TotalRow label="Paid" value={money(Money.toMinor(sale.paidAmount), currency)} />
+            {sale.tipAmount && Money.isPositive(Money.toMinor(sale.tipAmount)) && (
+              <TotalRow label="Tip" value={money(Money.toMinor(sale.tipAmount), currency)} />
+            )}
             {Money.isPositive(due) && (
               <TotalRow label="On account" value={money(due, currency)} />
             )}

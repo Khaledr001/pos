@@ -32,7 +32,7 @@ describe("suggestGarment", () => {
 describe("Rail theme", () => {
   it("is premium and fills in its options", () => {
     expect(THEMES.rail.tier).toBe("premium");
-    expect(resolveThemeOptions("rail", undefined)).toEqual({ hanger: "wood", autoplay: true, imageRatio: "portrait", uppercaseNav: true });
+    expect(resolveThemeOptions("rail", undefined)).toEqual({ hanger: "wood", autoplay: true, imageRatio: "portrait", uppercaseNav: true, footwearCategories: [], sneakerQuickView: true });
     expect(resolveThemeOptions("rail", { rail: { hanger: "matte", autoplay: false, imageRatio: "nope" } })).toMatchObject({ hanger: "matte", autoplay: false, imageRatio: "portrait" });
   });
 });

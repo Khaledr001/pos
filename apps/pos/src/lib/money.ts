@@ -75,14 +75,7 @@ export function percentOnly(raw: string): string {
 }
 
 /**
- * Cash rounding for the drawer.
- *
- * The UAE withdrew the 1 and 5 fils coins, so the smallest cash a customer can
- * actually hand over is 25 fils. Card and transfer settle to the exact figure;
- * only physical cash rounds. Getting this wrong means a drawer that never
- * balances by a few fils a day.
+ * Cash rounding for the drawer: to the nearest 25 fils, the smallest coin.
+ * Shared with the server, which accepts a sale's rounding only within one step.
  */
-export function roundCash(value: Money.Minor4): Money.Minor4 {
-  const step = Money.toMinor("0.25");
-  return Money.divideRoundHalfUp(value, step) * step;
-}
+export const roundCash = Money.roundCash;

@@ -1,4 +1,5 @@
-import type { SyncEntity } from "./enums.js";
+import type { SyncEntity, TaxMode } from "./enums.js";
+import type { RestaurantSettings } from "./settings.js";
 
 /**
  * The POS <-> API sync contract.
@@ -72,7 +73,15 @@ export interface SyncPushResult {
 }
 
 export interface SyncWarning {
-  type: "negative_stock" | "credit_exceeded" | "price_stale" | "product_inactive";
+  type:
+    | "negative_stock"
+    | "credit_exceeded"
+    | "price_stale"
+    | "product_inactive"
+    /** Restaurant: an item reached a bill another till had already closed; it went to a new bill. */
+    | "tab_closed"
+    /** Restaurant: a sale paid for items another sale had already paid for. A refund is owed. */
+    | "already_settled";
   message: string;
   context?: Record<string, unknown>;
 }
@@ -129,6 +138,26 @@ export interface SyncPullResponse {
    * not worth its own entity and its own checkpoint.
    */
   business: SyncBusinessInfo;
+  /**
+   * How the terminal must total a document: the same tax mode and decimals the
+   * server's calculateDocument uses. Optional only so a terminal can talk to a
+   * server older than the field; every current server sends it.
+   */
+  pricing?: SyncPricingInfo;
+  /**
+   * The restaurant module's settings, or null when this tenant doesn't have it
+   * on (switched off, or not in the plan). A terminal shows no restaurant
+   * screen unless this is set.
+   */
+  restaurant?: RestaurantSettings | null;
+}
+
+export interface SyncPricingInfo {
+  taxMode: TaxMode;
+  decimals: number;
+  /** The standard VAT rate, for a charge (service charge) that has no product of its own. */
+  defaultTaxRate: number;
+  taxEnabled: boolean;
 }
 
 export interface SyncBusinessInfo {

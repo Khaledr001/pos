@@ -45,6 +45,7 @@ import { QuotationsModule } from "./modules/quotations/quotations.module.js";
 import { ReportsModule } from "./modules/reports/reports.module.js";
 import { CustomersModule } from "./modules/customers/customers.module.js";
 import { PaintModule } from "./modules/paint/paint.module.js";
+import { RestaurantModule } from "./modules/restaurant/restaurant.module.js";
 import { SerialsModule } from "./modules/serials/serials.module.js";
 import { SalesModule } from "./modules/sales/sales.module.js";
 import { StockTakeModule } from "./modules/stock-take/stock-take.module.js";
@@ -173,6 +174,7 @@ import { StorefrontModule } from "./modules/storefront/storefront.module.js";
     ReportsModule,
     SerialsModule,
     PaintModule,
+    RestaurantModule,
     SyncModule,
     DevicesModule,
     TransfersModule,

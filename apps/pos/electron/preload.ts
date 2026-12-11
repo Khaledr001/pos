@@ -65,6 +65,11 @@ interface BridgeCashSession {
   cashSales: string;
 }
 
+interface KitchenStatus {
+  waiting: Array<{ stationCode: string; stationName: string | null; count: number; failing: boolean; lastError: string | null }>;
+  stations: Array<{ id: string; code: string; name: string; printerAddress: string | null; paperWidth: 58 | 80; copies: number }>;
+}
+
 const api = {
   /**
    * Catalogue, read from the local SQLite mirror.
@@ -80,6 +85,17 @@ const api = {
       ipcRenderer.invoke("catalog:by-barcode", barcode),
     unitsForVariant: (variantId: string): Promise<BridgeVariantUnit[]> =>
       ipcRenderer.invoke("catalog:units-for-variant", variantId),
+    /** Restaurant: the option groups a dish offers. Empty for anything else. */
+    modifierGroups: (productId: string): Promise<unknown[]> =>
+      ipcRenderer.invoke("catalog:modifier-groups", productId),
+  },
+
+  /** What the last sync said about pricing and the restaurant module. */
+  terminal: {
+    config: (): Promise<{ pricing: unknown; restaurant: unknown }> => ipcRenderer.invoke("terminal:config"),
+    /** Restaurant: what this till puts before its order numbers, so two tills never call the same one. */
+    orderPrefix: (): Promise<string> => ipcRenderer.invoke("terminal:order-prefix"),
+    setOrderPrefix: (prefix: string): Promise<string> => ipcRenderer.invoke("terminal:set-order-prefix", prefix),
   },
 
   customers: {
@@ -208,6 +224,34 @@ const api = {
       ipcRenderer.invoke("printer:get-config"),
     setConfig: (config: { devicePath: string; format: PrintFormat }): Promise<void> =>
       ipcRenderer.invoke("printer:set-config", config),
+  },
+
+  /** Restaurant: tickets for the kitchen printers, queued locally and printed over the shop's network. */
+  kitchen: {
+    status: (): Promise<KitchenStatus> => ipcRenderer.invoke("kitchen:status"),
+    retry: (): Promise<void> => ipcRenderer.invoke("kitchen:retry"),
+    reroute: (fromCode: string, toCode: string): Promise<number> => ipcRenderer.invoke("kitchen:reroute", fromCode, toCode),
+    reprint: (saleLocalId: string): Promise<number> => ipcRenderer.invoke("kitchen:reprint", saleLocalId),
+    test: (code: string): Promise<void> => ipcRenderer.invoke("kitchen:test", code),
+  },
+
+  /**
+   * Restaurant: open bills shared with every till at the branch. Each call
+   * writes locally and queues the change for the server; none waits on it.
+   * Shapes are the main process's (electron/db/tabs.ts), typed for the
+   * renderer in src/lib/tabs.ts.
+   */
+  tabs: {
+    floor: (): Promise<unknown> => ipcRenderer.invoke("tabs:floor"),
+    get: (localId: string): Promise<unknown> => ipcRenderer.invoke("tabs:get", localId),
+    open: (input: unknown): Promise<unknown> => ipcRenderer.invoke("tabs:open", input),
+    addItems: (tabLocalId: string, items: unknown[], userId: string | null): Promise<unknown> =>
+      ipcRenderer.invoke("tabs:add-items", tabLocalId, items, userId),
+    send: (tabLocalId: string): Promise<{ sent: number; tickets: number }> => ipcRenderer.invoke("tabs:send", tabLocalId),
+    change: (tabLocalId: string, change: unknown): Promise<unknown> => ipcRenderer.invoke("tabs:change", tabLocalId, change),
+    changeItem: (itemLocalId: string, change: unknown): Promise<{ tickets: number }> =>
+      ipcRenderer.invoke("tabs:change-item", itemLocalId, change),
+    printBill: (bill: unknown): Promise<void> => ipcRenderer.invoke("tabs:print-bill", bill),
   },
 
   cashDrawer: {

@@ -88,6 +88,13 @@ export const PERMISSIONS = [
   "expense:read",
   "expense:write",
   "expense:delete",
+
+  // Restaurant module — only meaningful where the tenant has switched it on.
+  "restaurant:manage", // menu modifiers, kitchen stations, floor plan, recipes
+  "restaurant:order", // take orders: order type, modifiers, kitchen notes
+  "restaurant:void", // void an item the kitchen has already been sent
+  "restaurant:comp", // give an item away, with a reason
+  "restaurant:waive_service_charge",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -157,6 +164,11 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly PermissionGrant[]
     "expense:read",
     "expense:write",
     "expense:delete",
+    "restaurant:manage",
+    "restaurant:order",
+    "restaurant:void",
+    "restaurant:comp",
+    "restaurant:waive_service_charge",
   ],
 
   /**
@@ -189,6 +201,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly PermissionGrant[]
     "day_close:read",
     "expense:read",
     "expense:write",
+    "restaurant:order",
   ],
 
   warehouse: [
@@ -204,6 +217,28 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly PermissionGrant[]
     "supplier:read",
   ],
 };
+
+/**
+ * Granted when a tenant switches the restaurant module on, to the system roles
+ * that already exist (added, never removed), and the permission set of the
+ * Waiter role it creates. Retail tenants never get a Waiter role they would
+ * have to explain to their staff.
+ */
+export const RESTAURANT_ROLE_GRANTS: Record<string, readonly Permission[]> = {
+  manager: ["restaurant:manage", "restaurant:order", "restaurant:void", "restaurant:comp", "restaurant:waive_service_charge"],
+  cashier: ["restaurant:order"],
+};
+
+export const WAITER_ROLE_NAME = "waiter";
+
+export const WAITER_ROLE_PERMISSIONS: readonly Permission[] = [
+  "product:read",
+  "price:read",
+  "customer:read",
+  "sale:read",
+  "sale:create",
+  "restaurant:order",
+];
 
 /** Single place the guard and the admin UI both call. */
 export function hasPermission(

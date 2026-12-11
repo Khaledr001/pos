@@ -264,3 +264,27 @@ function numberToDecimalString(value: number): string {
   // 20 is the maximum toFixed accepts, and is well past our 4 places of interest.
   return value.toFixed(20).replace(/0+$/, "").replace(/\.$/, "");
 }
+
+// ---------------------------------------------------------------------------
+// Cash rounding
+// ---------------------------------------------------------------------------
+
+/**
+ * The smallest cash a customer can hand over. The UAE withdrew the 1 and 5
+ * fils coins, so a cash bill settles to the nearest 25 fils; card and
+ * transfer settle to the exact figure.
+ */
+export const CASH_ROUNDING_STEP: Minor4 = 2500n;
+
+/** `value` to the nearest 25 fils, half up: what a cash customer actually pays. */
+export function roundCash(value: Minor4): Minor4 {
+  return divideRoundHalfUp(value, CASH_ROUNDING_STEP) * CASH_ROUNDING_STEP;
+}
+
+/**
+ * Whether `rounding` (added to a bill: negative when rounded down) is one
+ * nearest-25-fils step could produce. 12.5 fils is the most either way.
+ */
+export function isCashRounding(rounding: Minor4): boolean {
+  return abs(rounding) * 2n <= CASH_ROUNDING_STEP;
+}

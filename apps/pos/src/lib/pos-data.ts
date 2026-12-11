@@ -1,7 +1,10 @@
 import {
   DEFAULT_ROLE_PERMISSIONS,
+  type OrderType,
   type PaymentMethod,
   type PermissionGrant,
+  type RestaurantSettings,
+  type SyncPricingInfo,
 } from "@devsfleet/shared-types";
 import { apiClient, clearApiTokens, storeApiTokens } from "./api-client.js";
 
@@ -58,6 +61,37 @@ export interface PosProduct {
    * data (no tiers configured) still type-checks.
    */
   priceTiers?: PosPriceTier[];
+  /** False for a service or a dish: no shelf, so the till applies no stock ceiling. Absent = tracked. */
+  isStockTracked?: boolean;
+}
+
+/** A restaurant option group on a dish: "Choose a side" (1–1), "Extras" (0–5). */
+export interface PosModifierGroup {
+  id: string;
+  name: string;
+  minSelect: number;
+  maxSelect: number;
+  modifiers: Array<{ id: string; name: string; priceDelta: string }>;
+}
+
+/** One option chosen on a cart line, snapshotted as it was when chosen. */
+export interface PosModifierChoice {
+  modifierId: string;
+  groupId: string;
+  groupName: string;
+  name: string;
+  /** Decimal string, added to the dish's unit price. */
+  priceDelta: string;
+}
+
+/**
+ * What the last sync said about this tenant. Both null until a server new
+ * enough to send them has answered — the till then prices with the defaults
+ * it always has, and shows no restaurant screen.
+ */
+export interface PosTerminalConfig {
+  pricing: SyncPricingInfo | null;
+  restaurant: RestaurantSettings | null;
 }
 
 /** One quantity-break tier — see PosProduct.priceTiers. */
@@ -167,6 +201,11 @@ export interface PosSaleLine {
   unitId?: string;
   /** Base units per pack, snapshotted at sale time. "1" for the base unit. */
   unitConversionFactor?: string;
+  /** Restaurant: options chosen on the dish. `unitPrice` stays the dish's own price. */
+  modifiers?: PosModifierChoice[];
+  kitchenNote?: string;
+  /** Restaurant: the open-bill item this line pays for. */
+  tabItemLocalId?: string;
 }
 
 export interface PosSaleDraft {
@@ -183,9 +222,33 @@ export interface PosSaleDraft {
   occurredAt: string;
   /** Signed supervisor approvals, forwarded to the server with the sale. */
   overrideGrants?: string[];
+  /** Restaurant fields; absent on a retail sale. */
+  orderType?: OrderType;
+  covers?: number;
+  serviceChargePercent?: string;
+  serviceChargeAmount?: string;
+  serviceChargeTax?: string;
+  serviceChargeTaxPercent?: string;
+  /** Paid on top of `total` by the tenders. */
+  tipAmount?: string;
+  /** What cash rounding added to the bill, signed (-0.08 when 41.58 was paid as 41.50). */
+  cashRounding?: string;
+  /** Restaurant: the open bill this sale pays, part or all of. */
+  tabLocalId?: string;
+}
+
+/** Restaurant: the kitchen print queue on this till, and the stations it knows. */
+export interface KitchenStatus {
+  /** Waiting tickets per station; `failing` once a print has been tried and refused. */
+  waiting: Array<{ stationCode: string; stationName: string | null; count: number; failing: boolean; lastError: string | null }>;
+  stations: Array<{ id: string; code: string; name: string; printerAddress: string | null; paperWidth: 58 | 80; copies: number }>;
 }
 
 export interface PosSaleReceipt extends PosSaleDraft {
+  /** The counter-service number, minted by the terminal when the sale is committed. */
+  orderNumber?: string | null;
+  /** Restaurant: how many kitchen tickets the sale queued (0 for a till with no stations). */
+  kitchenTickets?: number;
   /** Assigned by the server on sync; null while the sale is still local. */
   saleNumber: string | null;
   synced: boolean;
@@ -330,6 +393,10 @@ export interface PosDataAdapter {
   findByBarcode(barcode: string): Promise<PosProduct | null>;
   /** Packagings offered for one variant — a box, a carton. Base unit only = []. */
   unitsForVariant(variantId: string): Promise<PosVariantUnit[]>;
+  /** Restaurant: the option groups a dish offers, by catalogue product id. */
+  modifierGroups(productId: string): Promise<PosModifierGroup[]>;
+  /** Pricing and restaurant settings from the last sync. */
+  terminalConfig(): Promise<PosTerminalConfig>;
   searchCustomers(query: string): Promise<PosCustomer[]>;
   createCustomer(input: CreateCustomerInput): Promise<PosCustomer>;
   checkStockInOtherBranches(sku: string): Promise<Array<{ branchName: string; available: string }>>;
@@ -436,6 +503,22 @@ const electronAdapter: PosDataAdapter = {
     } catch (err) {
       console.warn("Local packaging lookup failed:", err);
       return [];
+    }
+  },
+  modifierGroups: async (productId) => {
+    try {
+      return await window.devsfleet.catalog.modifierGroups(productId);
+    } catch (err) {
+      console.warn("Local modifier lookup failed:", err);
+      return [];
+    }
+  },
+  terminalConfig: async () => {
+    try {
+      return await window.devsfleet.terminal.config();
+    } catch (err) {
+      console.warn("Terminal config read failed:", err);
+      return { pricing: null, restaurant: null };
     }
   },
   searchCustomers: async (query) => {
@@ -734,6 +817,13 @@ const browserAdapter: PosDataAdapter = {
   // product sells in its base unit only.
   async unitsForVariant() {
     return [];
+  },
+  // The demo catalogue is a hardware shop: no restaurant, default pricing.
+  async modifierGroups() {
+    return [];
+  },
+  async terminalConfig() {
+    return { pricing: null, restaurant: null };
   },
   async searchCustomers(query) {
     const q = query.trim();
@@ -1164,6 +1254,15 @@ const apiAdapter: PosDataAdapter = {
   // real Electron app, so packagings are simply unavailable here for now.
   async unitsForVariant() {
     return [];
+  },
+
+  // Like packagings above: the restaurant menu reaches a till through the
+  // offline mirror only, so this stand-in prices as retail.
+  async modifierGroups() {
+    return [];
+  },
+  async terminalConfig() {
+    return { pricing: null, restaurant: null };
   },
 
   async searchCustomers(query) {

@@ -152,6 +152,14 @@ export type SaleStatus = (typeof SALE_STATUSES)[number];
 export const DOCUMENT_SOURCES = asConst(["pos", "whatsapp", "admin", "manual", "api", "web"]);
 export type DocumentSource = (typeof DOCUMENT_SOURCES)[number];
 
+/**
+ * How a restaurant order is served. Null on a retail sale: the field means
+ * nothing to a hardware shop, and a default would put "dine_in" on every
+ * screwdriver.
+ */
+export const ORDER_TYPES = asConst(["dine_in", "takeaway", "delivery"]);
+export type OrderType = (typeof ORDER_TYPES)[number];
+
 export const PURCHASE_ORDER_STATUSES = asConst([
   "draft",
   "sent",
@@ -283,6 +291,27 @@ export const SYNC_ENTITIES = asConst([
   "user",
   /** A manual cash-drawer open (Stage 4.3) — pure audit trail, written straight into audit_log. */
   "drawer_open",
+  /**
+   * Restaurant menu data, pulled only by a tenant with the module switched on.
+   * A terminal that predates them ignores them (sync applyRecord's default).
+   */
+  "modifier_group",
+  "modifier",
+  "product_modifier_group",
+  /** The kitchen stations at the terminal's own branch, with their printers. */
+  "kitchen_station",
+  /** The terminal's branch floor plan, pulled. */
+  "dining_area",
+  "dining_table",
+  /**
+   * Open bills, pushed AND pulled: every till at a branch sees every table.
+   * A bill and its items are created under the till's localIds; each change
+   * after that is an event of its own (`*_change`), so nothing is overwritten.
+   */
+  "dining_tab",
+  "dining_tab_change",
+  "dining_tab_item",
+  "dining_tab_item_change",
 ]);
 export type SyncEntity = (typeof SYNC_ENTITIES)[number];
 

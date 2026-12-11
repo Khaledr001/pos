@@ -132,6 +132,12 @@ CREATE TRIGGER trg_audit_log_immutable
     BEFORE UPDATE OR DELETE ON public.audit_log
     FOR EACH ROW EXECUTE FUNCTION public.prevent_ledger_mutation();
 
+-- Restaurant: who voided, gave away or moved what on an open bill (rule 4).
+DROP TRIGGER IF EXISTS trg_dining_tab_events_immutable ON public.dining_tab_events;
+CREATE TRIGGER trg_dining_tab_events_immutable
+    BEFORE UPDATE OR DELETE ON public.dining_tab_events
+    FOR EACH ROW EXECUTE FUNCTION public.prevent_ledger_mutation();
+
 -- -----------------------------------------------------------------------------
 -- E-invoice documents
 --

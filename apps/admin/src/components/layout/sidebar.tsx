@@ -51,10 +51,17 @@ import {
   ListRestart,
   FileCheck2,
   ReceiptText,
+  UtensilsCrossed,
+  ListChecks,
+  ChefHat,
+  CookingPot,
+  LayoutGrid,
+  Trash,
 } from "lucide-react";
 import { hasPermission, type Permission } from "@devsfleet/shared-types";
 import { useAuth } from "@/lib/auth-context";
 import { isStoreScreenVisible, useSiteMode } from "@/app/online-store/site-mode";
+import { isRestaurantOnly, useRestaurantState } from "@/app/restaurant/restaurant-state";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -97,6 +104,9 @@ type SubItem = {
   href: string;
   icon?: typeof LayoutDashboard;
   permission?: Permission;
+  /** See NavItem. */
+  retail?: true;
+  restaurantLabel?: string;
 };
 
 type NavItem = {
@@ -119,6 +129,21 @@ type NavItem = {
    * which would otherwise light both up at once.
    */
   exact?: boolean;
+  /**
+   * Shown only for a tenant with the restaurant module: `restaurant` once it is
+   * switched on, `restaurant-plan` whenever the plan includes it (the switch
+   * itself). A retail business sees neither.
+   */
+  feature?: "restaurant" | "restaurant-plan";
+  /**
+   * A retail-only tool, hidden from a business that runs as a restaurant only
+   * (`isRestaurantOnly`). Presentation, not a control: the screen still works
+   * by its URL for whoever holds the permission, and nothing is deleted.
+   */
+  retail?: true;
+  /** What a restaurant calls it: a product is a menu item there. */
+  restaurantLabel?: string;
+  restaurantShort?: string;
   children?: SubItem[];
 };
 
@@ -165,7 +190,7 @@ const NAV_SECTIONS: NavSection[] = [
         permission: "sale:read",
         children: [
           { label: "All Sales & Orders", href: "/sales", icon: ShoppingCart, permission: "sale:read" },
-          { label: "Quotations", href: "/quotations", icon: FileText, permission: "quotation:read" },
+          { label: "Quotations", href: "/quotations", icon: FileText, permission: "quotation:read", retail: true },
           { label: "Day Close Registers", href: "/day-close", icon: Wallet, permission: "day_close:read" },
           { label: "Cash Drawers", href: "/cash-drawers", icon: Banknote, permission: "day_close:read" },
           { label: "E-invoices", href: "/einvoicing", icon: FileCheck2, permission: "sale:read" },
@@ -173,6 +198,16 @@ const NAV_SECTIONS: NavSection[] = [
       },
       { label: "Expenses", href: "/expenses", icon: Receipt, permission: "expense:read" },
       { label: "Customers", href: "/customers", icon: Users, permission: "customer:read" },
+    ],
+  },
+  {
+    label: "Restaurant",
+    items: [
+      { label: "Menu Options", short: "Options", href: "/restaurant/modifiers", icon: ListChecks, permission: "restaurant:manage", feature: "restaurant" },
+      { label: "Kitchen Printers", short: "Kitchen", href: "/restaurant/kitchen", icon: ChefHat, permission: "restaurant:manage", feature: "restaurant" },
+      { label: "Floor Plan", short: "Floor", href: "/restaurant/floor", icon: LayoutGrid, permission: "restaurant:manage", feature: "restaurant" },
+      { label: "Recipes", short: "Recipes", href: "/restaurant/recipes", icon: CookingPot, permission: "restaurant:manage", feature: "restaurant" },
+      { label: "Kitchen Waste", short: "Waste", href: "/restaurant/waste", icon: Trash, permission: "inventory:adjust", feature: "restaurant" },
     ],
   },
   {
@@ -193,10 +228,10 @@ const NAV_SECTIONS: NavSection[] = [
           { label: "Online Orders", href: "/online-store/orders", icon: ShoppingCart, permission: "order:read" },
           { label: "Website Listings", href: "/online-store/listings", icon: Package, permission: "storefront:read" },
           { label: "Promo Codes", href: "/online-store/coupons", icon: TicketPercent, permission: "storefront:read" },
-          { label: "Quotes", href: "/online-store/quotes", icon: FileSignature, permission: "order:read" },
+          { label: "Quotes", href: "/online-store/quotes", icon: FileSignature, permission: "order:read", retail: true },
           { label: "Reviews", href: "/online-store/reviews", icon: MessageSquareText, permission: "storefront:read" },
-          { label: "Stock Alerts", href: "/online-store/stock-alerts", icon: BellRing, permission: "product:read" },
-          { label: "Trade Applications", href: "/online-store/trade", icon: Briefcase, permission: "customer:read" },
+          { label: "Stock Alerts", href: "/online-store/stock-alerts", icon: BellRing, permission: "product:read", retail: true },
+          { label: "Trade Applications", href: "/online-store/trade", icon: Briefcase, permission: "customer:read", retail: true },
         ],
       },
     ],
@@ -211,11 +246,11 @@ const NAV_SECTIONS: NavSection[] = [
         icon: Package,
         permission: "product:read",
         children: [
-          { label: "Products List", href: "/products", icon: Package, permission: "product:read" },
+          { label: "Products List", href: "/products", icon: Package, permission: "product:read", restaurantLabel: "Menu Items" },
           { label: "Bulk Price Update", href: "/products/bulk-price", icon: Percent, permission: "price:write" },
-          { label: "Image Review", href: "/products/image-review", icon: ImageIcon, permission: "product:read" },
-          { label: "Categories", href: "/categories", icon: FolderTree, permission: "product:read" },
-          { label: "Brands", href: "/brands", icon: Tag, permission: "product:read" },
+          { label: "Image Review", href: "/products/image-review", icon: ImageIcon, permission: "product:read", retail: true },
+          { label: "Categories", href: "/categories", icon: FolderTree, permission: "product:read", restaurantLabel: "Menu Categories" },
+          { label: "Brands", href: "/brands", icon: Tag, permission: "product:read", retail: true },
           { label: "Units of Measure", href: "/units", icon: Ruler, permission: "product:read" },
         ],
       },
@@ -227,7 +262,7 @@ const NAV_SECTIONS: NavSection[] = [
         children: [
           { label: "Stock Levels", href: "/inventory", icon: Boxes, permission: "inventory:read" },
           { label: "Stock Takes", href: "/stock-take", icon: ClipboardCheck, permission: "inventory:read" },
-          { label: "Serial Numbers", href: "/serials", icon: ScanBarcode, permission: "inventory:read" },
+          { label: "Serial Numbers", href: "/serials", icon: ScanBarcode, permission: "inventory:read", retail: true },
         ],
       },
     ],
@@ -259,7 +294,8 @@ const NAV_SECTIONS: NavSection[] = [
       { label: "Audit Trail", short: "Audit", href: "/audit-log", icon: ScrollText, permission: "audit:read" },
       { label: "Settings", href: "/settings", icon: Settings, permission: "settings:read", exact: true },
       { label: "E-invoicing", href: "/settings/einvoicing", icon: ReceiptText, permission: "settings:read" },
-      { label: "Couriers", href: "/settings/couriers", icon: Truck, permission: "settings:read" },
+      { label: "Couriers", href: "/settings/couriers", icon: Truck, permission: "settings:read", retail: true },
+      { label: "Restaurant", href: "/settings/restaurant", icon: UtensilsCrossed, permission: "settings:read", feature: "restaurant-plan" },
     ],
   },
 ];
@@ -340,6 +376,8 @@ export function Sidebar({
   // A catalogue or company site has no orders, promo codes or quotes to manage.
   // Unknown (still loading) shows everything, so the menu never flickers.
   const siteMode = useSiteMode(hasPermission(permissions, "storefront:read"));
+  const restaurant = useRestaurantState(Boolean(user));
+  const restaurantMode = isRestaurantOnly(restaurant);
 
   // Filter items by user permissions and platform operator status
   const visibleSections = NAV_SECTIONS.filter(
@@ -353,19 +391,28 @@ export function Sidebar({
           if (item.permission && !hasPermission(permissions, item.permission)) {
             return null;
           }
+          if (item.feature === "restaurant" && !restaurant?.active) return null;
+          if (item.feature === "restaurant-plan" && !restaurant?.planIncludes) return null;
+          if (item.retail && restaurantMode) return null;
+          const named = restaurantMode && item.restaurantLabel
+            ? { ...item, label: item.restaurantLabel, short: item.restaurantShort ?? item.restaurantLabel }
+            : item;
 
           // If item has children, filter children by permission
           if (item.children) {
-            const visibleChildren = item.children.filter(
-              (c) =>
-                (!c.permission || hasPermission(permissions, c.permission)) &&
-                (!c.href.startsWith("/online-store/") || isStoreScreenVisible(c.href, siteMode)),
-            );
+            const visibleChildren = item.children
+              .filter(
+                (c) =>
+                  (!c.permission || hasPermission(permissions, c.permission)) &&
+                  (!c.href.startsWith("/online-store/") || isStoreScreenVisible(c.href, siteMode)) &&
+                  !(c.retail && restaurantMode),
+              )
+              .map((c) => (restaurantMode && c.restaurantLabel ? { ...c, label: c.restaurantLabel } : c));
             if (visibleChildren.length === 0) return null;
-            return { ...item, children: visibleChildren };
+            return { ...named, children: visibleChildren };
           }
 
-          return item;
+          return named;
         })
         .filter(Boolean) as NavItem[],
     }))

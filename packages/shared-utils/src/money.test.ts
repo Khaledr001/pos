@@ -6,8 +6,10 @@ import {
   divideByQuantity,
   divideRoundHalfUp,
   formatMoney,
+  isCashRounding,
   multiplyByQuantity,
   percentOf,
+  roundCash,
   roundTo,
   toDecimalString,
   toMinor,
@@ -136,5 +138,22 @@ describe("divideByQuantity", () => {
 
   it("refuses to divide by zero units", () => {
     expect(() => divideByQuantity(toMinor("10"), 0)).toThrow(RangeError);
+  });
+});
+
+describe("cash rounding", () => {
+  it("settles cash to the nearest 25 fils, half up", () => {
+    expect(toDecimalString(roundCash(toMinor("41.58")), 2)).toBe("41.50");
+    expect(toDecimalString(roundCash(toMinor("41.63")), 2)).toBe("41.75");
+    expect(toDecimalString(roundCash(toMinor("41.625")), 3)).toBe("41.750");
+    expect(toDecimalString(roundCash(toMinor("41.50")), 2)).toBe("41.50");
+  });
+
+  it("accepts at most half a step either way", () => {
+    expect(isCashRounding(toMinor("-0.08"))).toBe(true);
+    expect(isCashRounding(toMinor("0.125"))).toBe(true);
+    expect(isCashRounding(toMinor("-0.125"))).toBe(true);
+    expect(isCashRounding(toMinor("0.13"))).toBe(false);
+    expect(isCashRounding(toMinor("-1"))).toBe(false);
   });
 });

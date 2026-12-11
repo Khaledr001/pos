@@ -1,0 +1,1 @@
+ALTER TABLE "sales" ADD COLUMN "cash_rounding" numeric(12, 4) DEFAULT '0' NOT NULL;

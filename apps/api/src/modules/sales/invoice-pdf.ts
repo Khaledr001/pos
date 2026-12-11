@@ -89,6 +89,8 @@ export interface InvoicePdfInput {
   baseCurrency?: string;
   /** The e-invoice this document was reported as, when there is one. */
   einvoice?: { uuid: string; status: EinvoiceStatus } | null;
+  /** A restaurant's service charge, as the sale stored it. */
+  serviceCharge?: TaxDocumentInput["serviceCharge"];
 }
 
 /** The sale (or credit note) as the shared tax-document layout takes it. Pure, so the mapping is testable. */
@@ -124,6 +126,7 @@ export function toTaxDocument(input: InvoicePdfInput): TaxDocumentInput {
     dueAmount: input.dueAmount,
     voided: input.voided,
     notes: input.notes,
+    ...(input.serviceCharge ? { serviceCharge: input.serviceCharge } : {}),
     ...(isCreditNote && input.creditNote
       ? {
           creditNote: {

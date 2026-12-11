@@ -1,10 +1,13 @@
 import { Money } from "@devsfleet/shared-utils";
 import { AlertTriangle, CreditCard, Minus, Plus, Trash2, UserPlus, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
+import { RestaurantBar } from "./RestaurantBar.js";
 import { Select } from "./Select.js";
 import { amount, money, quantity as fmtQuantity, TAX } from "../lib/money.js";
 import { posData, type PosVariantUnit } from "../lib/pos-data.js";
+import { useTerminalConfig } from "../store/terminal-config.js";
 import {
+  appliedServiceCharge,
   maxQuantityInLineUnit,
   scaledFloor,
   scaledListPrice,
@@ -26,11 +29,14 @@ import {
 export function ReceiptPanel({
   onPickCustomer,
   onEditLine,
+  onEditOptions,
   onCharge,
   chargeBlockedReason,
 }: {
   onPickCustomer: () => void;
   onEditLine: (line: CartLine) => void;
+  /** Restaurant: reopen a dish's options. */
+  onEditOptions: (line: CartLine) => void;
   onCharge: () => void;
   /** Why payment cannot be taken right now, or null when it can. */
   chargeBlockedReason: string | null;
@@ -38,6 +44,7 @@ export function ReceiptPanel({
   const { lines, customer, setCustomer, removeLine, adjustQuantity, documentDiscountPercent } =
     useCart();
   const totals = useCartTotals();
+  const serviceChargePercent = appliedServiceCharge(useCart(), useTerminalConfig());
   const violations = useFloorViolations();
   const violationKeys = new Set(violations.map((line) => line.key));
 
@@ -90,6 +97,8 @@ export function ReceiptPanel({
         )}
       </div>
 
+      <RestaurantBar />
+
       {/* Cart Line Items */}
       <ol className="min-h-0 flex-1 overflow-y-auto divide-y divide-(--pos-border)/60 scrollbar-thin">
         {lines.length === 0 && (
@@ -115,6 +124,7 @@ export function ReceiptPanel({
               adjustQuantity={adjustQuantity}
               removeLine={removeLine}
               onEditLine={onEditLine}
+              onEditOptions={onEditOptions}
             />
           );
         })}
@@ -135,6 +145,13 @@ export function ReceiptPanel({
               tone="brass"
             />
           )}
+          {totals.charges.map((charge) => (
+            <Row
+              key={charge.code}
+              label={`Service charge ${serviceChargePercent}%`}
+              value={amount(charge.net)}
+            />
+          ))}
           <Row
             label={`${TAX.label} ${TAX.defaultRate}%`}
             value={amount(totals.taxAmount)}
@@ -212,6 +229,7 @@ function LineRow({
   adjustQuantity,
   removeLine,
   onEditLine,
+  onEditOptions,
 }: {
   line: CartLine;
   index: number;
@@ -220,6 +238,7 @@ function LineRow({
   adjustQuantity: (key: string, delta: number) => void;
   removeLine: (key: string) => void;
   onEditLine: (line: CartLine) => void;
+  onEditOptions: (line: CartLine) => void;
 }) {
   const setLineUnit = useCart((s) => s.setLineUnit);
   const setQuantity = useCart((s) => s.setQuantity);
@@ -231,7 +250,8 @@ function LineRow({
   const stock = Number(line.product.stock);
   // In line.unit (e.g. Roll), not raw base-unit stock — see maxQuantityInLineUnit.
   const maxInLineUnit = maxQuantityInLineUnit(line);
-  const maxReached = Number.isFinite(stock) && stock > 0 && Number(line.quantity) >= maxInLineUnit;
+  const maxReached =
+    line.product.isStockTracked !== false && Number.isFinite(stock) && stock > 0 && Number(line.quantity) >= maxInLineUnit;
   const lineUnitAbbr = line.unit?.unitAbbr ?? line.product.unitAbbr;
 
   /**
@@ -278,6 +298,39 @@ function LineRow({
             {line.product.name}
           </button>
 
+          {(line.modifiers?.length || line.kitchenNote) && (
+            <button
+              type="button"
+              disabled={!!line.tabItemLocalId}
+              onClick={() => onEditOptions(line)}
+              title="Change options"
+              className="mt-0.5 block w-full text-left text-[11px] leading-snug text-(--pos-text-2) hover:text-(--pos-accent)"
+            >
+              {line.modifiers?.map((m) => (
+                <span key={m.modifierId} className="block truncate">
+                  + {m.name}
+                  {Money.toMinor(m.priceDelta) !== 0n && (
+                    <span className="num ml-1 text-(--pos-text-3)">{amount(Money.toMinor(m.priceDelta))}</span>
+                  )}
+                </span>
+              ))}
+              {line.kitchenNote && <span className="block truncate italic text-signal-amber">“{line.kitchenNote}”</span>}
+            </button>
+          )}
+
+          {line.tabItemLocalId ? (
+            // From an open bill: what was ordered and cooked, so nothing here
+            // changes it. The bin leaves it on the bill for a later payment.
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="num text-(--pos-text-2)">
+                {fmtQuantity(Number(line.quantity))} × {amount(Money.toMinor(line.unitPrice))}
+              </span>
+              <span className="rounded bg-(--pos-raised) px-1 py-0.2 text-[9px] font-bold text-(--pos-text-3)">from the bill</span>
+              {line.comped && (
+                <span className="rounded bg-signal-green/10 px-1 py-0.2 text-[9px] font-bold text-signal-green">comp</span>
+              )}
+            </div>
+          ) : (
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
             {/* Stepper */}
             <div className="flex items-center rounded-md border border-(--pos-border) bg-(--pos-raised) overflow-hidden">
@@ -394,6 +447,7 @@ function LineRow({
               </span>
             )}
           </div>
+          )}
 
           {flagged && (
             <p className="mt-1 flex items-center gap-1 text-[10px] text-signal-red font-medium">
@@ -408,7 +462,8 @@ function LineRow({
           <button
             type="button"
             onClick={() => removeLine(line.key)}
-            aria-label={`Remove ${line.product.name}`}
+            aria-label={line.tabItemLocalId ? `Leave ${line.product.name} on the bill` : `Remove ${line.product.name}`}
+            title={line.tabItemLocalId ? "Leave on the bill, to pay later" : undefined}
             className="rounded p-1 text-(--pos-text-3) hover:text-signal-red hover:bg-signal-red/10 transition-colors"
           >
             <Trash2 className="size-3" />

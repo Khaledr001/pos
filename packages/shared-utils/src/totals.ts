@@ -53,12 +53,41 @@ export interface LineTotals {
   total: Minor4;
 }
 
+/**
+ * A charge on the whole document, such as a restaurant's service charge. It is
+ * not a line: it isn't something the customer bought, it has no quantity, and
+ * it is worked out from the lines rather than priced on its own.
+ */
+export interface ChargeInput {
+  /** What it is, e.g. "service_charge". Carried through to the output. */
+  code: string;
+  /** Percentage of the document's net (after every discount, before tax). */
+  percent?: MoneyInput;
+  /** A fixed net amount instead. Ignored when `percent` is given. */
+  amount?: MoneyInput;
+  /** VAT on the charge itself; 0 or absent for an untaxed charge. */
+  taxPercent?: MoneyInput;
+  taxCategory?: TaxCategory;
+}
+
+export interface ChargeTotals {
+  code: string;
+  net: Minor4;
+  tax: Minor4;
+  total: Minor4;
+}
+
 export interface DocumentInput {
   lines: LineInput[];
   taxMode: TaxMode;
   /** Discount applied to the whole document, spread across lines by weight. */
   documentDiscountPercent?: MoneyInput;
   documentDiscountAmount?: MoneyInput;
+  /**
+   * Charges added on top of the lines. Absent or empty leaves every figure
+   * exactly as it would be without this field.
+   */
+  charges?: ChargeInput[];
   /** Display decimals. Line totals round here, e.g. 2 for AED. */
   decimals?: number;
 }
@@ -72,10 +101,17 @@ export interface TaxBreakdownEntry {
 
 export interface DocumentTotals {
   lines: LineTotals[];
+  /** Net of the lines only; charges are not part of it. */
   subtotal: Minor4;
   discountAmount: Minor4;
+  /** Every VAT on the document: the lines' and the charges'. */
   taxAmount: Minor4;
+  /** subtotal + chargeAmount + taxAmount. */
   total: Minor4;
+  /** One entry per input charge, in order. Empty without charges. */
+  charges: ChargeTotals[];
+  /** Net of all charges together. */
+  chargeAmount: Minor4;
   /**
    * Tax broken out by category and rate — required on a UAE tax invoice with
    * mixed treatments. Zero-rated and exempt lines stay separate even though
@@ -158,6 +194,8 @@ export function calculateDocument(input: DocumentInput): DocumentTotals {
       discountAmount: 0n,
       taxAmount: 0n,
       total: 0n,
+      charges: [],
+      chargeAmount: 0n,
       taxBreakdown: [],
     };
   }
@@ -198,17 +236,71 @@ export function calculateDocument(input: DocumentInput): DocumentTotals {
   finalLines = settleTaxByGroup(lines, finalLines, taxMode, decimals);
 
   const subtotal = add(...finalLines.map((l) => l.net));
-  const taxAmount = add(...finalLines.map((l) => l.tax));
+  const lineTax = add(...finalLines.map((l) => l.tax));
   const lineDiscounts = add(...finalLines.map((l) => l.discount));
+  const breakdown = buildTaxBreakdown(lines, finalLines);
+  const charges = applyCharges(input.charges ?? [], subtotal, breakdown, decimals);
+  const chargeAmount = add(...charges.map((c) => c.net));
+  const taxAmount = lineTax + add(...charges.map((c) => c.tax));
 
   return {
     lines: finalLines,
     subtotal,
     discountAmount: lineDiscounts,
     taxAmount,
-    total: subtotal + taxAmount,
-    taxBreakdown: buildTaxBreakdown(lines, finalLines),
+    total: subtotal + chargeAmount + taxAmount,
+    charges,
+    chargeAmount,
+    taxBreakdown: breakdown,
   };
+}
+
+/**
+ * Work out each charge and fold it into the tax breakdown (in place).
+ *
+ * A charge's VAT is settled against its rate group rather than rounded on its
+ * own: the group's VAT becomes rate x (group base + charge net), rounded once,
+ * and the charge takes the difference. Otherwise a taxed service charge adds a
+ * second rounding to the group and the invoice's VAT per rate drifts from rate
+ * x taxable amount, which a UAE tax invoice must not do.
+ */
+function applyCharges(
+  inputs: ChargeInput[],
+  subtotal: Minor4,
+  breakdown: TaxBreakdownEntry[],
+  decimals: number,
+): ChargeTotals[] {
+  return inputs.map((charge) => {
+    const net = roundTo(charge.percent !== undefined ? percentOf(subtotal, charge.percent) : toMinor(charge.amount ?? 0), decimals);
+    const rate = toMinor(charge.taxPercent ?? 0);
+    const category = charge.taxCategory ?? defaultTaxCategory(String(charge.taxPercent ?? 0));
+    const entry = breakdown.find((e) => e.category === category && toMinor(e.rate) === rate);
+
+    let tax = 0n;
+    if (rate !== 0n) {
+      const own = roundTo(percentOf(net, rate), decimals);
+      if (entry) {
+        const settled = roundTo(percentOf(entry.base + net, rate), decimals) - entry.tax;
+        // A group whose lines were taxed inclusively can sit a fil off rate x
+        // base already; never let that push the charge's VAT past one unit of
+        // its own figure, or below zero for a positive charge.
+        const unit = 10n ** BigInt(4 - decimals);
+        tax = settled - own > unit || own - settled > unit ? own : settled;
+      } else {
+        tax = own;
+      }
+    }
+
+    if (entry) {
+      entry.base += net;
+      entry.tax += tax;
+    } else if (net !== 0n || tax !== 0n) {
+      breakdown.push({ category, rate: String(charge.taxPercent ?? 0), base: net, tax });
+      breakdown.sort((a, b) => Number(a.rate) - Number(b.rate) || TAX_CATEGORIES.indexOf(a.category) - TAX_CATEGORIES.indexOf(b.category));
+    }
+
+    return { code: charge.code, net, tax, total: net + tax };
+  });
 }
 
 /**

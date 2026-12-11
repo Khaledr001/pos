@@ -228,6 +228,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       case ERROR_CODES.TENANT_SUSPENDED:
       case ERROR_CODES.ACCOUNT_DISABLED:
       case ERROR_CODES.DEVICE_NOT_REGISTERED:
+      case ERROR_CODES.RESTAURANT_NOT_ENABLED:
         return HttpStatus.FORBIDDEN;
       case ERROR_CODES.ACCOUNT_LOCKED:
       case ERROR_CODES.TOO_MANY_REQUESTS:
@@ -263,6 +264,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       case ERROR_CODES.LINK_EXPIRED:
         return HttpStatus.GONE;
       case ERROR_CODES.VALIDATION_FAILED:
+      case ERROR_CODES.MODIFIER_SELECTION_INVALID:
         return HttpStatus.BAD_REQUEST;
       case ERROR_CODES.LLM_NOT_CONFIGURED:
         // 503: a dependency isn't set up, not a malformed request.

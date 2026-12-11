@@ -215,6 +215,60 @@ export interface TaxDocumentInput {
   foreign?: { baseCurrency: string; exchangeRate: string };
   /** The e-invoice this document was reported as, when there is one. */
   einvoice?: { uuid: string; statusLabel: string } | null;
+  /**
+   * A restaurant's service charge. It is already inside `taxAmount` and
+   * `total`, but not `subtotal` (the lines' net); printed as a line of its own
+   * so the columns, the VAT summary and the totals all add up. Negative on a
+   * credit note, like every other figure there.
+   */
+  serviceCharge?: ServiceChargeEntry | null;
+}
+
+export interface ServiceChargeEntry {
+  /** e.g. "10.0000"; null prints plain "Service charge". */
+  percent: string | null;
+  net: string;
+  tax: string;
+  taxPercent: string;
+  taxCategory?: TaxDocumentCategory;
+}
+
+/**
+ * The document as the layout prints it: a service charge folded in as its own
+ * line, and the subtotal raised by its net. Without one, the input unchanged.
+ */
+export function withServiceCharge(input: TaxDocumentInput): TaxDocumentInput {
+  const charge = input.serviceCharge;
+  if (!charge || toMinor4(charge.net) === 0n) return input;
+  const net = toMinor4(charge.net);
+  const tax = toMinor4(charge.tax);
+  const credit = net < 0n;
+  const plain = (minor: bigint) => {
+    const negative = minor < 0n;
+    const abs = negative ? -minor : minor;
+    const frac = (abs % SCALE_FACTOR).toString().padStart(SCALE, "0");
+    return `${negative ? "-" : ""}${abs / SCALE_FACTOR}.${frac}`;
+  };
+  return {
+    ...input,
+    lines: [
+      ...input.lines,
+      {
+        productName: charge.percent ? `Service charge ${Number(charge.percent)}%` : "Service charge",
+        variantName: "Default",
+        productSku: "SERVICE-CHARGE",
+        quantity: credit ? "-1" : "1",
+        unitPrice: plain(credit ? -net : net),
+        beforeTax: plain(net),
+        taxAmount: plain(tax),
+        taxPercent: charge.taxPercent,
+        total: plain(net + tax),
+        ...(charge.taxCategory ? { taxCategory: charge.taxCategory } : {}),
+      },
+    ],
+    subtotal: plain(toMinor4(input.subtotal) + net),
+    serviceCharge: null,
+  };
 }
 
 /**
@@ -314,7 +368,8 @@ function formatTime(date: Date, timezone: string): string {
   });
 }
 
-export function renderTaxDocument(input: TaxDocumentInput, options: RenderOptions = {}): Promise<Buffer> {
+export function renderTaxDocument(document: TaxDocumentInput, options: RenderOptions = {}): Promise<Buffer> {
+  const input = withServiceCharge(document);
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: MARGIN, bufferPages: true, compress: options.compress ?? true });
     const chunks: Buffer[] = [];

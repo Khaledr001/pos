@@ -164,10 +164,11 @@ not an audit trail.
 they were at the time of sale. Renaming a product or changing the VAT rate must
 not silently rewrite a tax document from last year.
 
-### 6. Offline-created records carry a `clientId`
+### 6. Offline-created records carry a `localId`
 
 The POS mints a UUID for anything it creates offline and sends it on every push
-attempt. The server upserts on it. That, and only that, is what stops a retry
+attempt (`localId`, from the `syncable()` columns; older docs call it
+`clientId`). The server upserts on it. That, and only that, is what stops a retry
 after a timeout from double-booking a sale.
 
 ### 7. Controllers hold no logic

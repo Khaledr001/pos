@@ -317,3 +317,102 @@ describe("calculateDocument — VAT settled per category and rate", () => {
     }
   });
 });
+
+describe("calculateDocument — charges (service charge)", () => {
+  const lines = [
+    { quantity: 2, unitPrice: "45.00", taxPercent: 5 },
+    { quantity: 1, unitPrice: "12.50", taxPercent: 5 },
+    { quantity: 3, unitPrice: "3.10", taxPercent: 5, discountPercent: 10 },
+  ];
+
+  it("changes nothing at all without charges", () => {
+    for (const taxMode of ["exclusive", "inclusive"] as const) {
+      const before = calculateDocument({ lines, taxMode, documentDiscountPercent: 5 });
+      const empty = calculateDocument({ lines, taxMode, documentDiscountPercent: 5, charges: [] });
+      expect(empty).toEqual(before);
+      expect(before.charges).toEqual([]);
+      expect(before.chargeAmount).toBe(0n);
+      expect(before.total).toBe(before.subtotal + before.taxAmount);
+    }
+  });
+
+  it("adds a taxed 10% service charge on the net, after discounts", () => {
+    const doc = calculateDocument({
+      lines,
+      taxMode: "exclusive",
+      charges: [{ code: "service_charge", percent: 10, taxPercent: 5 }],
+    });
+    // Lines net: 90 + 12.50 + 8.37 (9.30 less 0.93) = 110.87
+    expect(money(doc.subtotal)).toBe("110.87");
+    expect(money(doc.chargeAmount)).toBe("11.09");
+    const charge = doc.charges[0]!;
+    expect(charge.code).toBe("service_charge");
+    // Lines owe 5.54; the group owes 5% of 121.96 = 6.10, so the charge takes
+    // 0.56, not the 0.55 it would round to alone.
+    expect(money(charge.tax)).toBe("0.56");
+    expect(money(doc.taxAmount)).toBe("6.10");
+    expect(money(doc.total)).toBe("128.06");
+    // One VAT group whose tax is rate x (lines + charge), rounded once.
+    expect(doc.taxBreakdown).toHaveLength(1);
+    expect(money(doc.taxBreakdown[0]!.base)).toBe("121.96");
+    expect(money(doc.taxBreakdown[0]!.tax)).toBe("6.10");
+  });
+
+  it("everything on the document adds up to the total, to the fil", () => {
+    const doc = calculateDocument({
+      lines,
+      taxMode: "inclusive",
+      documentDiscountAmount: "3.33",
+      charges: [{ code: "service_charge", percent: "12.5", taxPercent: 5 }],
+    });
+    const parts = add(...doc.lines.map((l) => l.total), ...doc.charges.map((c) => c.total));
+    expect(parts).toBe(doc.total);
+    const breakdownTax = add(...doc.taxBreakdown.map((e) => e.tax));
+    expect(breakdownTax).toBe(doc.taxAmount);
+  });
+
+  it("an untaxed charge adds no VAT and is reported in its own group", () => {
+    const doc = calculateDocument({
+      lines,
+      taxMode: "exclusive",
+      charges: [{ code: "service_charge", percent: 10, taxCategory: "O" }],
+    });
+    expect(doc.charges[0]!.tax).toBe(0n);
+    const plain = calculateDocument({ lines, taxMode: "exclusive" });
+    expect(doc.taxAmount).toBe(plain.taxAmount);
+    expect(doc.taxBreakdown.find((e) => e.category === "O")?.base).toBe(doc.chargeAmount);
+  });
+
+  it("is worked out on the inclusive menu price's net, not its gross", () => {
+    const doc = calculateDocument({
+      lines: [{ quantity: 1, unitPrice: "105.00", taxPercent: 5 }],
+      taxMode: "inclusive",
+      charges: [{ code: "service_charge", percent: 10, taxPercent: 5 }],
+    });
+    expect(money(doc.subtotal)).toBe("100.00");
+    expect(money(doc.chargeAmount)).toBe("10.00");
+    expect(money(doc.charges[0]!.tax)).toBe("0.50");
+    expect(money(doc.total)).toBe("115.50");
+  });
+
+  it("takes a fixed amount when no percentage is given", () => {
+    const doc = calculateDocument({
+      lines,
+      taxMode: "exclusive",
+      charges: [{ code: "service_charge", amount: "5", taxPercent: 5 }],
+    });
+    expect(money(doc.chargeAmount)).toBe("5.00");
+    expect(money(doc.charges[0]!.tax)).toBe("0.25");
+  });
+
+  it("a returned bill (negative lines) gives a negative charge, mirrored", () => {
+    const sale = calculateDocument({ lines, taxMode: "exclusive", charges: [{ code: "service_charge", percent: 10, taxPercent: 5 }] });
+    const refund = calculateDocument({
+      lines: lines.map((l) => ({ ...l, quantity: -l.quantity })),
+      taxMode: "exclusive",
+      charges: [{ code: "service_charge", percent: 10, taxPercent: 5 }],
+    });
+    expect(refund.chargeAmount).toBe(-sale.chargeAmount);
+    expect(refund.total).toBe(-sale.total);
+  });
+});
