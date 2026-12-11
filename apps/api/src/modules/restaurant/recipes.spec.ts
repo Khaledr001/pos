@@ -99,6 +99,22 @@ describe("writing off food", () => {
     expect(s.deductStock.mock.calls.every(([m]: any[]) => m.referenceType === KITCHEN_WASTE && m.referenceId === "w1" && m.notes === "Dropped")).toBe(true);
   });
 
+  it("records what each ingredient was worth, from the branch average or else the price list", async () => {
+    const s = stock();
+    const tx = fakeTx([
+      [{ isStockTracked: false }],
+      [row({ variantId: BURGER }, MINCE, "0.150"), row({ variantId: BURGER }, BUN, "1")],
+      [{ variantId: MINCE, averageCost: "42.0000" }],
+    ]);
+    const fallbackCost = vi.fn(async (ids: string[]) => new Map(ids.map((id) => [id, id === BUN ? "1.2500" : null])));
+    await recordWaste(s as unknown as StockService, {
+      tx, branchId: "b1", variantId: BURGER, modifierIds: [], quantity: "1", referenceId: "w5", notes: "Burnt", fallbackCost,
+    });
+    expect(fallbackCost).toHaveBeenCalledWith([BUN]);
+    const costs = Object.fromEntries(s.deductStock.mock.calls.map(([m]: any[]) => [m.variantId, m.unitCost]));
+    expect(costs).toEqual({ [MINCE]: "42.0000", [BUN]: "1.2500" });
+  });
+
   it("takes the item itself when it has no recipe but its stock is counted", async () => {
     const s = stock();
     const moved = await recordWaste(s as unknown as StockService, {

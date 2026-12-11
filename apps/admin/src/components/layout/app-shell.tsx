@@ -46,6 +46,7 @@ const ROUTE_PERMISSIONS: Array<[string, Permission]> = [
   ["/purchases", "purchase:read"],
   // Throwing food away is a stock write-off, not menu work: a head chef may do it.
   ["/restaurant/waste", "inventory:adjust"],
+  ["/restaurant/reports", "report:read"],
   ["/restaurant", "restaurant:manage"],
   // Order matters: the first matching prefix wins, so the online store's
   // specific screens come before its overview.

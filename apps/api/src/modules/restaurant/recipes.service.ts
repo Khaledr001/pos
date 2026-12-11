@@ -259,6 +259,7 @@ export class RecipesService {
         referenceId,
         notes: dto.reason,
         ...(user.deviceId ? { deviceId: user.deviceId } : {}),
+        fallbackCost: (ids) => this.listCosts(tx, ids),
       });
       if (moved.length === 0) {
         throw new AppError(

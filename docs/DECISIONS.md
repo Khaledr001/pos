@@ -556,7 +556,7 @@ defaults-free base — keep them that way.
 ## D23 — Restaurants are a module of the retail platform, switched on per tenant
 
 **Decided**, when restaurants asked to run on the POS (plan:
-`restaurant` module, Phases 1–4 built).
+`restaurant` module, Phases 1–5 built).
 
 - **One platform, not a fork.** A tenant switches it on in Settings
   (`settings.restaurant.enabled`), and only when the plan has the `restaurant`
@@ -666,6 +666,19 @@ defaults-free base — keep them that way.
   thrown away is recorded on the admin Kitchen Waste page, which needs
   `inventory:adjust` rather than `restaurant:manage`, because it is a stock
   write-off a head chef makes, not menu work.
+  Each waste row records what the ingredient cost when it was thrown away
+  (the branch's average, else the price list), so last month's waste keeps
+  its value when prices move.
+- **Restaurant reports read the documents, in the business's time zone.**
+  Only sales with an order type count; returns are refunds, not negative
+  checks. Net sales are `subtotal`, with the service charge beside it and
+  tips apart (not revenue). A bill settled in several sales counts its covers
+  once, and belongs to the waiter who opened it. A seating is a closed bill on
+  a table, not one merged into another. Food cost is the cost each sale
+  snapshotted; a dish returned and scrapped keeps its cost (it was cooked), a
+  restocked one gives it back. It needs `report:financial`, the rest
+  `report:read`. Days are the tenant's (`locale.timezone`); the older retail
+  reports still group by UTC date.
 
 ---
 

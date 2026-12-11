@@ -57,6 +57,7 @@ import {
   CookingPot,
   LayoutGrid,
   Trash,
+  ChartColumn,
 } from "lucide-react";
 import { hasPermission, type Permission } from "@devsfleet/shared-types";
 import { useAuth } from "@/lib/auth-context";
@@ -208,6 +209,7 @@ const NAV_SECTIONS: NavSection[] = [
       { label: "Floor Plan", short: "Floor", href: "/restaurant/floor", icon: LayoutGrid, permission: "restaurant:manage", feature: "restaurant" },
       { label: "Recipes", short: "Recipes", href: "/restaurant/recipes", icon: CookingPot, permission: "restaurant:manage", feature: "restaurant" },
       { label: "Kitchen Waste", short: "Waste", href: "/restaurant/waste", icon: Trash, permission: "inventory:adjust", feature: "restaurant" },
+      { label: "Restaurant Reports", short: "Reports", href: "/restaurant/reports", icon: ChartColumn, permission: "report:read", feature: "restaurant" },
     ],
   },
   {

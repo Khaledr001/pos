@@ -196,7 +196,11 @@ export async function moveComponents(
     soldQuantity: string;
     referenceType: string;
     referenceId: string;
-    /** Carries each ingredient's snapshotted cost into the average on the way back in. */
+    /**
+     * Writes each ingredient's snapshotted cost on its ledger row. On the way
+     * back in it feeds the average; on the way out it only records what the
+     * stock was worth, which is how waste is valued later.
+     */
     withCost?: boolean;
     notes?: string;
     deviceId?: string;
@@ -241,6 +245,8 @@ export async function recordWaste(
     referenceId: string;
     notes: string;
     deviceId?: string;
+    /** The price list's cost, for an ingredient the branch has no average for yet. */
+    fallbackCost?: (variantIds: string[]) => Promise<Map<string, string | null>>;
   },
 ): Promise<Array<{ variantId: string; quantity: string }>> {
   const { tx } = input;
@@ -260,6 +266,14 @@ export async function recordWaste(
     : [];
   if (countedItself) components.unshift({ variantId: input.variantId, quantity: "1", unitCost: null });
 
+  // What it was worth when it was thrown away, kept on the ledger row: valuing
+  // last month's waste at today's cost would move it every time a price did.
+  const costs = await ingredientCosts(tx, input.branchId, components.map((c) => c.variantId), input.fallbackCost ?? (async () => new Map()));
+  for (const c of components) {
+    const unitCost = costs.get(c.variantId);
+    if (unitCost) c.unitCost = Money.toDecimalString(unitCost, 4);
+  }
+
   await moveComponents(stock, {
     tx,
     direction: "out",
@@ -268,6 +282,7 @@ export async function recordWaste(
     soldQuantity: input.quantity,
     referenceType: KITCHEN_WASTE,
     referenceId: input.referenceId,
+    withCost: true,
     notes: input.notes,
     ...(input.deviceId ? { deviceId: input.deviceId } : {}),
   });

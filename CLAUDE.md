@@ -4,6 +4,13 @@ Multi-tenant, multi-branch, offline-first retail platform: POS + WhatsApp AI +
 admin panel. Built for hardware/electrical/sanitary/paint retail, starting with
 a 5,000+ SKU catalogue.
 
+A **restaurant module** (tables and open bills, modifiers, kitchen printers,
+recipes) is switched on per tenant. Every hook it has into the core — sales,
+sync, totals — runs only when `settings.restaurant.enabled`, so for a retail
+tenant the sale path must behave exactly as if the module did not exist.
+Recipes are one level deep: a dish with a recipe is not counted in stock, its
+ingredients are. See D23 in [docs/DECISIONS.md](docs/DECISIONS.md).
+
 Full spec: [implementation_plan.md](implementation_plan.md).
 Locked decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
 What to build next: [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -46,6 +53,15 @@ also makes `rm -rf` fail with `ENOTEMPTY` while a server holds a handle on
 Already applied via
 `git config --global --add safe.directory '/media/khaled/Education/DevsFleet/DevsFleet POS'`.
 
+**`apps/pos/dist-electron/` is committed build output.** Any POS build rewrites
+it; run `git checkout apps/pos/dist-electron` afterwards unless the build is
+meant to ship.
+
+**Test the POS against its own data folder.** Launch it with a throwaway
+`XDG_CONFIG_HOME` so it never touches the real till database in
+`~/.config/@devsfleet/pos`. Two different folders give two independent tills
+on one machine, which is how shared-bill sync is tested.
+
 ## Layout
 
 ```
@@ -56,6 +72,7 @@ apps/
   storefront/ Next.js 16 — every tenant's online shop (docs/STOREFRONT.md)
 packages/
   db/                 Drizzle schema, migrations, RLS policies, seed
+  pdf-documents/      the A4 tax invoice and statement layout, shared by API + POS
   shared-types/       enums, permissions, tenant settings, API + sync contracts
   shared-utils/       money, tax totals, document numbers, text normalisation
   storefront-client/  the storefront API's types + fetch client, contract-tested
@@ -232,6 +249,14 @@ Columns are camelCase in TypeScript and snake_case in Postgres, via
 `casing: "snake_case"`. It is set in **both** `drizzle.config.ts` and
 `src/client.ts`; changing one without the other produces queries referencing
 columns that do not exist, at runtime only.
+
+**A column interpolated into a raw `sql` subquery can lose its table name.**
+In an UPDATE, or a query with no join, Drizzle renders `${schema.diningTabs.id}`
+as a bare `"id"`. Inside `(SELECT … FROM other_table WHERE … = "id")` that binds
+to the inner table, so the subquery quietly compares a column with itself and
+returns wrong rows with no error. Write the outer column qualified by hand —
+`WHERE i.tab_id = dining_tabs.id` — whenever a subquery refers back to the
+outer row.
 
 ## Conventions
 

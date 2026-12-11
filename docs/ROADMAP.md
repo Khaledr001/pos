@@ -199,7 +199,7 @@ Switched on per tenant; a retail business sees none of it.
 - [x] Phase 2 — kitchen stations per branch with a network printer each (admin Kitchen Printers page), routing by category or dish, a print queue on the till that retries and shows a banner with Retry / Send to another station, void and reprint tickets. Kitchen ticket records stay on the till for now; syncing them up waits for the kitchen screen
 - [x] Phase 3 — tables and open bills shared between tills: admin Floor Plan editor (areas, tables dragged on a grid), the till's Tables screen and bill screen (send, print bill, pay all or chosen items or one seat), transfer, merge, move items, voids and comps with a manager's grant, settling through `sales.create`. Bills sync between tills through the server, tested live with two tills (one taken offline)
 - [x] Phase 4 — recipes: admin Recipes page (dishes and options, in each ingredient's unit, with a waste allowance and the food cost %), sales deduct ingredients and snapshot them for void and return, the line's cost is its ingredients' cost, waste written off from a made-then-voided bill item and from the admin Kitchen Waste page
-- [ ] Phase 5 — restaurant reports (order type, waiter and tips, voids, food cost, table turnover)
+- [x] Phase 5 — restaurant reports: admin Restaurant Reports page with sales by order type and by hour (in the business's time zone), by waiter with service charge and tips, voids and comps with who did and who approved them, table turnover, and food cost from recipes beside kitchen waste valued at its cost when written off
 
 ## Cross-cutting, not phase-bound
 

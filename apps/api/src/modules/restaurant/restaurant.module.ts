@@ -7,6 +7,8 @@ import { KitchenService } from "./kitchen.service.js";
 import { MenuService } from "./menu.service.js";
 import { RestaurantController } from "./restaurant.controller.js";
 import { RecipesService } from "./recipes.service.js";
+import { RestaurantReportsController } from "./restaurant-reports.controller.js";
+import { RestaurantReportsService } from "./restaurant-reports.service.js";
 import { RestaurantSettingsService } from "./restaurant-settings.service.js";
 import { TabsService } from "./tabs.service.js";
 
@@ -22,8 +24,8 @@ import { TabsService } from "./tabs.service.js";
   // InventoryModule: ingredients leave stock through StockService, like everything else.
   // PricingModule: an ingredient's list purchase price, where it has no average cost yet.
   imports: [AuthModule, InventoryModule, PricingModule],
-  controllers: [RestaurantController],
-  providers: [RestaurantSettingsService, MenuService, KitchenService, FloorService, TabsService, RecipesService],
+  controllers: [RestaurantController, RestaurantReportsController],
+  providers: [RestaurantSettingsService, MenuService, KitchenService, FloorService, TabsService, RecipesService, RestaurantReportsService],
   // Sync applies the bills tills push through it.
   exports: [TabsService],
 })
