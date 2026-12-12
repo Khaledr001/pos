@@ -87,7 +87,7 @@ export function ShopAddressPicker({
   return (
     <div className="space-y-3">
       {base && (
-        <div role="radiogroup" aria-label="Shop address type" className="grid gap-2 sm:grid-cols-2">
+        <div role="radiogroup" aria-label="Shop address type" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {(
             [
               { value: "free", title: "Free shop address", body: `yourshop.${base} — ready straight away`, icon: Sparkles },
@@ -105,7 +105,7 @@ export function ShopAddressPicker({
                 mode === value ? "border-primary bg-primary/5" : "border-border hover:bg-secondary/50",
               )}
             >
-              <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", mode === value ? "text-primary" : "text-muted-foreground")} />
+              <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", mode === value ? "text-primary-text" : "text-muted-foreground")} />
               <span className="min-w-0">
                 <span className="block text-sm font-semibold">{title}</span>
                 <span className="block text-xs text-muted-foreground">{body}</span>
@@ -146,8 +146,8 @@ export function ShopAddressPicker({
             )}
             {check.state === "done" && check.result?.available && (
               <>
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                <span className="text-emerald-700 dark:text-emerald-400">{check.result.hostname} is available.</span>
+                <CheckCircle2 className="h-3.5 w-3.5 text-success" />
+                <span className="text-success">{check.result.hostname} is available.</span>
               </>
             )}
             {check.state === "done" && check.result && !check.result.available && (

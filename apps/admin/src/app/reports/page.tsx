@@ -127,7 +127,7 @@ export default function ReportsPage() {
             Revenue tracking, margin calculations, weighted-average stock valuation, and tax summaries.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Segmented
             label="Report period"
             value={dateRange}
@@ -157,12 +157,12 @@ export default function ReportsPage() {
       )}
 
       {/* KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="hover:shadow-md transition-all">
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">Gross Revenue</span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-info">
                 <TrendingUp className="h-4 w-4" />
               </div>
             </div>
@@ -181,7 +181,7 @@ export default function ReportsPage() {
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">Stock Valuation (Cost)</span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-success">
                 <Boxes className="h-4 w-4" />
               </div>
             </div>
@@ -200,7 +200,7 @@ export default function ReportsPage() {
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">Est. Gross Margin</span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-warning">
                 <Coins className="h-4 w-4" />
               </div>
             </div>
@@ -236,7 +236,7 @@ export default function ReportsPage() {
       </div>
 
       {/* Main Grid */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Top Selling Products */}
         <Card>
           <CardHeader>
@@ -315,7 +315,7 @@ export default function ReportsPage() {
 
             <div className="rounded-xl border border-border p-4 space-y-2.5">
               <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                <ShieldCheck className="h-4 w-4 text-success" />
                 Accounting & Compliance Verification
               </p>
               <p className="text-[11px] text-muted-foreground leading-relaxed">

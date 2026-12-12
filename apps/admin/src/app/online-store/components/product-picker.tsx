@@ -158,7 +158,7 @@ export function ProductPicker({
                 <span className="w-5 text-right tabular-nums text-muted-foreground">{i + 1}</span>
                 <Thumb src={p?.imageUrl ?? null} />
                 <span className="min-w-0 flex-1 truncate">{p?.name ?? "Loading…"}</span>
-                {p && !p.published && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-400">Not on the shop</span>}
+                {p && !p.published && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-warning">Not on the shop</span>}
                 <IconButton label={`Move ${p?.name ?? "product"} up`} disabled={i === 0} onClick={() => move(i, -1)}>
                   <ArrowUp className="h-3.5 w-3.5" aria-hidden />
                 </IconButton>

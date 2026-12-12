@@ -130,7 +130,7 @@ export default function RemittancePage() {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         {([["COD due", report.totals.due], ["Collected", report.totals.collected], ["Courier fees", report.totals.fees], ["Net to receive", report.totals.net]] as const).map(([label, value]) => (
           <Card key={label} className="p-4">
             <div className="text-xs text-muted-foreground">{label}</div>
@@ -208,7 +208,7 @@ export default function RemittancePage() {
                 <td className="px-3 py-2 text-right tabular-nums">{formatMoney(r.codAmount)}</td>
                 <td className="px-3 py-2 text-right tabular-nums">
                   {r.codCollected !== null ? formatMoney(r.codCollected) : "—"}
-                  {r.mismatch && <AlertTriangle className="ml-1 inline h-3.5 w-3.5 text-amber-600" aria-label="Collected amount differs from what was due" />}
+                  {r.mismatch && <AlertTriangle className="ml-1 inline h-3.5 w-3.5 text-warning" aria-label="Collected amount differs from what was due" />}
                 </td>
                 <td className="px-3 py-2 text-right tabular-nums">{r.courierFee !== null ? formatMoney(r.courierFee) : "—"}</td>
                 <td className="px-3 py-2 text-right font-medium tabular-nums">{formatMoney(r.net)}</td>

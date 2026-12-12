@@ -64,7 +64,7 @@
   --color-popover-foreground: #1b1c20;
 
   /* ── Accent: vermilion ── */
-  --color-primary: #d6452a;
+  --color-primary: #d24228;
   --color-primary-foreground: #ffffff;
   --color-primary-hover: #c13a21;
   --color-primary-tint: #fbe5df;
@@ -74,23 +74,23 @@
   --color-secondary-foreground: #3d4047;
   --color-muted: #e9eaed;
   --color-muted-foreground: #5d6068;
-  --color-faint: #989aa2;
+  --color-faint: #666870;
   --color-accent: #e6e7eb;
   --color-accent-foreground: #1b1c20;
   --color-destructive: #b42318;
   --color-destructive-foreground: #ffffff;
   --color-border: #e0e1e5;
   --color-input: #d6d8dd;
-  --color-ring: #d6452a;
+  --color-ring: #d24228;
 
   /* ── Brand Gradient ── (the accent, deepening) */
   --color-brand-start: #e2583c;
   --color-brand-end: #b8361d;
 
   /* ── Semantic ── */
-  --color-success: #18874b;
+  --color-success: #187743;
   --color-success-tint: #dcf1e4;
-  --color-warning: #9a6512;
+  --color-warning: #8e5e12;
   --color-warning-tint: #f8ecd2;
   --color-danger: #b42318;
   --color-danger-tint: #fde4e0;
@@ -103,11 +103,11 @@
   --color-sidebar-border: #d6d8dd;
   --color-sidebar-accent: #dfe0e4;
   --color-sidebar-accent-foreground: #1b1c20;
-  --color-sidebar-primary: #d6452a;
+  --color-sidebar-primary: #d24228;
   --color-sidebar-primary-foreground: #ffffff;
 
   /* ── Chart ── accent, steel blue, then quieter series */
-  --color-chart-1: #d6452a;
+  --color-chart-1: #d24228;
   --color-chart-2: #5b8bc4;
   --color-chart-3: #a3a6ad;
   --color-chart-4: #18874b;
@@ -181,7 +181,8 @@
   --color-popover-foreground: #ecedf0;
 
   --color-primary: #e8603f;
-  --color-primary-foreground: #ffffff;
+  /* Ink, not white: white on this orange is 3.4:1, under AA for 13px button text. */
+  --color-primary-foreground: #16171b;
   --color-primary-hover: #f0714f;
   --color-primary-tint: rgb(232 96 63 / 0.14);
   --color-primary-text: #f2876b;
@@ -190,11 +191,12 @@
   --color-secondary-foreground: #d4d6db;
   --color-muted: #1f2125;
   --color-muted-foreground: #a4a7ae;
-  --color-faint: #6c6f77;
+  --color-faint: #888b93;
   --color-accent: #25272c;
   --color-accent-foreground: #ecedf0;
-  --color-destructive: #e5484d;
-  --color-destructive-foreground: #ffffff;
+  /* Lighter red with ink on it: passes as text on every dark surface and as a fill. */
+  --color-destructive: #ef5f63;
+  --color-destructive-foreground: #16171b;
   --color-border: #2a2c32;
   --color-input: #3a3d44;
   --color-ring: #e8603f;
@@ -214,7 +216,7 @@
   --color-sidebar-accent: #17181c;
   --color-sidebar-accent-foreground: #ecedf0;
   --color-sidebar-primary: #e8603f;
-  --color-sidebar-primary-foreground: #ffffff;
+  --color-sidebar-primary-foreground: #16171b;
 
   --color-chart-1: #e8603f;
   --color-chart-2: #7fa8d6;

@@ -381,7 +381,7 @@ export default function StockCountPage() {
             "flex items-center gap-2 rounded-xl border p-3 text-sm",
             actionError
               ? "border-destructive/30 bg-destructive/10 text-destructive"
-              : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+              : "border-emerald-500/30 bg-emerald-500/10 text-success",
           )}
         >
           {actionError ? <AlertCircle className="h-4 w-4 shrink-0" /> : <CheckCircle2 className="h-4 w-4 shrink-0" />}
@@ -390,7 +390,7 @@ export default function StockCountPage() {
       )}
 
       {/* Progress */}
-      <Card className="grid gap-4 p-4 sm:grid-cols-3">
+      <Card className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-3">
         <div className="sm:col-span-1">
           <div className="flex items-baseline justify-between text-xs">
             <span className="font-medium text-muted-foreground">Counted</span>
@@ -409,7 +409,7 @@ export default function StockCountPage() {
             <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${progressPct}%` }} />
           </div>
         </div>
-        <Figure label="Lines with a difference" value={String(differenceLines)} tone={differenceLines > 0 ? "text-amber-600 dark:text-amber-400" : undefined} />
+        <Figure label="Lines with a difference" value={String(differenceLines)} tone={differenceLines > 0 ? "text-warning" : undefined} />
         {count.canViewCost ? (
           <Figure
             label="Value of differences (at average cost)"
@@ -424,7 +424,7 @@ export default function StockCountPage() {
                 : totalVarianceValue < 0n
                   ? "text-destructive"
                   : totalVarianceValue > 0n
-                    ? "text-emerald-600 dark:text-emerald-400"
+                    ? "text-success"
                     : undefined
             }
           />
@@ -759,7 +759,7 @@ function SaveBadge({ save }: { save: SaveState | undefined }) {
   }
   if (save.state === "saved") {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400" aria-live="polite">
+      <span className="inline-flex items-center gap-1 text-[11px] text-success" aria-live="polite">
         <CheckCircle2 className="h-3 w-3" /> Saved
       </span>
     );

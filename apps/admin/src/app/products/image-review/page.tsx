@@ -364,7 +364,7 @@ export default function ImageReviewPage() {
       {notice && <Notice kind={notice.kind} message={notice.message} onClose={() => setNotice(null)} />}
       {!canWrite && <Notice kind="error" message="You can look, but approving or rejecting needs the product:write permission." onClose={() => undefined} />}
 
-      <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_1fr]">
         <Card className="flex max-h-[calc(100vh-15rem)] min-h-[24rem] flex-col overflow-hidden">
           <div className="space-y-2 border-b border-border p-3">
             <TableSearch value={search} onChange={setSearch} placeholder="Search name or SKU" label="Search products" />
@@ -495,7 +495,7 @@ export default function ImageReviewPage() {
                             <span>{c.width && c.height ? `${c.width}×${c.height}` : "size unknown"}</span>
                           </p>
                           <div className="flex items-center justify-between">
-                            <a href={c.sourcePageUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+                            <a href={c.sourcePageUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary-text underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text">
                               Open source page <ExternalLink className="h-3 w-3" aria-hidden />
                             </a>
                             <Badge variant={c.matchScore >= 70 ? "success" : "secondary"}>score {c.matchScore}</Badge>

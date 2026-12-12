@@ -366,7 +366,7 @@ export default function EditorPage() {
             </select>
             <div className="flex rounded-md border border-border" role="group" aria-label="Preview width">
               {([["desktop", Monitor, "Desktop"], ["tablet", Tablet, "Tablet"], ["mobile", Smartphone, "Phone"]] as const).map(([d, Icon, label]) => (
-                <button key={d} type="button" aria-label={label} aria-pressed={device === d} onClick={() => setDevice(d)} className={cn("cursor-pointer p-1.5", device === d ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground")}>
+                <button key={d} type="button" aria-label={label} aria-pressed={device === d} onClick={() => setDevice(d)} className={cn("cursor-pointer p-1.5", device === d ? "bg-primary/10 text-primary-text" : "text-muted-foreground hover:text-foreground")}>
                   <Icon className="h-4 w-4" />
                 </button>
               ))}
@@ -403,11 +403,11 @@ export default function EditorPage() {
                   aria-controls="editor-panel"
                   type="button"
                   onClick={() => setTab(t)}
-                  className={cn("relative min-h-11 cursor-pointer px-1 transition-colors", tab === t ? "border-b-2 border-primary text-primary" : "text-muted-foreground hover:text-foreground")}
+                  className={cn("relative min-h-11 cursor-pointer px-1 transition-colors", tab === t ? "border-b-2 border-primary text-primary-text" : "text-muted-foreground hover:text-foreground")}
                 >
                   {TAB_LABELS[t]}
                   {count > 0 && (
-                    <span className="ml-1 inline-flex min-w-4 justify-center rounded-full bg-destructive px-1 text-[10px] leading-4 text-white">
+                    <span className="ml-1 inline-flex min-w-4 justify-center rounded-full bg-destructive px-1 text-[10px] leading-4 text-destructive-foreground">
                       {count}
                       <span className="sr-only"> to fix</span>
                     </span>

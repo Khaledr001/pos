@@ -329,7 +329,7 @@ export default function OnlineStorePage() {
         <>
           <Card className="space-y-4 p-5">
             <h2 className="text-sm font-semibold">Store</h2>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <Field label="Store name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
               <Field label="Shown as"><Input value={draft.displayName ?? ""} onChange={(e) => setDraft({ ...draft, displayName: e.target.value })} placeholder={name} /></Field>
               <Field label="Tagline" hint="Under the name in the website header."><Input value={draft.tagline ?? ""} onChange={(e) => setDraft({ ...draft, tagline: e.target.value })} placeholder="Building Materials" /></Field>
@@ -343,7 +343,7 @@ export default function OnlineStorePage() {
           <Card className="space-y-4 p-5">
             <h2 className="text-sm font-semibold">Region &amp; language</h2>
             <p className="text-xs text-muted-foreground">Where you deliver, how phone numbers and prices are formatted, and what tax is called. Currency comes from your business settings ({tenantSettings.currency.base}).</p>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <Field label="Country preset" hint="Replaces the zones and labels below.">
                 <SelectField
                   size="sm"
@@ -367,7 +367,7 @@ export default function OnlineStorePage() {
             </div>
             <div className="space-y-2">
               <h3 className="text-xs font-semibold">Delivery {zoneLabel.toLowerCase()}s</h3>
-              <ul className="grid gap-2 md:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 {draft.region.zones.map((z, i) => (
                   <li key={z.code} className="flex items-center gap-2">
                     <Input aria-label={`${zoneLabel} ${i + 1} name`} value={z.name} onChange={(e) => setDraft({ ...draft, region: { ...draft.region, zones: draft.region.zones.map((x) => (x.code === z.code ? { ...x, name: e.target.value } : x)) } })} />
@@ -396,7 +396,7 @@ export default function OnlineStorePage() {
                   </Button>
                 </div>
               )}
-              {zoneNote && <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-700 dark:text-amber-400">{zoneNote}</p>}
+              {zoneNote && <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-warning">{zoneNote}</p>}
               <p className="text-[11px] text-muted-foreground">Removing a zone deletes its courier rate and moves branches in it to the first zone. The server refuses a save that would leave a rate or branch pointing at a zone that no longer exists.</p>
             </div>
             {regionProblem && <p role="alert" className="text-xs text-destructive">{regionProblem}</p>}
@@ -436,7 +436,7 @@ export default function OnlineStorePage() {
                 </a>
                 {d.isPrimary && <Badge>Primary</Badge>}
                 {mayWrite && maySettings && (overview.domains?.length ?? 0) > 1 && (
-                  <button className="cursor-pointer text-muted-foreground hover:text-destructive" aria-label="Remove" onClick={() => void run(() => api.delete<Overview>(`/storefront-admin/settings/domains/${d.id}`, auth), "Domain removed.")}>
+                  <button className="-my-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 hover:text-destructive" aria-label="Remove" onClick={() => void run(() => api.delete<Overview>(`/storefront-admin/settings/domains/${d.id}`, auth), "Domain removed.")}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -467,7 +467,7 @@ export default function OnlineStorePage() {
 
           <Card className="space-y-4 p-5">
             <h2 className="text-sm font-semibold">Checkout</h2>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Field label="Stock held back from the website" hint="Units per branch the counter keeps, so both cannot sell the last one."><Input type="number" min={0} value={draft.checkout.stockSafetyBuffer} onChange={(e) => setDraft({ ...draft, checkout: { ...draft.checkout, stockSafetyBuffer: Number(e.target.value) } })} /></Field>
               <Field label="Courier orders ship from">
                 {/* With none set, the placeholder says so — the native select showed
@@ -522,7 +522,7 @@ export default function OnlineStorePage() {
 
           <Card className="min-w-0 space-y-4 p-5">
             <h2 className="text-sm font-semibold">Branches on the website</h2>
-            <div className="grid gap-4 md:grid-cols-5">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
               <Field label="Pickup slot (minutes)"><Input type="number" value={draft.pickup.slotMinutes} onChange={(e) => setDraft({ ...draft, pickup: { ...draft.pickup, slotMinutes: Number(e.target.value) } })} /></Field>
               <Field label="Earliest pickup (hours from now)"><Input type="number" value={draft.pickup.leadTimeHours} onChange={(e) => setDraft({ ...draft, pickup: { ...draft.pickup, leadTimeHours: Number(e.target.value) } })} /></Field>
               <Field label="Days offered"><Input type="number" value={draft.pickup.daysAhead} onChange={(e) => setDraft({ ...draft, pickup: { ...draft.pickup, daysAhead: Number(e.target.value) } })} /></Field>

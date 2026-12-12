@@ -181,7 +181,7 @@ export default function RecipesPage() {
       </div>
 
       {success && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400" role="status">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success" role="status">
           <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /><span>{success}</span></div>
           <button type="button" aria-label="Dismiss" onClick={() => setSuccess(null)} className="cursor-pointer"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -193,7 +193,7 @@ export default function RecipesPage() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[22rem_1fr]">
         <Card className="flex max-h-[calc(100vh-14rem)] flex-col gap-3 p-4">
           <Segmented
             label="Recipe for"
@@ -342,7 +342,7 @@ export default function RecipesPage() {
 
               <IngredientPicker onPick={add} exclude={rows.map((r) => r.componentVariantId)} />
 
-              <dl className="grid gap-3 rounded-lg bg-muted/50 p-4 text-sm sm:grid-cols-3">
+              <dl className="grid grid-cols-1 gap-3 rounded-lg bg-muted/50 p-4 text-sm sm:grid-cols-3">
                 <div>
                   <dt className="text-xs text-muted-foreground">Ingredients cost</dt>
                   <dd className="text-lg font-semibold tabular-nums text-foreground">{total !== null ? formatMoney(Money.toDecimalString(total, 4)) : "—"}</dd>

@@ -4,12 +4,14 @@ import React from "react";
 import { AlertCircle, CheckCircle2, X } from "lucide-react";
 import { REGION_PRESETS } from "@devsfleet/shared-types";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Select, SelectField, SelectTrigger } from "@/components/ui/select";
 
 /** Success / error banners, the same as every other admin screen. */
 export function Notice({ kind, message, onClose }: { kind: "success" | "error"; message: string; onClose: () => void }) {
   const tone =
     kind === "success"
-      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+      ? "border-emerald-500/30 bg-emerald-500/10 text-success"
       : "border-destructive/30 bg-destructive/10 text-destructive";
   const Icon = kind === "success" ? CheckCircle2 : AlertCircle;
   return (
@@ -41,12 +43,52 @@ export function PageHeader({ title, description, children }: { title: string; de
   );
 }
 
+/** The controls a Field can point its label at. */
+function isControl(el: React.ReactElement): boolean {
+  const t = el.type;
+  if (typeof t === "string") return t === "input" || t === "select" || t === "textarea";
+  return t === Input || t === SelectField || t === SelectTrigger;
+}
+
+/**
+ * Give the first control under `node` the label's id, looking through plain
+ * wrappers (a `div` holding an icon and the input). A control that already
+ * has an id keeps it, and the label points there instead.
+ */
+function attachId(node: React.ReactNode, id: string, describedBy: string | undefined, found: { id: string | null }): React.ReactNode {
+  return React.Children.map(node, (child) => {
+    if (found.id || !React.isValidElement<Record<string, unknown> & { children?: React.ReactNode }>(child)) return child;
+    if (isControl(child)) {
+      const own = typeof child.props.id === "string" ? child.props.id : undefined;
+      found.id = own ?? id;
+      const describe = [child.props["aria-describedby"], describedBy].filter(Boolean).join(" ") || undefined;
+      return React.cloneElement(child, { id: found.id, "aria-describedby": describe });
+    }
+    // Plain wrappers, and a Radix <Select> root, whose trigger is the control.
+    if ((typeof child.type === "string" || child.type === Select) && child.props.children) {
+      return React.cloneElement(child, undefined, attachId(child.props.children, id, describedBy, found));
+    }
+    return child;
+  });
+}
+
+/**
+ * A label, its control and an optional hint. The label is tied to the control
+ * by id, so clicking it focuses the field and a screen reader announces the
+ * field by name — 246 call sites get that from here, none has to remember it.
+ */
 export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  const id = React.useId();
+  const hintId = hint ? `${id}-hint` : undefined;
+  const found = { id: null as string | null };
+  const body = attachId(children, id, hintId, found);
   return (
     <div>
-      <label className="block text-xs font-medium text-foreground mb-1.5">{label}</label>
-      {children}
-      {hint && <p className="mt-1 text-[11px] text-muted-foreground">{hint}</p>}
+      <label {...(found.id ? { htmlFor: found.id } : {})} className="block text-xs font-medium text-foreground mb-1.5">
+        {label}
+      </label>
+      {body}
+      {hint && <p id={hintId} className="mt-1 text-[11px] text-muted-foreground">{hint}</p>}
     </div>
   );
 }

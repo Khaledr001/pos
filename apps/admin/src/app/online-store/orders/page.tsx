@@ -274,7 +274,7 @@ export default function OnlineOrdersPage() {
               onClick={() => list.setFilter("courier", courierFilter === value ? "" : value)}
               className={cn(
                 "rounded-full border px-3 py-1 text-xs cursor-pointer transition-colors",
-                courierFilter === value ? "border-amber-600 bg-amber-600 text-white" : "border-amber-500/50 text-amber-700 hover:bg-amber-500/10 dark:text-amber-400",
+                courierFilter === value ? "border-amber-600 bg-amber-600 text-white" : "border-amber-500/50 text-warning hover:bg-amber-500/10",
               )}
             >
               {label}<span className="ml-1.5 opacity-80">{n}</span>
@@ -288,7 +288,7 @@ export default function OnlineOrdersPage() {
             onClick={() => list.setFilter("held", heldFilter ? "" : "1")}
             className={cn(
               "rounded-full border px-3 py-1 text-xs cursor-pointer transition-colors",
-              heldFilter ? "border-destructive bg-destructive text-white" : "border-destructive/50 text-destructive hover:bg-destructive/10",
+              heldFilter ? "border-destructive bg-destructive text-destructive-foreground" : "border-destructive/50 text-destructive hover:bg-destructive/10",
             )}
           >
             Held for review<span className="ml-1.5 opacity-80">{heldCount}</span>
@@ -456,7 +456,7 @@ export default function OnlineOrdersPage() {
                 </div>
               )}
 
-              <div className="grid gap-4 md:grid-cols-2 text-xs">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 text-xs">
                 <div className="space-y-1">
                   <div className="font-semibold text-foreground">Customer</div>
                   <div>{selected.contact.fullName}</div>
@@ -525,7 +525,7 @@ export default function OnlineOrdersPage() {
                   onSuccess={setSuccess}
                   manualShipment={
                     !["CANCELLED", "REFUNDED", "DELIVERED"].includes(selected.status) ? (
-                      <div className="grid gap-2 text-xs sm:grid-cols-4">
+                      <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-4">
                         <Input placeholder="Courier" value={shipment.courier} onChange={(e) => setShipment((s) => ({ ...s, courier: e.target.value }))} />
                         <Input placeholder="Tracking number" value={shipment.trackingNumber} onChange={(e) => setShipment((s) => ({ ...s, trackingNumber: e.target.value }))} />
                         <Input placeholder="Tracking link" value={shipment.trackingUrl} onChange={(e) => setShipment((s) => ({ ...s, trackingUrl: e.target.value }))} />
@@ -546,7 +546,7 @@ export default function OnlineOrdersPage() {
               {handover && (
                 <div className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
                   <div className="text-xs font-semibold text-foreground">How was this {formatMoney(selected.totals.total.amount, { currency })} cash-on-delivery order paid?</div>
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <Field label="Method">
                       <SelectField
                         size="sm"

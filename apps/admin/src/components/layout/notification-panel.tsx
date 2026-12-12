@@ -112,7 +112,7 @@ export function NotificationPanel() {
         >
           <Bell className="h-4 w-4" />
           {total > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-white ring-2 ring-raised">
+            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground ring-2 ring-raised">
               {badgeLabel}
             </span>
           )}
@@ -126,7 +126,7 @@ export function NotificationPanel() {
               type="button"
               onClick={() => markAllRead.mutate()}
               disabled={markAllRead.isPending}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/10 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-primary-text hover:bg-primary/10 transition-colors disabled:opacity-50"
             >
               <CheckCheck className="h-3 w-3" />
               Mark all read

@@ -85,12 +85,16 @@ export function TableSearch({
 export function TableContainer({
   children,
   className,
+  label = "Table",
 }: {
   children: React.ReactNode;
   className?: string;
+  /** Names the scroll region for a screen reader, e.g. "Stock levels". */
+  label?: string;
 }) {
   return (
-    <div className={cn("max-h-[calc(100dvh-14rem)] min-h-0 overflow-auto", className)}>
+    // Focusable so a keyboard can scroll it (WCAG 2.1.1); the ring shows where focus is.
+    <div tabIndex={0} role="region" aria-label={label} className={cn("max-h-[calc(100dvh-14rem)] min-h-0 overflow-auto rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40", className)}>
       {children}
     </div>
   );

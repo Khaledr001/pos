@@ -401,7 +401,7 @@ export function CommandSearchDialog({
             placeholder="Search products, orders, customers, pages or commands..."
             className="flex-1 bg-transparent text-sm font-medium placeholder:text-muted-foreground/60 focus:outline-none text-foreground"
           />
-          {loading && <Loader2 className="h-4 w-4 animate-spin text-primary mr-2" />}
+          {loading && <Loader2 className="h-4 w-4 animate-spin text-primary-text mr-2" />}
           <kbd className="data hidden sm:inline-flex h-6 items-center gap-1 rounded-full bg-sunken px-2.5 text-[11px] text-faint">
             ESC
           </kbd>
@@ -498,7 +498,7 @@ export function CommandSearchDialog({
             </span>
           </div>
           <span className="flex items-center gap-1">
-            <Sparkles className="h-3 w-3 text-primary" />
+            <Sparkles className="h-3 w-3 text-primary-text" />
             DevsFleet Quick Search
           </span>
         </div>

@@ -109,7 +109,7 @@ export function LoginShowcase() {
         ))}
       </div>
 
-      <div className="mt-8 flex items-center gap-1.5">
+      <div className="mt-8 flex items-center">
         {SLIDES.map((s, i) => (
           <button
             key={s.key}
@@ -117,7 +117,7 @@ export function LoginShowcase() {
             onClick={() => setIndex(i)}
             aria-label={`Show ${i + 1} of ${SLIDES.length}: ${s.note}`}
             aria-current={i === index ? "true" : undefined}
-            className="group flex h-6 cursor-pointer items-center px-0.5 focus-visible:outline-none"
+            className="group flex h-6 min-w-6 cursor-pointer items-center justify-center focus-visible:outline-none"
           >
             <span
               className={cn(
@@ -211,7 +211,7 @@ function SyncScene() {
         </div>
 
         <div className="relative flex h-[62px] shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap rounded-full bg-raised pl-3 pr-6 shadow-pop">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-tint text-primary">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-tint text-primary-text">
             <RefreshCw className="login-spin h-4 w-4" />
           </span>
           <span className="text-[16px] font-semibold tracking-tight text-foreground">Syncing till 2…</span>

@@ -269,7 +269,7 @@ export default function TenantDetailPage() {
   if (loading) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
-        <RefreshCw className="h-8 w-8 animate-spin text-primary" />
+        <RefreshCw className="h-8 w-8 animate-spin text-primary-text" />
         <p className="text-sm text-muted-foreground">Loading business profile…</p>
       </div>
     );
@@ -307,7 +307,7 @@ export default function TenantDetailPage() {
       {/* ── Tenant Hero Banner ── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-2xl border border-border/60 bg-muted/20 p-6">
         <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-primary/20 to-primary/5 border border-primary/20 text-primary font-black text-2xl">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-primary/20 to-primary/5 border border-primary/20 text-primary-text font-black text-2xl">
             {tenant.name.slice(0, 2).toUpperCase()}
           </div>
           <div className="space-y-1">
@@ -361,7 +361,7 @@ export default function TenantDetailPage() {
               size="sm"
               variant="outline"
               onClick={handleActivate}
-              className="text-xs h-9 text-emerald-600 border-emerald-500/30 hover:bg-emerald-500/10"
+              className="text-xs h-9 text-success border-emerald-500/30 hover:bg-emerald-500/10"
             >
               <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
               Activate
@@ -577,7 +577,7 @@ export default function TenantDetailPage() {
                     <tr key={b.id} className="hover:bg-muted/20">
                       <td className="py-3.5 px-4 font-bold text-foreground">
                         <span className="flex items-center gap-2">
-                          <GitBranch className="h-4 w-4 text-primary" />
+                          <GitBranch className="h-4 w-4 text-primary-text" />
                           {b.name}
                         </span>
                       </td>
@@ -746,10 +746,10 @@ export default function TenantDetailPage() {
 
           <div className="space-y-4 py-2">
             <div>
-              <label className="block text-xs font-semibold text-foreground mb-1.5">
+              <label htmlFor="platform-tenants-detail-target-plan" className="block text-xs font-semibold text-foreground mb-1.5">
                 Target Plan
               </label>
-              <SelectField
+              <SelectField id="platform-tenants-detail-target-plan"
                 value={newPlanId}
                 onValueChange={(v) => setNewPlanId(v as PlanId)}
                 label="Target plan"
@@ -817,7 +817,7 @@ export default function TenantDetailPage() {
       <Dialog open={impersonateOpen} onOpenChange={setImpersonateOpen}>
         <DialogContent className="max-w-md p-6 rounded-2xl">
           <DialogHeader>
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 mb-2">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10 text-warning mb-2">
               <ShieldAlert className="h-6 w-6" />
             </div>
             <DialogTitle className="text-lg font-bold text-center text-foreground">

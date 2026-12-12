@@ -166,7 +166,7 @@ export default function SiteTypePage() {
           <h2 className="text-sm font-semibold">Start from a template</h2>
           <p className="mt-1 text-xs text-muted-foreground">A template fills in the layout, menu, home page, pages and forms for a kind of business. It is only a starting point: nothing stays linked to it.</p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {SITE_TEMPLATE_ORDER.map((id) => {
             const t = SITE_TEMPLATES[id];
             const premium = THEMES[THEME_PRESETS[t.themePreset].theme].tier === "premium";
@@ -186,7 +186,7 @@ export default function SiteTypePage() {
                 )}
                 <p className="mt-2 text-[11px] text-muted-foreground"><span className="font-medium text-foreground">Best for:</span> {t.bestFor}</p>
                 <div className="mt-auto pt-3">
-                  {current && <p className="mb-2 flex items-center gap-1 text-[11px] font-medium text-primary"><Check className="h-3.5 w-3.5" /> Started from this</p>}
+                  {current && <p className="mb-2 flex items-center gap-1 text-[11px] font-medium text-primary-text"><Check className="h-3.5 w-3.5" /> Started from this</p>}
                   {mayWrite && <Button type="button" size="sm" variant={current ? "outline" : "default"} onClick={() => { setOptions(DEFAULT_APPLY); setApplyError(null); setApplying(id); }}>{current ? "Re-apply…" : "Use this template…"}</Button>}
                 </div>
               </div>
@@ -261,7 +261,7 @@ export default function SiteTypePage() {
               <input type="checkbox" className="h-4 w-4" checked={!!cta} onChange={(e) => set({ headerCta: e.target.checked ? { label: "Get a quote", href: "/contact" } : null })} /> Show a button in the header
             </label>
             {cta && (
-              <div className="grid max-w-2xl gap-3 md:grid-cols-2">
+              <div className="grid grid-cols-1 max-w-2xl gap-3 md:grid-cols-2">
                 <Field label="Button label" hint={`${cta.label.length}/30`}><Input maxLength={30} value={cta.label} onChange={(e) => set({ headerCta: { ...cta, label: e.target.value } })} /></Field>
                 <Field label="Button link" hint="/contact or an https:// address."><Input value={cta.href} aria-invalid={!NAV_HREF.test(cta.href)} onChange={(e) => set({ headerCta: { ...cta, href: e.target.value } })} /></Field>
               </div>

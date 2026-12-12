@@ -454,7 +454,7 @@ export function DateRangePicker({
                         "w-full cursor-pointer whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         layout.mode !== "popover" && "border border-border bg-card",
                         activePreset === p.key
-                          ? "border-primary/40 bg-primary/10 font-semibold text-primary"
+                          ? "border-primary/40 bg-primary/10 font-semibold text-primary-text"
                           : "text-foreground hover:bg-secondary",
                       )}
                     >

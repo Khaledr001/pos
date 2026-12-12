@@ -352,7 +352,7 @@ export default function ExpensesPage() {
       </div>
 
       {notice && (
-        <div role="status" className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+        <div role="status" className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4" />
             <span>{notice}</span>
@@ -428,7 +428,7 @@ export default function ExpensesPage() {
       {/* Period total — from the server, over every matching expense. */}
       <Card className="flex items-center justify-between gap-4 p-4">
         <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary-text">
             <Wallet className="h-4 w-4" />
           </span>
           <div>
@@ -562,7 +562,7 @@ export default function ExpensesPage() {
               />
             </Field>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label={`Amount (${currency})`} htmlFor="ex-amount" required>
                 <Input
                   id="ex-amount"
@@ -585,7 +585,7 @@ export default function ExpensesPage() {
               </Field>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {!editing && (
                 <Field label="Branch" htmlFor="ex-branch" required>
                   {/* No native `required` on a custom select — save() refuses a missing branch itself. */}

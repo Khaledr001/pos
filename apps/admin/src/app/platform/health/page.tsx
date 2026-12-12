@@ -85,7 +85,7 @@ export default function PlatformHealthPage() {
   if (loading) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
-        <RefreshCw className="h-8 w-8 animate-spin text-primary" />
+        <RefreshCw className="h-8 w-8 animate-spin text-primary-text" />
         <p className="text-sm text-muted-foreground">Running platform diagnostics probe…</p>
       </div>
     );
@@ -138,7 +138,7 @@ export default function PlatformHealthPage() {
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Postgres DB Probe
             </CardTitle>
-            <Database className="h-4 w-4 text-primary" />
+            <Database className="h-4 w-4 text-primary-text" />
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">
@@ -148,7 +148,7 @@ export default function PlatformHealthPage() {
               <span className="text-xs text-muted-foreground font-mono">ms latency</span>
             </div>
             {health?.database.connected ? (
-              <div className="mt-2 flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-success font-medium">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>Connection Pool Healthy</span>
               </div>
@@ -208,7 +208,7 @@ export default function PlatformHealthPage() {
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Resident Set (RSS)
             </CardTitle>
-            <HardDrive className="h-4 w-4 text-emerald-500" />
+            <HardDrive className="h-4 w-4 text-success" />
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">

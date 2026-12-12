@@ -282,7 +282,7 @@ export default function BulkPricePage() {
           <ArrowLeft className="size-3.5" /> Products
         </Link>
         <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold tracking-tight">
-          <Tags className="size-6 text-primary" />
+          <Tags className="size-6 text-primary-text" />
           Bulk price update
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -292,7 +292,7 @@ export default function BulkPricePage() {
 
       {result && (
         <div role="status" className="flex items-start gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm">
-          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" />
           <div>
             <p className="font-semibold text-foreground">
               {result.changed.toLocaleString()} {result.changed === 1 ? "price" : "prices"} updated on {result.priceList.name}.
@@ -316,10 +316,10 @@ export default function BulkPricePage() {
       {/* ── Step 1 ─────────────────────────────────────────────────────── */}
       <Card className="space-y-4 p-4 sm:p-5">
         <StepTitle n={1} title="Which prices" hint="Leave a filter on “All” to ignore it. A category includes its subcategories." />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Price list">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="Price list" htmlFor="bulk-price-list">
             <Select value={priceListId} onValueChange={setPriceListId}>
-              <SelectTrigger className="h-10"><SelectValue placeholder="Default price list" /></SelectTrigger>
+              <SelectTrigger id="bulk-price-list" className="h-10"><SelectValue placeholder="Default price list" /></SelectTrigger>
               <SelectContent>
                 {lists.map((l) => (
                   <SelectItem key={l.id} value={l.id}>{l.name}{l.isDefault ? " (default)" : ""}</SelectItem>
@@ -327,27 +327,27 @@ export default function BulkPricePage() {
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Category">
+          <Field label="Category" htmlFor="bulk-category">
             <Select value={categoryId} onValueChange={setCategoryId}>
-              <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="bulk-category" className="h-10"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>All categories</SelectItem>
                 {categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Brand">
+          <Field label="Brand" htmlFor="bulk-brand">
             <Select value={brandId} onValueChange={setBrandId}>
-              <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="bulk-brand" className="h-10"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>All brands</SelectItem>
                 {brands.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Supplier">
+          <Field label="Supplier" htmlFor="bulk-supplier">
             <Select value={supplierId} onValueChange={setSupplierId}>
-              <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="bulk-supplier" className="h-10"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>All suppliers</SelectItem>
                 {suppliers.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
@@ -363,10 +363,10 @@ export default function BulkPricePage() {
       {/* ── Step 2 ─────────────────────────────────────────────────────── */}
       <Card className="space-y-4 p-4 sm:p-5">
         <StepTitle n={2} title="How they change" />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Price to change">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Price to change" htmlFor="bulk-price-to-change">
             <Select value={field} onValueChange={(v) => setField(v as Field)}>
-              <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="bulk-price-to-change" className="h-10"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {(Object.keys(FIELD_LABEL) as Field[]).map((f) => <SelectItem key={f} value={f}>{FIELD_LABEL[f]}</SelectItem>)}
               </SelectContent>
@@ -407,9 +407,9 @@ export default function BulkPricePage() {
             {percentTooBig && <p className="mt-1 text-[11px] text-destructive">A decrease of 100% or more would leave no price.</p>}
           </Field>
 
-          <Field label="Round the result to">
+          <Field label="Round the result to" htmlFor="bulk-round-the-result-to">
             <Select value={rounding} onValueChange={(v) => setRounding(v as Rounding)}>
-              <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="bulk-round-the-result-to" className="h-10"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">No rounding</SelectItem>
                 <SelectItem value="0.05">Nearest 0.05</SelectItem>
@@ -462,19 +462,19 @@ export default function BulkPricePage() {
                 .filter((k) => preview.totals.skipped[k] > 0)
                 .map((k) => (
                   <li key={k} className="flex items-center gap-1.5">
-                    <AlertTriangle className="size-3.5 text-amber-500" />
+                    <AlertTriangle className="size-3.5 text-warning" />
                     {preview.totals.skipped[k]} skipped — {SKIP_LABEL[k].toLowerCase()}
                   </li>
                 ))}
               {preview.totals.belowCost > 0 && (
                 <li className="flex items-center gap-1.5">
-                  <ShieldAlert className="size-3.5 text-amber-500" />
+                  <ShieldAlert className="size-3.5 text-warning" />
                   {preview.totals.belowCost} will sell below cost (they are still changed)
                 </li>
               )}
               {preview.totals.belowFloor > 0 && (
                 <li className="flex items-center gap-1.5">
-                  <ShieldAlert className="size-3.5 text-amber-500" />
+                  <ShieldAlert className="size-3.5 text-warning" />
                   {preview.totals.belowFloor} will remain below their floor
                 </li>
               )}
@@ -496,7 +496,7 @@ export default function BulkPricePage() {
                 onClick={() => void runPreview(1, key)}
                 className={cn(
                   "cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                  show === key ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-secondary",
+                  show === key ? "border-primary bg-primary/10 text-primary-text" : "border-border text-muted-foreground hover:bg-secondary",
                 )}
               >
                 {label}
@@ -668,7 +668,7 @@ function LineBadge({ line }: { line: PreviewLine }) {
 function StepTitle({ n, title, hint }: { n: number; title: string; hint?: string }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">{n}</span>
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary-text">{n}</span>
       <div>
         <h2 className="text-sm font-semibold">{title}</h2>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
@@ -697,8 +697,8 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: "go
       <dd
         className={cn(
           "text-lg font-bold tabular-nums",
-          tone === "good" && "text-emerald-600 dark:text-emerald-400",
-          tone === "warn" && "text-amber-600 dark:text-amber-400",
+          tone === "good" && "text-success",
+          tone === "warn" && "text-warning",
         )}
       >
         {value.toLocaleString()}

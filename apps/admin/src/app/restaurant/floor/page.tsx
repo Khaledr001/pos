@@ -234,7 +234,7 @@ export default function FloorPlanPage() {
           {branches.length > 1 && (
             <SelectField
               size="sm"
-              aria-label="Branch"
+              label="Branch"
               value={branchId}
               onValueChange={setBranchId}
               options={branches.map((b) => ({ value: b.id, label: b.name }))}
@@ -256,7 +256,7 @@ export default function FloorPlanPage() {
       </div>
 
       {success && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400" role="status">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success" role="status">
           <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /><span>{success}</span></div>
           <button type="button" aria-label="Dismiss" onClick={() => setSuccess(null)} className="cursor-pointer"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -279,7 +279,7 @@ export default function FloorPlanPage() {
                 onClick={() => setArea(a.id)}
                 className={cn(
                   "cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium",
-                  area === a.id ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground",
+                  area === a.id ? "border-primary bg-primary/10 text-primary-text" : "border-border text-muted-foreground hover:text-foreground",
                 )}
               >
                 {a.name}
@@ -412,7 +412,7 @@ function Grid({
         >
           <span className="text-sm font-bold text-foreground">{table.label}</span>
           <span className="text-[10px] text-muted-foreground">{table.seats} seats</span>
-          {table.openTabs > 0 && <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">bill open</span>}
+          {table.openTabs > 0 && <span className="text-[10px] font-semibold text-warning">bill open</span>}
         </button>
       ))}
     </div>

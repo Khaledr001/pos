@@ -125,8 +125,8 @@ export function ModifierPicker({
                         className={cn(
                           "rounded px-1.5 py-0.5 text-[10px] font-semibold",
                           count >= group.minSelect
-                            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                            : "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+                            ? "bg-emerald-500/10 text-success"
+                            : "bg-amber-500/10 text-warning",
                         )}
                       >
                         Required

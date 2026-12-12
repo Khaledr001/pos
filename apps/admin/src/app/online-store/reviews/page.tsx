@@ -241,7 +241,7 @@ function ReviewCard({
               {review.accountEmail && <span className="hidden sm:inline"> · {review.accountEmail}</span>}
             </span>
             {review.verifiedPurchase && (
-              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+              <span className="inline-flex items-center gap-1 text-success">
                 <BadgeCheck className="h-3.5 w-3.5" aria-hidden /> Verified purchase
               </span>
             )}

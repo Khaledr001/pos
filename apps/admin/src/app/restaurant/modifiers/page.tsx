@@ -175,7 +175,7 @@ export default function ModifierGroupsPage() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Menu Options</h1>
           <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
             Choices a dish comes with: a side to pick, extras that cost more. Choose which dishes offer each group from the{" "}
-            <Link href="/products" className="text-primary hover:underline">
+            <Link href="/products" className="text-primary-text underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text">
               Products list
             </Link>{" "}
             (the options button on a product).
@@ -194,7 +194,7 @@ export default function ModifierGroupsPage() {
       </div>
 
       {success && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400" role="status">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success" role="status">
           <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /><span>{success}</span></div>
           <button type="button" aria-label="Dismiss" onClick={() => setSuccess(null)} className="cursor-pointer"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -219,7 +219,7 @@ export default function ModifierGroupsPage() {
         </Card>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {groups.map((group) => (
           <Card key={group.id} className={cn("flex flex-col gap-3 p-4", !group.isActive && "opacity-70")}>
             <div className="flex items-start justify-between gap-3">

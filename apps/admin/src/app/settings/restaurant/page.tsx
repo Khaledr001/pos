@@ -116,7 +116,7 @@ export default function RestaurantSettingsPage() {
         </div>
       )}
       {saved && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400" role="status">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success" role="status">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>Saved. Each till picks it up on its next sync.</span>
         </div>
@@ -225,7 +225,7 @@ export default function RestaurantSettingsPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-5">
-              <fieldset disabled={disabled} className="grid gap-4 sm:grid-cols-2">
+              <fieldset disabled={disabled} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="sc-percent" className="mb-1.5 block text-xs font-medium text-foreground">
                     Percentage (0 for none)
@@ -291,7 +291,7 @@ export default function RestaurantSettingsPage() {
           {view?.active && (
             <p className="text-xs text-muted-foreground">
               Set up the choices for your dishes (sides, extras, sauces) in{" "}
-              <Link href="/restaurant/modifiers" className="text-primary hover:underline">
+              <Link href="/restaurant/modifiers" className="text-primary-text underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text">
                 Menu Options
               </Link>
               .

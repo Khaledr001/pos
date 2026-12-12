@@ -373,7 +373,7 @@ function DocumentDialog({
           <Loading label="Loading…" />
         ) : doc ? (
           <div className="space-y-5">
-            <dl className="grid gap-3 sm:grid-cols-3">
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Fact label="Total">{formatMoney(doc.total, { currency: doc.currency })}</Fact>
               <Fact label="Issued">{when(doc.issuedAt)}</Fact>
               <Fact label="Attempts">{doc.attempts}</Fact>
@@ -400,14 +400,14 @@ function DocumentDialog({
                         {issue.severity === "error" ? (
                           <XCircle aria-label="Error" className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
                         ) : (
-                          <AlertTriangle aria-label="Warning" className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                          <AlertTriangle aria-label="Warning" className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                         )}
                         <div className="min-w-0 flex-1">
                           <p className="text-foreground">{issue.message}</p>
                           <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">{issue.code}{issue.field ? ` · ${issue.field}` : ""}</p>
                         </div>
                         {fix && (
-                          <Link href={fix.href} className="shrink-0 text-primary underline-offset-2 hover:underline">Fix in {fix.label}</Link>
+                          <Link href={fix.href} className="shrink-0 text-primary-text underline-offset-2 underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text">Fix in {fix.label}</Link>
                         )}
                       </li>
                     );

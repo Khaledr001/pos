@@ -186,7 +186,7 @@ export default function TransfersPage() {
       </div>
 
       {actionSuccess && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success">
           <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /><span>{actionSuccess}</span></div>
           <button onClick={() => setActionSuccess(null)} className="cursor-pointer" aria-label="Dismiss"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -464,11 +464,11 @@ function RequestTransferDialog({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">From Branch *</label>
+              <label htmlFor="transfers-from-branch" className="block text-xs font-medium text-foreground mb-1.5">From Branch *</label>
               <Select value={fromBranchId} onValueChange={setFromBranchId}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id="transfers-from-branch" className="h-9 text-xs">
                   <SelectValue placeholder="— Select Origin —" />
                 </SelectTrigger>
                 <SelectContent>
@@ -481,9 +481,9 @@ function RequestTransferDialog({
               </Select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">To Branch *</label>
+              <label htmlFor="transfers-to-branch" className="block text-xs font-medium text-foreground mb-1.5">To Branch *</label>
               <Select value={toBranchId} onValueChange={setToBranchId}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id="transfers-to-branch" className="h-9 text-xs">
                   <SelectValue placeholder="— Select Destination —" />
                 </SelectTrigger>
                 <SelectContent>
@@ -498,10 +498,10 @@ function RequestTransferDialog({
           </div>
 
           <div className="relative">
-            <label className="block text-xs font-medium text-foreground mb-1.5">Add items</label>
+            <label htmlFor="transfers-add-items" className="block text-xs font-medium text-foreground mb-1.5">Add items</label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
+              <Input id="transfers-add-items"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by name or SKU..."
@@ -557,8 +557,8 @@ function RequestTransferDialog({
           )}
 
           <div>
-            <label className="block text-xs font-medium text-foreground mb-1.5">Notes</label>
-            <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
+            <label htmlFor="transfers-notes" className="block text-xs font-medium text-foreground mb-1.5">Notes</label>
+            <Input id="transfers-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
           </div>
 
           <DialogFooter>

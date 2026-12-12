@@ -279,8 +279,8 @@ export default function FormsPage() {
                       <td className="px-4 py-3.5 text-muted-foreground">{f.notifyEmails.length ? f.notifyEmails.join(", ") : "—"}</td>
                       <td className="px-4 py-3.5"><Badge variant={f.isActive ? "success" : "secondary"}>{f.isActive ? "Active" : "Off"}</Badge></td>
                       <td className="space-x-3 px-4 py-3.5 text-right">
-                        {mayWrite && <button type="button" className="cursor-pointer text-muted-foreground hover:text-foreground" aria-label={`Edit ${f.name}`} onClick={() => setEditing(toEditor(f))}><Pencil className="h-3.5 w-3.5" /></button>}
-                        {mayWrite && <button type="button" className="cursor-pointer text-muted-foreground hover:text-destructive" aria-label={`Delete ${f.name}`} onClick={() => void remove(f)}><Trash2 className="h-3.5 w-3.5" /></button>}
+                        {mayWrite && <button type="button" className="-my-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 hover:text-foreground" aria-label={`Edit ${f.name}`} onClick={() => setEditing(toEditor(f))}><Pencil className="h-3.5 w-3.5" /></button>}
+                        {mayWrite && <button type="button" className="-my-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 hover:text-destructive" aria-label={`Delete ${f.name}`} onClick={() => void remove(f)}><Trash2 className="h-3.5 w-3.5" /></button>}
                       </td>
                     </tr>
                   ))}
@@ -351,11 +351,11 @@ function FormEditor({
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
         <fieldset disabled={!mayWrite} className="min-w-0 space-y-6">
           <Card className="space-y-4 p-5">
             <h2 className="text-sm font-semibold">Form</h2>
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <Field label="Name"><Input maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value, ...(form.isNew && !slugEdited ? { slug: slugFromName(e.target.value) } : {}) })} /></Field>
               <Field label="Address" hint={form.isNew ? "Lowercase letters, digits and hyphens. Fixed once created." : "Fixed once created, because pages refer to it."}>
                 <Input className="font-mono" maxLength={60} disabled={!form.isNew} value={form.slug} onChange={(e) => { setSlugEdited(true); setForm({ ...form, slug: e.target.value.toLowerCase() }); }} />
@@ -370,7 +370,7 @@ function FormEditor({
               <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={form.acknowledge} onChange={(e) => setForm({ ...form, acknowledge: e.target.checked })} /> Email the sender a copy</label>
               <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} /> Accepting submissions</label>
             </div>
-            {form.acknowledge && !hasEmailField && <p className="text-[11px] text-amber-600 dark:text-amber-400">There is no email field, so nobody can be sent a copy.</p>}
+            {form.acknowledge && !hasEmailField && <p className="text-[11px] text-warning">There is no email field, so nobody can be sent a copy.</p>}
             {!form.isNew && form.slug === DEFAULT_ENQUIRY_FORM_SLUG && <p className="text-[11px] text-muted-foreground">This form powers the “Enquire” button on product pages in a catalogue site.</p>}
           </Card>
 
@@ -383,7 +383,7 @@ function FormEditor({
               {form.fields.map((x, i) => (
                 <li key={x.uid} className="flex gap-2 rounded-lg border border-border p-3">
                   <div className="min-w-0 flex-1 space-y-3">
-                    <div className="grid gap-3 md:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                       <Field label="Label"><Input maxLength={80} value={x.label} onChange={(e) => rename(x, e.target.value)} /></Field>
                       <Field label="Type">
                         <SelectField size="sm" label={`Field ${i + 1} type`} value={x.type} onValueChange={(v) => { const type = v as FormFieldType; setField(x.uid, { type, role: x.role && ROLE_FOR_TYPE[type] === x.role ? x.role : undefined }); }} options={FORM_FIELD_TYPES.map((t) => ({ value: t, label: TYPE_LABELS[t] }))} />
@@ -392,7 +392,7 @@ function FormEditor({
                         <SelectField size="sm" label={`Field ${i + 1} role`} value={x.role ?? ""} onValueChange={(v) => setField(x.uid, { role: (v || undefined) as FormFieldRole | undefined })} options={roleOptions(x)} />
                       </Field>
                     </div>
-                    <div className="grid gap-3 md:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                       <Field label="Key" hint={x.saved ? "Fixed: leads already hold answers under it." : "How the answer is stored. Made from the label; edit if you like."}>
                         <Input className="font-mono" maxLength={40} disabled={x.saved} aria-invalid={!FORM_FIELD_KEY.test(x.key)} value={x.key} onChange={(e) => setField(x.uid, { key: e.target.value.toLowerCase(), keyEdited: true })} />
                       </Field>

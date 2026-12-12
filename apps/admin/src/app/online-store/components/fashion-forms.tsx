@@ -40,7 +40,7 @@ export function ClothingRailForm({ settings, onChange }: { settings: HomeSection
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <Field label="Small line above" hint="e.g. New season · Ten pieces"><Input maxLength={80} value={settings.eyebrow ?? ""} onChange={(e) => onChange({ eyebrow: e.target.value })} /></Field>
         <Field label="Heading"><Input maxLength={120} value={settings.heading ?? ""} onChange={(e) => onChange({ heading: e.target.value })} /></Field>
         <div className="md:col-span-2">
@@ -59,7 +59,7 @@ export function ClothingRailForm({ settings, onChange }: { settings: HomeSection
           const item = byId.get(id);
           if (!item) return null;
           return (
-            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
               <Field label="Drawn as">
                 <SelectField size="sm" label="Garment" value={item.kind} onValueChange={(v) => patch(id, { kind: v as RailItem["kind"] })} options={kindOptions} />
               </Field>
@@ -100,7 +100,7 @@ export function ClothingRailForm({ settings, onChange }: { settings: HomeSection
         }}
       />
       {items.length === 0 && <p className="text-[11px] text-muted-foreground">Nothing picked: the rail hangs your newest products, drawn as the garment their name suggests.</p>}
-      {items.length > 0 && items.length < 3 && <p className="text-[11px] text-amber-700 dark:text-amber-400">A rail looks best with at least three pieces.</p>}
+      {items.length > 0 && items.length < 3 && <p className="text-[11px] text-warning">A rail looks best with at least three pieces.</p>}
     </div>
   );
 }
@@ -109,7 +109,7 @@ export function ClothingRailForm({ settings, onChange }: { settings: HomeSection
 export function ShoeWallForm({ settings, onChange }: { settings: HomeSectionSettings["shoe_wall"]; onChange: (p: Record<string, unknown>) => void }) {
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <Field label="Heading"><Input maxLength={80} value={settings.title ?? ""} onChange={(e) => onChange({ title: e.target.value })} /></Field>
         <Field label="Shelves">
           <SelectField

@@ -197,7 +197,7 @@ export default function CouponsPage() {
               {error && <Notice kind="error" message={error} onClose={() => setError(null)} />}
               <form onSubmit={create} className="space-y-4">
                 <Field label="Code"><Input required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} placeholder="WELCOME10" /></Field>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Field label="Gives">
                     <SelectField
                       size="sm"
@@ -209,7 +209,7 @@ export default function CouponsPage() {
                   </Field>
                   {form.type === "percent" && <Field label="Percent off"><Input required inputMode="decimal" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} /></Field>}
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Field label={`Minimum spend (excl. ${settings.tax.label})`}><Input inputMode="decimal" value={form.minSubtotal} onChange={(e) => setForm({ ...form, minSubtotal: e.target.value })} /></Field>
                   <Field label="Total uses allowed"><Input inputMode="numeric" value={form.maxUses} onChange={(e) => setForm({ ...form, maxUses: e.target.value })} placeholder="Unlimited" /></Field>
                 </div>

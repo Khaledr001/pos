@@ -169,7 +169,7 @@ export default function SuppliersPage() {
 
       {/* Notifications */}
       {actionSuccess && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400 animate-fade-in-up">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success animate-fade-in-up">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4" />
             <span>{actionSuccess}</span>
@@ -359,38 +359,38 @@ export default function SuppliersPage() {
           )}
 
           <form onSubmit={handleCreate} className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Supplier Name *</label>
-                <Input required value={fName} onChange={(e) => setFName(e.target.value)} placeholder="e.g. Ducab Cables Middle East" />
+                <label htmlFor="suppliers-supplier-name" className="block text-xs font-medium text-foreground mb-1.5">Supplier Name *</label>
+                <Input id="suppliers-supplier-name" required value={fName} onChange={(e) => setFName(e.target.value)} placeholder="e.g. Ducab Cables Middle East" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Company Legal Name</label>
-                <Input value={fCompany} onChange={(e) => setFCompany(e.target.value)} placeholder="e.g. Dubai Cable Company (Pvt) Ltd" />
+                <label htmlFor="suppliers-company-legal-name" className="block text-xs font-medium text-foreground mb-1.5">Company Legal Name</label>
+                <Input id="suppliers-company-legal-name" value={fCompany} onChange={(e) => setFCompany(e.target.value)} placeholder="e.g. Dubai Cable Company (Pvt) Ltd" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Phone Number</label>
-                <Input type="tel" value={fPhone} onChange={(e) => setFPhone(e.target.value)} placeholder="+971 4 815 8888" />
+                <label htmlFor="suppliers-phone-number" className="block text-xs font-medium text-foreground mb-1.5">Phone Number</label>
+                <Input id="suppliers-phone-number" type="tel" value={fPhone} onChange={(e) => setFPhone(e.target.value)} placeholder="+971 4 815 8888" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Email Address</label>
-                <Input type="email" value={fEmail} onChange={(e) => setFEmail(e.target.value)} placeholder="sales@ducab.com" />
+                <label htmlFor="suppliers-email-address" className="block text-xs font-medium text-foreground mb-1.5">Email Address</label>
+                <Input id="suppliers-email-address" type="email" value={fEmail} onChange={(e) => setFEmail(e.target.value)} placeholder="sales@ducab.com" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">UAE TRN (Tax Registration Number)</label>
-                <Input value={fTrn} onChange={(e) => setFTrn(e.target.value)} placeholder="100123456700003" className="font-mono" />
+                <label htmlFor="suppliers-uae-trn-tax-registration" className="block text-xs font-medium text-foreground mb-1.5">UAE TRN (Tax Registration Number)</label>
+                <Input id="suppliers-uae-trn-tax-registration" value={fTrn} onChange={(e) => setFTrn(e.target.value)} placeholder="100123456700003" className="font-mono" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Payment Terms (Days)</label>
-                <Input type="number" min="0" max="365" value={fPaymentTerms} onChange={(e) => setFPaymentTerms(e.target.value)} placeholder="30" className="font-mono" />
+                <label htmlFor="suppliers-payment-terms-days" className="block text-xs font-medium text-foreground mb-1.5">Payment Terms (Days)</label>
+                <Input id="suppliers-payment-terms-days" type="number" min="0" max="365" value={fPaymentTerms} onChange={(e) => setFPaymentTerms(e.target.value)} placeholder="30" className="font-mono" />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-foreground mb-1.5">Physical Address / City</label>
-                <Input value={fAddress} onChange={(e) => setFAddress(e.target.value)} placeholder="e.g. Jebel Ali Free Zone, Dubai, UAE" />
+                <label htmlFor="suppliers-physical-address-city" className="block text-xs font-medium text-foreground mb-1.5">Physical Address / City</label>
+                <Input id="suppliers-physical-address-city" value={fAddress} onChange={(e) => setFAddress(e.target.value)} placeholder="e.g. Jebel Ali Free Zone, Dubai, UAE" />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-foreground mb-1.5">Contact Person & Notes</label>
-                <Input value={fNotes} onChange={(e) => setFNotes(e.target.value)} placeholder="e.g. Key Account Manager: Mr. Tariq" />
+                <label htmlFor="suppliers-contact-person-notes" className="block text-xs font-medium text-foreground mb-1.5">Contact Person & Notes</label>
+                <Input id="suppliers-contact-person-notes" value={fNotes} onChange={(e) => setFNotes(e.target.value)} placeholder="e.g. Key Account Manager: Mr. Tariq" />
               </div>
             </div>
 

@@ -127,7 +127,7 @@ export default function ProfilePage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight">
-            <UserRound className="size-5 text-primary" aria-hidden="true" />
+            <UserRound className="size-5 text-primary-text" aria-hidden="true" />
             Profile
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
@@ -159,7 +159,7 @@ export default function ProfilePage() {
       <Card className="p-5">
         <div className="flex flex-wrap items-center gap-4">
           <Avatar className="size-16 shrink-0 border-2 border-primary/20">
-            <AvatarFallback className="bg-primary/10 text-lg font-bold text-primary">
+            <AvatarFallback className="bg-primary/10 text-lg font-bold text-primary-text">
               {initials}
             </AvatarFallback>
           </Avatar>
@@ -183,7 +183,7 @@ export default function ProfilePage() {
         {/* Impersonation is a security-relevant fact about the session, so it
             is stated on the account page and not only in the top banner. */}
         {me?.impersonatedBy && (
-          <p className="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-600 dark:text-amber-400">
+          <p className="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-warning">
             <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span>
               A platform operator is currently signed in as you. Actions taken now are recorded
@@ -236,7 +236,7 @@ export default function ProfilePage() {
         {loading && !me ? (
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">Loading…</p>
         ) : (
-          <div className="grid gap-px bg-border sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2">
             <LimitTile
               icon={Percent}
               label="Discount ceiling"
@@ -470,10 +470,10 @@ function LimitTile({
           className={cn(
             "size-3.5 shrink-0",
             tone === "on"
-              ? "text-emerald-600 dark:text-emerald-400"
+              ? "text-success"
               : tone === "off"
                 ? "text-muted-foreground"
-                : "text-primary",
+                : "text-primary-text",
           )}
           aria-hidden="true"
         />

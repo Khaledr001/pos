@@ -225,7 +225,7 @@ export default function CouriersSettingsPage() {
       <section aria-labelledby="connected-heading" className="space-y-3">
         <h2 id="connected-heading" className="text-base font-semibold">Connected</h2>
         {accounts.length === 0 && <Card className="p-5 text-sm text-muted-foreground">No courier connected yet. Start with the test courier to try the whole flow, then connect your real one below.</Card>}
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {accounts.map((a) => {
             const c = byCode.get(a.courier);
             const url = webhookUrl(a.webhookPath);
@@ -239,9 +239,9 @@ export default function CouriersSettingsPage() {
                   {a.isDefault && <Badge><Star className="mr-1 h-3 w-3" aria-hidden /> Default</Badge>}
                   {!a.isActive && <Badge variant="secondary">Switched off</Badge>}
                 </div>
-                <dl className="grid gap-1 text-xs sm:grid-cols-[8rem_1fr]">
+                <dl className="grid grid-cols-1 gap-1 text-xs sm:grid-cols-[8rem_1fr]">
                   <dt className="text-muted-foreground">Pickup</dt>
-                  <dd>{a.pickup ? `${a.pickup.contactName}, ${a.pickup.address}` : a.courier === "sandbox" ? "Not needed" : <span className="text-amber-700 dark:text-amber-400">Not set: add it before booking</span>}</dd>
+                  <dd>{a.pickup ? `${a.pickup.contactName}, ${a.pickup.address}` : a.courier === "sandbox" ? "Not needed" : <span className="text-warning">Not set: add it before booking</span>}</dd>
                   <dt className="text-muted-foreground">Branch</dt>
                   <dd>{branches.find((b) => b.id === a.branchId)?.name ?? "Any"}</dd>
                   {(c?.credentials.length ?? 0) > 0 && (
@@ -256,12 +256,12 @@ export default function CouriersSettingsPage() {
                       <dd className="min-w-0">
                         <span className="break-all font-mono">{url}</span>
                         <button type="button" aria-label="Copy webhook address" className="ml-1 inline-flex cursor-pointer align-middle text-muted-foreground hover:text-foreground" onClick={() => void navigator.clipboard.writeText(url)}><Copy className="h-3.5 w-3.5" /></button>
-                        {!a.hasWebhookSecret && <span className="block text-amber-700 dark:text-amber-400">No secret yet: make one below.</span>}
+                        {!a.hasWebhookSecret && <span className="block text-warning">No secret yet: make one below.</span>}
                       </dd>
                     </>
                   )}
                   <dt className="text-muted-foreground">Last test</dt>
-                  <dd>{a.lastTestAt ? <span className={a.lastTestOk ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}>{a.lastTestOk ? "Worked" : "Failed"}: {a.lastTestMessage}</span> : "Not tested"}</dd>
+                  <dd>{a.lastTestAt ? <span className={a.lastTestOk ? "text-success" : "text-destructive"}>{a.lastTestOk ? "Worked" : "Failed"}: {a.lastTestMessage}</span> : "Not tested"}</dd>
                 </dl>
                 {mayWrite && (
                   <div className="flex flex-wrap gap-2">
@@ -299,7 +299,7 @@ export default function CouriersSettingsPage() {
                 <DialogDescription>{formDef.setupHint}</DialogDescription>
               </DialogHeader>
               {error && <Notice kind="error" message={error} onClose={() => setError(null)} />}
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Name"><Input maxLength={100} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} /></Field>
                 <Field label="Ships from branch" hint="Orders from this branch use this account first.">
                   <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })}>
@@ -322,7 +322,7 @@ export default function CouriersSettingsPage() {
                 <fieldset className="space-y-3 rounded-lg border border-border p-3">
                   <legend className="px-1 text-sm font-medium">API credentials</legend>
                   {form.id && <p className="text-xs text-muted-foreground">Saved credentials are never shown. Leave a field empty to keep it; type to replace it.</p>}
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {formDef.credentials.map((f) => (
                       <Field key={f.key} label={f.label} hint={f.hint}>
                         <Input
@@ -342,7 +342,7 @@ export default function CouriersSettingsPage() {
                 <fieldset className="space-y-3 rounded-lg border border-border p-3">
                   <legend className="px-1 text-sm font-medium">Pickup</legend>
                   <p className="text-xs text-muted-foreground">Where the courier collects parcels, and who to call.</p>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <Field label="Contact name"><Input value={form.pickup.contactName} onChange={(e) => setForm({ ...form, pickup: { ...form.pickup, contactName: e.target.value } })} /></Field>
                     <Field label="Phone"><Input inputMode="tel" value={form.pickup.phone} onChange={(e) => setForm({ ...form, pickup: { ...form.pickup, phone: e.target.value } })} /></Field>
                     <div className="sm:col-span-2"><Field label="Address"><Input value={form.pickup.address} onChange={(e) => setForm({ ...form, pickup: { ...form.pickup, address: e.target.value } })} /></Field></div>
@@ -393,7 +393,7 @@ export default function CouriersSettingsPage() {
 
 function CourierGrid({ couriers, mayWrite, onConnect }: { couriers: CatalogEntry[]; mayWrite: boolean; onConnect: (code: string) => void }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {couriers.map((c) => (
         <Card key={c.code} className="flex flex-col gap-2 p-4">
           <div className="flex items-center gap-2">

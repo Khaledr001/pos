@@ -23,12 +23,13 @@ const badgeVariants = cva(
 );
 
 export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>,
+  extends React.HTMLAttributes<HTMLSpanElement>,
     VariantProps<typeof badgeVariants> {}
 
 function Badge({ className, variant, ...props }: BadgeProps) {
   return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props} />
+    // A span: badges sit inside sentences and paragraphs, where a div is invalid HTML.
+    <span className={cn(badgeVariants({ variant }), className)} {...props} />
   );
 }
 

@@ -116,7 +116,7 @@ export function Header({
               href="/platform"
               className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-full bg-raised px-3.5 text-[13px] font-medium text-foreground shadow-raised hover:text-primary-text transition-colors"
             >
-              <Crown className="h-3.5 w-3.5 text-amber-500" />
+              <Crown className="h-3.5 w-3.5 text-warning" />
               <span>Super Admin</span>
             </Link>
           )}

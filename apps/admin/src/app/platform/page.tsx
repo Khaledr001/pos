@@ -178,7 +178,7 @@ export default function PlatformDashboardPage() {
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Estimated MRR
             </CardTitle>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-success">
               <TrendingUp className="h-5 w-5" />
             </div>
           </CardHeader>
@@ -199,7 +199,7 @@ export default function PlatformDashboardPage() {
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Total Businesses
             </CardTitle>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary-text">
               <Building2 className="h-5 w-5" />
             </div>
           </CardHeader>
@@ -208,12 +208,12 @@ export default function PlatformDashboardPage() {
               {stats?.tenants || 0}
             </div>
             <div className="mt-1 flex items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+              <span className="inline-flex items-center gap-1 text-success font-medium">
                 <CheckCircle2 className="h-3 w-3" />
                 {stats?.activeTenants || 0} Active
               </span>
               <span className="text-muted-foreground">·</span>
-              <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium">
+              <span className="inline-flex items-center gap-1 text-warning font-medium">
                 <XCircle className="h-3 w-3" />
                 {stats?.suspendedTenants || 0} Suspended
               </span>
@@ -275,7 +275,7 @@ export default function PlatformDashboardPage() {
                 Active tenant distribution across commercial plan tiers
               </CardDescription>
             </div>
-            <Button variant="ghost" size="sm" asChild className="text-xs text-primary">
+            <Button variant="ghost" size="sm" asChild className="text-xs text-primary-text">
               <Link href="/platform/plans">
                 <span>View Plans Matrix</span>
                 <ArrowUpRight className="ml-1 h-3.5 w-3.5" />
@@ -313,7 +313,7 @@ export default function PlatformDashboardPage() {
             {/* Quick action bar */}
             <div className="rounded-xl bg-primary/5 border border-primary/20 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary shrink-0" />
+                <Sparkles className="h-4 w-4 text-primary-text shrink-0" />
                 <span className="font-medium text-foreground">
                   Ready to manage commercial terms or override plan quotas for key enterprise accounts?
                 </span>
@@ -414,7 +414,7 @@ export default function PlatformDashboardPage() {
                 Latest business accounts registered or provisioned
               </CardDescription>
             </div>
-            <Button variant="ghost" size="sm" asChild className="text-xs text-primary">
+            <Button variant="ghost" size="sm" asChild className="text-xs text-primary-text">
               <Link href="/platform/tenants">
                 <span>View All</span>
                 <ArrowUpRight className="ml-1 h-3.5 w-3.5" />
@@ -430,14 +430,14 @@ export default function PlatformDashboardPage() {
                     className="flex flex-col sm:flex-row sm:items-center justify-between py-3 gap-2 first:pt-0 last:pb-0"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted/50 border border-border/60 text-primary font-bold text-sm">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted/50 border border-border/60 text-primary-text font-bold text-sm">
                         {t.name.slice(0, 2).toUpperCase()}
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
                           <Link
                             href={`/platform/tenants/${t.id}`}
-                            className="text-sm font-semibold text-foreground hover:text-primary transition-colors"
+                            className="text-sm font-semibold text-foreground hover:text-primary-text transition-colors"
                           >
                             {t.name}
                           </Link>
@@ -488,7 +488,7 @@ export default function PlatformDashboardPage() {
               className="flex items-center justify-between rounded-xl border border-border/50 bg-muted/20 p-3 hover:bg-muted/40 hover:border-primary/30 transition-all text-xs font-medium group"
             >
               <div className="flex items-center gap-2.5">
-                <Building2 className="h-4 w-4 text-primary" />
+                <Building2 className="h-4 w-4 text-primary-text" />
                 <div>
                   <div className="font-semibold text-foreground">Tenant Directory</div>
                   <div className="text-[11px] text-muted-foreground">
@@ -496,7 +496,7 @@ export default function PlatformDashboardPage() {
                   </div>
                 </div>
               </div>
-              <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+              <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary-text transition-colors" />
             </Link>
 
             <Link
@@ -536,7 +536,7 @@ export default function PlatformDashboardPage() {
               className="flex items-center justify-between rounded-xl border border-border/50 bg-muted/20 p-3 hover:bg-muted/40 hover:border-primary/30 transition-all text-xs font-medium group"
             >
               <div className="flex items-center gap-2.5">
-                <Activity className="h-4 w-4 text-emerald-500" />
+                <Activity className="h-4 w-4 text-success" />
                 <div>
                   <div className="font-semibold text-foreground">Infrastructure Health</div>
                   <div className="text-[11px] text-muted-foreground">
@@ -544,7 +544,7 @@ export default function PlatformDashboardPage() {
                   </div>
                 </div>
               </div>
-              <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-emerald-500 transition-colors" />
+              <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-success transition-colors" />
             </Link>
           </CardContent>
         </Card>

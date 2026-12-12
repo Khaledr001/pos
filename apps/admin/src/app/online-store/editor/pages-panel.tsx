@@ -82,7 +82,7 @@ export function PagesPanel({
       {current && (
         <div className="space-y-2 rounded-md bg-muted/50 p-2.5">
           <p className="font-mono text-muted-foreground">/pages/{current.slug}</p>
-          {!current.isPublished && <p className="text-amber-700 dark:text-amber-400">Not published yet: only you see it, in the preview.</p>}
+          {!current.isPublished && <p className="text-warning">Not published yet: only you see it, in the preview.</p>}
           {current.converted && <p>Turning this text page into a sections page. Its text is the first section; publish to make the change live.</p>}
           {!current.isText && (
             <Field label="Page frame">

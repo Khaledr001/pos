@@ -387,7 +387,7 @@ export default function ReorderPage() {
             <p key={r.clientId} className="flex items-start gap-2 text-sm">
               {r.ok ? (
                 <>
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                   <span>
                     Draft{" "}
                     <Link href={`/purchases?q=${encodeURIComponent(r.poNumber ?? "")}`} className="font-mono font-semibold text-foreground underline underline-offset-2">
@@ -421,7 +421,7 @@ export default function ReorderPage() {
         </Card>
       ) : lines.length === 0 ? (
         <Card className="flex flex-col items-center gap-2 p-12 text-center">
-          <PackageCheck className="h-10 w-10 text-emerald-500/70" />
+          <PackageCheck className="h-10 w-10 text-success/70" />
           <p className="text-sm font-semibold">Nothing to reorder</p>
           <p className="max-w-sm text-xs text-muted-foreground">
             Every item this branch stocks is above its reorder level. Set a minimum stock on a product, or a reorder level for this branch, to have it watched here.
@@ -467,7 +467,7 @@ export default function ReorderPage() {
                     aria-controls={panelId}
                     className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
                   >
-                    <span className={cn("truncate text-sm font-semibold", !supplierId && "text-amber-600 dark:text-amber-400")}>
+                    <span className={cn("truncate text-sm font-semibold", !supplierId && "text-warning")}>
                       {title}
                     </span>
                     <Badge variant="secondary" className="shrink-0">
@@ -479,7 +479,7 @@ export default function ReorderPage() {
                 </div>
 
                 {!supplierId && isOpen && (
-                  <p className="border-b border-border bg-amber-500/10 px-4 py-2 text-[11px] text-amber-700 dark:text-amber-400">
+                  <p className="border-b border-border bg-amber-500/10 px-4 py-2 text-[11px] text-warning">
                     No supplier is linked to these items and none has been ordered from before. Pick one per line to include it in an order.
                   </p>
                 )}
@@ -662,7 +662,7 @@ export default function ReorderPage() {
                 <span className="font-mono font-semibold tabular-nums text-foreground">{formatMoney(Money.toDecimalString(chosen.total, 4), { currency })}</span>
               </p>
               {chosen.problems > 0 && (
-                <p className="mt-0.5 text-amber-600 dark:text-amber-400">
+                <p className="mt-0.5 text-warning">
                   {chosen.problems} selected {chosen.problems === 1 ? "line needs" : "lines need"} a supplier, a quantity or a unit cost.
                 </p>
               )}

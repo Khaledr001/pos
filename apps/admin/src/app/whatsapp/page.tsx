@@ -159,7 +159,7 @@ export default function WhatsappPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight">
-            <MessageSquare className="size-5 text-primary" aria-hidden="true" />
+            <MessageSquare className="size-5 text-primary-text" aria-hidden="true" />
             WhatsApp
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
@@ -206,7 +206,7 @@ export default function WhatsappPage() {
       {!loading && !configured && (
         <Card className="space-y-3 p-6">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="size-5 text-amber-500" aria-hidden="true" />
+            <ShieldCheck className="size-5 text-warning" aria-hidden="true" />
             <h2 className="text-sm font-semibold">No WhatsApp number is connected yet</h2>
           </div>
           <p className="max-w-2xl text-sm text-muted-foreground">
@@ -228,7 +228,7 @@ export default function WhatsappPage() {
       )}
 
       {configured && (
-        <div className="grid gap-4 lg:grid-cols-[20rem_1fr]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[20rem_1fr]">
           <ConversationList
             conversations={conversations}
             selectedId={selectedId}
@@ -474,7 +474,7 @@ function ConversationPane({
         {!detail.windowOpen ? (
           /* Explains rather than just disabling — the rule is Meta's, and an
              inert box with no reason reads as a broken page. */
-          <p className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-600 dark:text-amber-400">
+          <p className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-warning">
             <Clock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span>
               More than 24 hours have passed since this customer&apos;s last message. WhatsApp

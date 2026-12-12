@@ -219,7 +219,7 @@ export default function PurchasesPage() {
       </div>
 
       {actionSuccess && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success">
           <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /><span>{actionSuccess}</span></div>
           <button onClick={() => setActionSuccess(null)} className="cursor-pointer" aria-label="Dismiss"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -583,11 +583,11 @@ function CreateOrderDialog({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Supplier *</label>
+              <label htmlFor="purchases-supplier" className="block text-xs font-medium text-foreground mb-1.5">Supplier *</label>
               <Select value={supplierId} onValueChange={setSupplierId}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id="purchases-supplier" className="h-9 text-xs">
                   <SelectValue placeholder="— Select Supplier —" />
                 </SelectTrigger>
                 <SelectContent>
@@ -600,9 +600,9 @@ function CreateOrderDialog({
               </Select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Receiving Branch</label>
+              <label htmlFor="purchases-receiving-branch" className="block text-xs font-medium text-foreground mb-1.5">Receiving Branch</label>
               <Select value={branchId} onValueChange={setBranchId}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id="purchases-receiving-branch" className="h-9 text-xs">
                   <SelectValue placeholder="— Select Branch —" />
                 </SelectTrigger>
                 <SelectContent>
@@ -615,20 +615,20 @@ function CreateOrderDialog({
               </Select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Expected Date</label>
-              <Input type="date" value={expectedDate} onChange={(e) => setExpectedDate(e.target.value)} />
+              <label htmlFor="purchases-expected-date" className="block text-xs font-medium text-foreground mb-1.5">Expected Date</label>
+              <Input id="purchases-expected-date" type="date" value={expectedDate} onChange={(e) => setExpectedDate(e.target.value)} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Shipping / Freight</label>
-              <Input type="number" min="0" step="0.01" value={shippingAmount} onChange={(e) => setShippingAmount(e.target.value)} className="font-mono" />
+              <label htmlFor="purchases-shipping-freight" className="block text-xs font-medium text-foreground mb-1.5">Shipping / Freight</label>
+              <Input id="purchases-shipping-freight" type="number" min="0" step="0.01" value={shippingAmount} onChange={(e) => setShippingAmount(e.target.value)} className="font-mono" />
             </div>
           </div>
 
           <div className="relative">
-            <label className="block text-xs font-medium text-foreground mb-1.5">Add items</label>
+            <label htmlFor="purchases-add-items" className="block text-xs font-medium text-foreground mb-1.5">Add items</label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search by name or SKU..." className="pl-9" />
+              <Input id="purchases-add-items" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search by name or SKU..." className="pl-9" />
             </div>
             {results.length > 0 && (
               <div className="absolute z-10 mt-1 w-full rounded-lg border border-border bg-popover shadow-lg max-h-48 overflow-y-auto">
@@ -699,8 +699,8 @@ function CreateOrderDialog({
           )}
 
           <div>
-            <label className="block text-xs font-medium text-foreground mb-1.5">Notes</label>
-            <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
+            <label htmlFor="purchases-notes" className="block text-xs font-medium text-foreground mb-1.5">Notes</label>
+            <Input id="purchases-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
           </div>
 
           <DialogFooter>
@@ -855,7 +855,7 @@ function ReceiveDialog({
 
         {receipt ? (
           <div className="space-y-4">
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success">
               <CheckCircle2 className="h-4 w-4" /><span>Receipt {receipt.grnNumber} recorded. Stock and cost updated.</span>
             </div>
             <div className="rounded-xl border border-border divide-y divide-border">
@@ -946,14 +946,14 @@ function ReceiveDialog({
               })}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Freight on this delivery</label>
-                <Input type="number" min="0" step="0.01" value={shippingAmount} onChange={(e) => setShippingAmount(e.target.value)} placeholder="Uses order's figure if blank" className="font-mono" />
+                <label htmlFor="purchases-freight-on-this-delivery" className="block text-xs font-medium text-foreground mb-1.5">Freight on this delivery</label>
+                <Input id="purchases-freight-on-this-delivery" type="number" min="0" step="0.01" value={shippingAmount} onChange={(e) => setShippingAmount(e.target.value)} placeholder="Uses order's figure if blank" className="font-mono" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Supplier Invoice #</label>
-                <Input value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} placeholder="Optional" />
+                <label htmlFor="purchases-supplier-invoice" className="block text-xs font-medium text-foreground mb-1.5">Supplier Invoice #</label>
+                <Input id="purchases-supplier-invoice" value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} placeholder="Optional" />
               </div>
             </div>
 

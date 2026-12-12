@@ -165,7 +165,7 @@ export default function DevicesPage() {
       </div>
 
       {actionSuccess && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success">
           <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /><span>{actionSuccess}</span></div>
           <button onClick={() => setActionSuccess(null)} className="cursor-pointer"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -294,13 +294,13 @@ export default function DevicesPage() {
 
           <form onSubmit={handleCreate} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Terminal Name *</label>
-              <Input required value={fName} onChange={(e) => setFName(e.target.value)} placeholder="e.g. Counter 1" />
+              <label htmlFor="devices-terminal-name" className="block text-xs font-medium text-foreground mb-1.5">Terminal Name *</label>
+              <Input id="devices-terminal-name" required value={fName} onChange={(e) => setFName(e.target.value)} placeholder="e.g. Counter 1" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Branch *</label>
+              <label htmlFor="devices-branch" className="block text-xs font-medium text-foreground mb-1.5">Branch *</label>
               <Select value={fBranchId} onValueChange={setFBranchId}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id="devices-branch" className="h-9 text-xs">
                   <SelectValue placeholder="— Select Branch —" />
                 </SelectTrigger>
                 <SelectContent>

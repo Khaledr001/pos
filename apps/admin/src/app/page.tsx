@@ -29,7 +29,6 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 
 interface BranchItem {
   id: string;
@@ -189,7 +188,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ═══ KPI Cards ═══ */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {KPI_DEFS.map((kpi, i) => {
           const Icon = kpi.icon;
           const value = kpiCounts[kpi.valueKey];
@@ -237,7 +236,7 @@ export default function DashboardPage() {
 
 
       {/* ═══ Main Grid ═══ */}
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left 2 Cols */}
         <div className="space-y-6 lg:col-span-2">
           {/* Branches Table */}
@@ -255,7 +254,7 @@ export default function DashboardPage() {
                 <Button variant="ghost" size="sm" asChild>
                   <Link
                     href="/branches"
-                    className="text-xs text-primary gap-1"
+                    className="text-xs text-primary-text gap-1"
                   >
                     View All
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -281,7 +280,7 @@ export default function DashboardPage() {
                       className="flex items-center justify-between py-4 first:pt-0 last:pb-0 group"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 font-mono text-xs font-bold text-primary transition-colors group-hover:bg-primary group-hover:text-white">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 font-mono text-xs font-bold text-primary-text transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                           {b.code}
                         </div>
                         <div>
@@ -311,7 +310,7 @@ export default function DashboardPage() {
           </Card>
 
           {/* Quick Access Cards */}
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {QUICK_LINKS.map((item) => {
               const Icon = item.icon;
               return (
@@ -376,8 +375,8 @@ export default function DashboardPage() {
                       AED {Money.toDecimalString(calcDemo.taxAmount, 2)}
                     </dd>
                   </div>
-                  <Separator />
-                  <div className="flex justify-between pt-1">
+                  {/* A rule on the row itself: a separator element isn't allowed directly inside <dl>. */}
+                  <div className="flex justify-between border-t pt-3.5">
                     <dt className="font-semibold text-foreground">
                       Total Document
                     </dt>
@@ -387,7 +386,7 @@ export default function DashboardPage() {
                   </div>
                 </dl>
               </div>
-              <div className="mt-3 flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400">
+              <div className="mt-3 flex items-center gap-1.5 text-[11px] text-success">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>
                   calculateDocument() validated

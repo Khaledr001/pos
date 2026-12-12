@@ -137,7 +137,7 @@ export default function SettingsPage() {
       <BusinessTypeCard canWrite={canWrite} />
 
       {saved && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400 animate-fade-in-up">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success animate-fade-in-up">
           <CheckCircle2 className="h-4 w-4" />
           <span>Settings saved.</span>
         </div>
@@ -171,37 +171,37 @@ export default function SettingsPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label htmlFor="settings-legal-name-shown-on" className="block text-xs font-medium text-foreground mb-1.5">
                     Legal Name (shown on invoices)
                   </label>
-                  <Input value={legalName} onChange={(e) => setLegalName(e.target.value)} />
+                  <Input id="settings-legal-name-shown-on" value={legalName} onChange={(e) => setLegalName(e.target.value)} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label htmlFor="settings-tax-registration-number-trn" className="block text-xs font-medium text-foreground mb-1.5">
                     Tax Registration Number (TRN)
                   </label>
-                  <Input value={trn} onChange={(e) => setTrn(e.target.value)} className="font-mono" aria-invalid={trn.trim() !== "" && !isValidTrn(trn)} />
+                  <Input id="settings-tax-registration-number-trn" value={trn} onChange={(e) => setTrn(e.target.value)} className="font-mono" aria-invalid={trn.trim() !== "" && !isValidTrn(trn)} />
                   <p className={trn.trim() !== "" && !isValidTrn(trn) ? "mt-1 text-[11px] text-destructive" : "mt-1 text-[11px] text-muted-foreground"}>
                     {trn.trim() !== "" && !isValidTrn(trn)
                       ? "A UAE TRN is 15 digits starting with 100."
-                      : <>Needed for e-invoicing — set it up under <Link href="/settings/einvoicing" className="text-primary hover:underline">E-invoicing</Link>.</>}
+                      : <>Needed for e-invoicing — set it up under <Link href="/settings/einvoicing" className="text-primary-text underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text">E-invoicing</Link>.</>}
                   </p>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">Phone</label>
-                  <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
+                  <label htmlFor="settings-phone" className="block text-xs font-medium text-foreground mb-1.5">Phone</label>
+                  <Input id="settings-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">Email</label>
-                  <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <label htmlFor="settings-email" className="block text-xs font-medium text-foreground mb-1.5">Email</label>
+                  <Input id="settings-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label htmlFor="settings-address-one-line-per" className="block text-xs font-medium text-foreground mb-1.5">
                     Address (one line per row)
                   </label>
-                  <textarea
+                  <textarea id="settings-address-one-line-per"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     rows={2}
@@ -226,27 +226,27 @@ export default function SettingsPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label htmlFor="settings-base-currency" className="block text-xs font-medium text-foreground mb-1.5">
                     Base Currency
                   </label>
-                  <Input value={currencyBase} disabled className="font-mono bg-secondary/50" />
+                  <Input id="settings-base-currency" value={currencyBase} disabled className="font-mono bg-secondary/50" />
                   <p className="mt-1.5 text-[11px] text-muted-foreground">
                     Set once, at signup — every stored amount is already in this currency.
                   </p>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label htmlFor="settings-tax-label" className="block text-xs font-medium text-foreground mb-1.5">
                     Tax Label
                   </label>
-                  <Input value={taxLabel} onChange={(e) => setTaxLabel(e.target.value)} placeholder="VAT" />
+                  <Input id="settings-tax-label" value={taxLabel} onChange={(e) => setTaxLabel(e.target.value)} placeholder="VAT" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label htmlFor="settings-default-rate" className="block text-xs font-medium text-foreground mb-1.5">
                     Default Rate (%)
                   </label>
-                  <Input
+                  <Input id="settings-default-rate"
                     type="number"
                     min="0"
                     max="100"
@@ -286,12 +286,12 @@ export default function SettingsPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label htmlFor="settings-max-discount-without-approval" className="block text-xs font-medium text-foreground mb-1.5">
                     Max discount without approval (%)
                   </label>
-                  <Input
+                  <Input id="settings-max-discount-without-approval"
                     type="number"
                     min="0"
                     max="100"
@@ -300,10 +300,10 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">
+                  <label htmlFor="settings-quotation-validity-days" className="block text-xs font-medium text-foreground mb-1.5">
                     Quotation validity (days)
                   </label>
-                  <Input
+                  <Input id="settings-quotation-validity-days"
                     type="number"
                     min="1"
                     max="365"

@@ -100,7 +100,7 @@ export default function PlatformPlansPage() {
                 ${stats?.estimatedMrr.toLocaleString() || 0}
               </div>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-success">
               <TrendingUp className="h-5 w-5" />
             </div>
           </CardContent>
@@ -114,7 +114,7 @@ export default function PlatformPlansPage() {
                 {stats?.tenants || 0}
               </div>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary-text">
               <Building2 className="h-5 w-5" />
             </div>
           </CardContent>
@@ -180,7 +180,7 @@ export default function PlatformPlansPage() {
                   <div className="space-y-2 border-t border-border/50 pt-3">
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1.5 text-muted-foreground">
-                        <Building2 className="h-3.5 w-3.5 text-primary" />
+                        <Building2 className="h-3.5 w-3.5 text-primary-text" />
                         Max Branches
                       </span>
                       <span className="font-bold text-foreground font-mono">
@@ -210,7 +210,7 @@ export default function PlatformPlansPage() {
 
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1.5 text-muted-foreground">
-                        <Package className="h-3.5 w-3.5 text-emerald-500" />
+                        <Package className="h-3.5 w-3.5 text-success" />
                         Max SKUs
                       </span>
                       <span className="font-bold text-foreground font-mono">
@@ -234,7 +234,7 @@ export default function PlatformPlansPage() {
                         }`}
                       >
                         {enabled ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                          <Check className="h-3.5 w-3.5 text-success shrink-0" />
                         ) : (
                           <X className="h-3.5 w-3.5 text-muted-foreground/40 shrink-0" />
                         )}

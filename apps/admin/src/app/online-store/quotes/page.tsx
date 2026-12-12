@@ -386,7 +386,7 @@ export default function QuotesPage() {
               </p>
 
               {editable && (
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <Field label="Valid until" hint="After this the shopper can no longer accept.">
                     <Input type="datetime-local" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
                   </Field>

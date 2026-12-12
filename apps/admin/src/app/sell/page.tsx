@@ -1395,7 +1395,7 @@ export default function SellPage() {
 
         {expectedCharge > 0 && (
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className={cn(serviceChargeWaived ? "font-semibold text-amber-700 dark:text-amber-400" : "text-muted-foreground")}>
+            <span className={cn(serviceChargeWaived ? "font-semibold text-warning" : "text-muted-foreground")}>
               {serviceChargeWaived ? "Service charge waived" : `Service charge ${expectedCharge}% applies`}
             </span>
             {/* Waiving costs the business money, so it takes the permission;
@@ -1404,7 +1404,7 @@ export default function SellPage() {
               <button
                 type="button"
                 onClick={() => setServiceChargeWaived(!serviceChargeWaived)}
-                className="cursor-pointer rounded px-1.5 py-0.5 font-semibold text-primary hover:underline"
+                className="cursor-pointer rounded px-1.5 py-0.5 font-semibold text-primary-text hover:underline"
               >
                 {serviceChargeWaived ? "Restore" : "Waive"}
               </button>
@@ -1460,7 +1460,7 @@ export default function SellPage() {
             second, the customer the third. From lg it is one row, in reading
             order, with exit last. */}
         <div className="order-1 flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary-text">
             <ShoppingCart className="size-4.5" />
           </span>
           <div className="leading-tight">
@@ -1480,7 +1480,7 @@ export default function SellPage() {
         </div>
 
         {isImpersonating && (
-          <span className="order-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+          <span className="order-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[11px] font-semibold text-warning">
             Impersonating
           </span>
         )}
@@ -1565,7 +1565,7 @@ export default function SellPage() {
           {notices.length > 0 && (
             <div
               role="status"
-              className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-sm text-amber-700 dark:text-amber-400"
+              className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-sm text-warning"
             >
               <AlertCircle className="mt-0.5 size-4 shrink-0" />
               <ul className="flex-1 space-y-0.5">
@@ -1808,7 +1808,7 @@ export default function SellPage() {
 
         {belowFloor.length > 0 && (
           <p
-            className="flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-700 dark:text-amber-400"
+            className="flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[11px] text-warning"
             title="The server refuses a sale below the floor price unless your role carries price:override_floor."
           >
             <ShieldAlert className="size-3.5 shrink-0" />
@@ -2057,7 +2057,7 @@ function CustomerBar({
       <span
         className={cn(
           "flex size-8 shrink-0 items-center justify-center rounded-full",
-          customer ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground",
+          customer ? "bg-primary/10 text-primary-text" : "bg-secondary text-muted-foreground",
         )}
       >
         <UserRound className="size-4" />
@@ -2156,7 +2156,7 @@ function BranchMenu({
           disabled={branches.length === 0}
           className={cn(
             "gap-2",
-            !active && branches.length > 0 && "border-primary text-primary",
+            !active && branches.length > 0 && "border-primary text-primary-text",
           )}
         >
           <Building2 className="size-3.5" />
@@ -2278,7 +2278,7 @@ function CartRow({
             <button
               type="button"
               onClick={onEditOptions}
-              className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded text-[11px] font-medium text-primary hover:underline"
+              className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded text-[11px] font-medium text-primary-text hover:underline"
             >
               <ListChecks className="size-3" />
               {line.modifiers?.length || line.kitchenNote ? "Change options" : "Options"}
@@ -2363,7 +2363,7 @@ function CartRow({
             }
             className={cn(
               "h-7 w-20 rounded-lg border bg-transparent px-1.5 text-right font-mono text-xs",
-              repriced ? "border-primary font-semibold text-primary" : "border-input",
+              repriced ? "border-primary font-semibold text-primary-text" : "border-input",
             )}
           />
           {repriced && (
@@ -2398,7 +2398,7 @@ function CartRow({
         <p
           className={cn(
             "text-[10px] font-medium",
-            raised ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400",
+            raised ? "text-warning" : "text-success",
           )}
         >
           {raised ? "▲ Above" : "▼ Below"} list {money(listPrice, currency)} per {unitLabel}
@@ -2589,7 +2589,7 @@ function PaymentDialog({
                 className={cn(
                   "flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border p-2.5 text-xs font-semibold transition-colors",
                   method === value
-                    ? "border-primary bg-primary/10 text-primary"
+                    ? "border-primary bg-primary/10 text-primary-text"
                     : "border-input text-muted-foreground hover:bg-accent hover:text-accent-foreground",
                 )}
               >
@@ -2712,7 +2712,7 @@ function PaymentDialog({
                 aria-live="polite"
               >
                 <span className="font-semibold">Change due</span>
-                <span className="font-mono text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                <span className="font-mono text-lg font-bold tabular-nums text-success">
                   {money(change, currency)}
                 </span>
               </div>
@@ -2722,7 +2722,7 @@ function PaymentDialog({
                 <span
                   className={cn(
                     "font-mono text-sm font-bold tabular-nums",
-                    settled ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400",
+                    settled ? "text-success" : "text-warning",
                   )}
                 >
                   {money(outstanding, currency)}
@@ -2737,7 +2737,7 @@ function PaymentDialog({
                 "flex items-start gap-1.5 rounded-lg border p-2 text-[11px]",
                 accountBlocked
                   ? "border-destructive/40 bg-destructive/10 text-destructive"
-                  : "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+                  : "border-amber-500/40 bg-amber-500/10 text-warning",
               )}
             >
               <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
@@ -2916,7 +2916,7 @@ function CustomerPicker({
             )}
             <div className="space-y-3 rounded-xl border border-border p-4">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Contact information</p>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="nc-name" className="mb-1.5 block text-xs font-medium text-foreground">Full name *</label>
                 <Input id="nc-name" required value={form.name} onChange={(e) => setField("name")(e.target.value)} maxLength={255} autoFocus />
@@ -2950,7 +2950,7 @@ function CustomerPicker({
 
             <div className="space-y-3 rounded-xl border border-border p-4">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Business terms</p>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label htmlFor="nc-type" className="mb-1.5 block text-xs font-medium text-foreground">Customer type</label>
                   <SelectField
@@ -3092,7 +3092,7 @@ function ReceiptDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <CheckCircle2 className="size-5 text-emerald-500" />
+            <CheckCircle2 className="size-5 text-success" />
             Sale booked
           </DialogTitle>
           <DialogDescription>

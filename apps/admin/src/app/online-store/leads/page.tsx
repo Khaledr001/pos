@@ -281,7 +281,7 @@ function LeadDialog({
 
           <dl className="divide-y divide-border rounded-xl border border-border text-xs">
             {lead.answers.map((a, i) => (
-              <div key={i} className="grid gap-1 px-3 py-2 sm:grid-cols-[10rem_1fr]">
+              <div key={i} className="grid grid-cols-1 gap-1 px-3 py-2 sm:grid-cols-[10rem_1fr]">
                 <dt className="font-medium text-muted-foreground">{a.label}</dt>
                 <dd className="whitespace-pre-wrap break-words text-foreground">{a.value || "—"}</dd>
               </div>

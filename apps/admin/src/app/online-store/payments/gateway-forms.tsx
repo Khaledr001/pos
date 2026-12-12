@@ -141,12 +141,12 @@ export function BkashForm({
   return (
     <div className="space-y-4">
       {currency !== "BDT" && (
-        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-warning">
           bKash takes payments in taka only. This shop sells in {currency}, so shoppers won&apos;t see bKash until the shop&apos;s currency is BDT.
         </p>
       )}
       {connected && account!.lastTestAt && (
-        <p role="status" className={account!.lastTestOk ? "text-xs text-emerald-700 dark:text-emerald-400" : "text-xs text-destructive"}>
+        <p role="status" className={account!.lastTestOk ? "text-xs text-success" : "text-xs text-destructive"}>
           Last test: {account!.lastTestMessage}
         </p>
       )}
@@ -164,7 +164,7 @@ export function BkashForm({
           ))}
         </div>
       </fieldset>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {BKASH_FIELDS.map((f) => (
           <LabeledInput
             key={f.key}
@@ -246,17 +246,17 @@ export function SslcommerzForm({
   return (
     <div className="space-y-4">
       {currency !== "BDT" && (
-        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-warning">
           SSLCommerz takes payments in taka here. This shop sells in {currency}, so shoppers won&apos;t see it until the shop&apos;s currency is BDT.
         </p>
       )}
       {!ready && (
-        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-warning">
           This server has no public address (API_PUBLIC_URL), so SSLCommerz could not send shoppers back. Ask whoever runs the platform to set it.
         </p>
       )}
       {connected && account!.lastTestAt && (
-        <p role="status" className={account!.lastTestOk ? "text-xs text-emerald-700 dark:text-emerald-400" : "text-xs text-destructive"}>
+        <p role="status" className={account!.lastTestOk ? "text-xs text-success" : "text-xs text-destructive"}>
           Last test: {account!.lastTestMessage}
         </p>
       )}
@@ -271,7 +271,7 @@ export function SslcommerzForm({
           ))}
         </div>
       </fieldset>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <LabeledInput
           label="Store ID"
           autoComplete="off"

@@ -201,7 +201,7 @@ export default function RestaurantReportsPage() {
           <div className="w-full sm:w-56">
             <SelectField
               size="sm"
-              aria-label="Branch"
+              label="Branch"
               value={branchId}
               onValueChange={setBranchId}
               options={[{ value: ALL, label: "All branches" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]}
@@ -228,7 +228,7 @@ export default function RestaurantReportsPage() {
       )}
 
       {/* Headline figures */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <Stat label="Net sales" value={loading ? "—" : money(sales?.summary.netSales)} hint="After discounts, before VAT and service charge" />
         <Stat label="Checks" value={loading ? "—" : String(sales?.summary.checks ?? 0)} hint={`Average ${money(sales?.summary.averageCheck)}`} />
         <Stat label="Covers" value={loading ? "—" : String(sales?.summary.covers ?? 0)} hint={`${money(sales?.summary.perCover)} per cover`} />
@@ -241,7 +241,7 @@ export default function RestaurantReportsPage() {
         />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card className="p-5 xl:col-span-2">
           <SectionTitle title="Sales by hour" detail="Net sales in each hour of the day, all days in the period added together." />
           <HourChart rows={sales?.byHour ?? []} loading={loading} money={money} />
@@ -320,7 +320,7 @@ export default function RestaurantReportsPage() {
       {/* Tables */}
       <Card className="p-5">
         <SectionTitle title="Table turnover" icon={Timer} detail="A seating is a bill on a table that was paid and closed in the period." />
-        <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <MiniStat
             label="Turns per table per day"
             value={tables?.summary.turnsPerTablePerDay ?? "—"}
@@ -371,7 +371,7 @@ export default function RestaurantReportsPage() {
           icon={Ban}
           detail="What came off a bill after it reached the kitchen, what was given away, and sales voided at the till. Values are menu prices."
         />
-        <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <MiniStat
             label="Voided after sending"
             value={money(voids?.summary.voidedAfterSending.value)}
@@ -478,7 +478,7 @@ export default function RestaurantReportsPage() {
             icon={CookingPot}
             detail="What the recipes say the dishes sold should have cost, at the ingredient costs when each sale was made. Waste is valued at what it cost when it was thrown away."
           />
-          <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <MiniStat label="Food cost" value={food?.summary.foodCostPercent ? `${food.summary.foodCostPercent}%` : "—"} hint={`${money(food?.summary.cost)} of ingredients`} />
             <MiniStat label="Dish sales" value={money(food?.summary.revenue)} hint="Dishes with a recipe, net of returns" />
             <MiniStat
@@ -493,7 +493,7 @@ export default function RestaurantReportsPage() {
             />
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <div className="overflow-x-auto">
               <p className="mb-2 text-xs font-medium text-muted-foreground">Dishes</p>
               {(food?.dishes.length ?? 0) === 0 ? (
@@ -639,7 +639,7 @@ function HourChart({ rows, loading, money }: { rows: SalesReport["byHour"]; load
             ? `${hourLabel(shown.hour)}–${hourLabel((shown.hour + 1) % 24)} · ${money(shown.netSales)} · ${shown.checks} check${shown.checks === 1 ? "" : "s"} · ${shown.covers} cover${shown.covers === 1 ? "" : "s"}`
             : "Hover over or focus a bar for its figures."}
         </span>
-        <button type="button" onClick={() => setAsTable((v) => !v)} className="shrink-0 cursor-pointer font-medium text-primary hover:underline">
+        <button type="button" onClick={() => setAsTable((v) => !v)} className="shrink-0 cursor-pointer font-medium text-primary-text hover:underline">
           {asTable ? "Show chart" : "Show as table"}
         </button>
       </div>

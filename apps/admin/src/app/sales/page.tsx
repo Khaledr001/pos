@@ -104,9 +104,9 @@ const isCreditNote = (sale: Pick<Sale, "documentType" | "returnOfSaleId"> | null
   sale?.documentType === "credit_note" || (!sale?.documentType && !!sale?.returnOfSaleId);
 
 const PAYMENT_ICONS: Record<string, React.ReactNode> = {
-  cash: <Banknote className="h-3.5 w-3.5 text-emerald-500" />,
-  card: <CreditCard className="h-3.5 w-3.5 text-primary" />,
-  credit: <Receipt className="h-3.5 w-3.5 text-amber-500" />,
+  cash: <Banknote className="h-3.5 w-3.5 text-success" />,
+  card: <CreditCard className="h-3.5 w-3.5 text-primary-text" />,
+  credit: <Receipt className="h-3.5 w-3.5 text-warning" />,
   split: <CreditCard className="h-3.5 w-3.5 text-violet-500" />,
 };
 
@@ -308,7 +308,7 @@ export default function SalesPage() {
 
       {drawerFilter && (
         <div className="flex items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 py-1 pl-3 pr-1 font-medium text-primary">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 py-1 pl-3 pr-1 font-medium text-primary-text">
             Drawer {list.filters.drawer || "session"}
             <button
               type="button"
@@ -413,30 +413,29 @@ export default function SalesPage() {
                     key={sale.id}
                     onClick={() => void openSale(sale)}
                     /**
-                     * The whole row opens the invoice. A tabIndex and a
-                     * keyboard handler come with that: making a `tr`
-                     * clickable and leaving it unreachable by keyboard
-                     * just moves the problem.
+                     * The whole row opens the invoice for a mouse; the
+                     * invoice number is the real button, for a keyboard
+                     * and a screen reader. A `tr` with role="button" can't
+                     * also hold the Print button — a control inside a
+                     * control is announced as one blob.
                      */
-                    tabIndex={0}
-                    role="button"
-                    aria-label={`Open invoice ${sale.saleNumber || sale.invoiceNumber || ""}`}
-                    onKeyDown={(e) => {
-                      if (e.target !== e.currentTarget) return;
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        void openSale(sale);
-                      }
-                    }}
                     className={cn(
-                      "cursor-pointer hover:bg-secondary/30 transition-colors focus:bg-secondary/40 focus:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                      "cursor-pointer hover:bg-secondary/30 transition-colors focus-within:bg-secondary/30",
                       loading && "opacity-60",
                     )}
                   >
                     <td className="px-4 py-3.5 font-mono font-medium text-foreground whitespace-nowrap">
-                      <span className="underline decoration-dotted underline-offset-2">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void openSale(sale);
+                        }}
+                        aria-label={`Open invoice ${sale.saleNumber || sale.invoiceNumber || ""}`}
+                        className="cursor-pointer rounded-md underline decoration-dotted underline-offset-2 hover:decoration-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      >
                         {sale.saleNumber || sale.invoiceNumber || "—"}
-                      </span>
+                      </button>
                       {(isCreditNote(sale) || sale.einvoice) && (
                         <span className="mt-1 flex flex-wrap items-center gap-1 font-sans">
                           {isCreditNote(sale) && <Badge variant="warning">Credit note</Badge>}
@@ -529,7 +528,7 @@ export default function SalesPage() {
           )}
 
           {isCreditNote(selected) && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-warning">
               <p className="font-semibold">
                 Credit note{selected?.originalSaleNumber ? <> against <span className="font-mono">{selected.originalSaleNumber}</span></> : null}
               </p>
@@ -547,13 +546,13 @@ export default function SalesPage() {
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border p-3 text-xs">
               <span className="font-semibold uppercase tracking-wider text-[11px] text-muted-foreground">E-invoice</span>
               <EinvoiceStatusBadge status={selected.einvoice.status} />
-              <Link href={`/einvoicing?doc=${selected.einvoice.id}`} className="ml-auto text-primary underline-offset-2 hover:underline">
+              <Link href={`/einvoicing?doc=${selected.einvoice.id}`} className="ml-auto text-primary-text underline-offset-2 underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text">
                 View in e-invoice register
               </Link>
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-xl border border-border p-3">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Customer</p>
               <p className="mt-1 text-sm font-medium text-foreground">
@@ -639,7 +638,7 @@ export default function SalesPage() {
               </span>
             </div>
             {Number(selected?.dueAmount ?? "0") > 0 && (
-              <div className="flex justify-between text-amber-500 font-medium">
+              <div className="flex justify-between text-warning font-medium">
                 <span>Balance due</span>
                 <span className="font-mono">
                   {formatMoney(selected!.dueAmount!, { currency })}

@@ -197,7 +197,7 @@ function NewUnitDialog({
       <button
         type="button"
         onClick={() => { setError(null); setOpen(true); }}
-        className="text-[11px] font-medium text-primary hover:underline cursor-pointer"
+        className="text-[11px] font-medium text-primary-text hover:underline cursor-pointer"
       >
         + New unit
       </button>
@@ -216,12 +216,12 @@ function NewUnitDialog({
 
           <form onSubmit={handleSubmit} className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Name *</label>
-              <Input required maxLength={50} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Roll" />
+              <label htmlFor="products-name" className="block text-xs font-medium text-foreground mb-1.5">Name *</label>
+              <Input id="products-name" required maxLength={50} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Roll" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Abbreviation *</label>
-              <Input
+              <label htmlFor="products-abbreviation" className="block text-xs font-medium text-foreground mb-1.5">Abbreviation *</label>
+              <Input id="products-abbreviation"
                 required
                 maxLength={10}
                 value={abbreviation}
@@ -296,7 +296,7 @@ function NewCategoryDialog({
       <button
         type="button"
         onClick={() => { setError(null); setOpen(true); }}
-        className="text-[11px] font-medium text-primary hover:underline cursor-pointer"
+        className="text-[11px] font-medium text-primary-text hover:underline cursor-pointer"
       >
         + New category
       </button>
@@ -315,13 +315,13 @@ function NewCategoryDialog({
 
           <form onSubmit={handleSubmit} className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Name *</label>
-              <Input required maxLength={255} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Padlocks" autoFocus />
+              <label htmlFor="products-name-2" className="block text-xs font-medium text-foreground mb-1.5">Name *</label>
+              <Input id="products-name-2" required maxLength={255} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Padlocks" autoFocus />
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Parent category</label>
+              <label htmlFor="products-parent-category" className="block text-xs font-medium text-foreground mb-1.5">Parent category</label>
               <Select value={parentId || "none"} onValueChange={(val) => setParentId(val === "none" ? "" : val)}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id="products-parent-category" className="h-9 text-xs">
                   <SelectValue placeholder="— Top level —" />
                 </SelectTrigger>
                 <SelectContent>
@@ -561,7 +561,7 @@ export default function ProductsPage() {
 
       {/* Notifications */}
       {actionSuccess && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success">
           <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /><span>{actionSuccess}</span></div>
           <button onClick={() => setActionSuccess(null)} className="cursor-pointer"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -837,25 +837,25 @@ export default function ProductsPage() {
             {/* Product Info */}
             <div className="rounded-xl border border-border p-4 space-y-3">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Product Details</p>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-foreground mb-1.5">Product Name *</label>
-                  <Input required value={fName} onChange={e => setFName(e.target.value)} placeholder="e.g. Ducab 3-Core 2.5mm² Flexible Cable" />
+                  <label htmlFor="products-product-name" className="block text-xs font-medium text-foreground mb-1.5">Product Name *</label>
+                  <Input id="products-product-name" required value={fName} onChange={e => setFName(e.target.value)} placeholder="e.g. Ducab 3-Core 2.5mm² Flexible Cable" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">SKU (auto-generated if blank)</label>
-                  <Input value={fSku} onChange={e => setFSku(e.target.value)} placeholder="e.g. EL-CBL-3CX25" className="font-mono" />
+                  <label htmlFor="products-sku-auto-generated-if" className="block text-xs font-medium text-foreground mb-1.5">SKU (auto-generated if blank)</label>
+                  <Input id="products-sku-auto-generated-if" value={fSku} onChange={e => setFSku(e.target.value)} placeholder="e.g. EL-CBL-3CX25" className="font-mono" />
                 </div>
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <label className="block text-xs font-medium text-foreground">Unit of Measure *</label>
+                    <label htmlFor="products-unit-of-measure" className="block text-xs font-medium text-foreground">Unit of Measure *</label>
                     <NewUnitDialog
                       accessToken={tokens?.accessToken}
                       onCreated={(u) => { setUnits((prev) => [...prev, u]); setFUnitId(u.id); }}
                     />
                   </div>
                   <Select value={fUnitId} onValueChange={setFUnitId}>
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger id="products-unit-of-measure" className="h-9 text-xs">
                       <SelectValue placeholder="— Select Unit —" />
                     </SelectTrigger>
                     <SelectContent>
@@ -869,7 +869,7 @@ export default function ProductsPage() {
                 </div>
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <label className="block text-xs font-medium text-foreground">Category</label>
+                    <label htmlFor="products-category" className="block text-xs font-medium text-foreground">Category</label>
                     <NewCategoryDialog
                       accessToken={tokens?.accessToken}
                       categories={categories}
@@ -877,7 +877,7 @@ export default function ProductsPage() {
                     />
                   </div>
                   <Select value={fCategoryId || "none"} onValueChange={(val) => setFCategoryId(val === "none" ? "" : val)}>
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger id="products-category" className="h-9 text-xs">
                       <SelectValue placeholder="— No category —" />
                     </SelectTrigger>
                     <SelectContent>
@@ -896,18 +896,18 @@ export default function ProductsPage() {
             {/* Pricing */}
             <div className="rounded-xl border border-border p-4 space-y-3">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Pricing ({currency})</p>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">Retail Price *</label>
-                  <Input required type="number" min="0" step="0.01" value={fSellingPrice} onChange={e => setFSellingPrice(e.target.value)} placeholder="0.00" className="font-mono" />
+                  <label htmlFor="products-retail-price" className="block text-xs font-medium text-foreground mb-1.5">Retail Price *</label>
+                  <Input id="products-retail-price" required type="number" min="0" step="0.01" value={fSellingPrice} onChange={e => setFSellingPrice(e.target.value)} placeholder="0.00" className="font-mono" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">Purchase / Cost Price</label>
-                  <Input type="number" min="0" step="0.01" value={fPurchasePrice} onChange={e => setFPurchasePrice(e.target.value)} placeholder="0.00" className="font-mono" />
+                  <label htmlFor="products-purchase-cost-price" className="block text-xs font-medium text-foreground mb-1.5">Purchase / Cost Price</label>
+                  <Input id="products-purchase-cost-price" type="number" min="0" step="0.01" value={fPurchasePrice} onChange={e => setFPurchasePrice(e.target.value)} placeholder="0.00" className="font-mono" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">Wholesale Price</label>
-                  <Input type="number" min="0" step="0.01" value={fWholesalePrice} onChange={e => setFWholesalePrice(e.target.value)} placeholder="0.00" className="font-mono" />
+                  <label htmlFor="products-wholesale-price" className="block text-xs font-medium text-foreground mb-1.5">Wholesale Price</label>
+                  <Input id="products-wholesale-price" type="number" min="0" step="0.01" value={fWholesalePrice} onChange={e => setFWholesalePrice(e.target.value)} placeholder="0.00" className="font-mono" />
                 </div>
               </div>
             </div>
@@ -915,15 +915,15 @@ export default function ProductsPage() {
             {/* Opening Stock */}
             <div className="rounded-xl border border-border p-4 space-y-3">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Opening Stock (optional)</p>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">Quantity</label>
-                  <Input type="number" min="0" step="1" value={fOpeningStock} onChange={e => setFOpeningStock(e.target.value)} placeholder="0" className="font-mono" />
+                  <label htmlFor="products-quantity" className="block text-xs font-medium text-foreground mb-1.5">Quantity</label>
+                  <Input id="products-quantity" type="number" min="0" step="1" value={fOpeningStock} onChange={e => setFOpeningStock(e.target.value)} placeholder="0" className="font-mono" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">Assign to Branch</label>
+                  <label htmlFor="products-assign-to-branch" className="block text-xs font-medium text-foreground mb-1.5">Assign to Branch</label>
                   <Select value={fBranchId || "none"} onValueChange={(val) => setFBranchId(val === "none" ? "" : val)}>
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger id="products-assign-to-branch" className="h-9 text-xs">
                       <SelectValue placeholder="— Select Branch —" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1297,22 +1297,22 @@ function EditProductDialog({
           <div className="rounded-xl border border-border p-4 space-y-3">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Product Details</p>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Product Name *</label>
-              <Input required value={fName} onChange={(e) => setFName(e.target.value)} />
+              <label htmlFor="products-product-name-2" className="block text-xs font-medium text-foreground mb-1.5">Product Name *</label>
+              <Input id="products-product-name-2" required value={fName} onChange={(e) => setFName(e.target.value)} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Description</label>
-              <textarea
+              <label htmlFor="products-description" className="block text-xs font-medium text-foreground mb-1.5">Description</label>
+              <textarea id="products-description"
                 value={fDescription}
                 onChange={(e) => setFDescription(e.target.value)}
                 rows={2}
                 className="flex w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label className="block text-xs font-medium text-foreground">Category</label>
+                  <label htmlFor="products-category-2" className="block text-xs font-medium text-foreground">Category</label>
                   <NewCategoryDialog
                     accessToken={accessToken}
                     categories={categories}
@@ -1320,7 +1320,7 @@ function EditProductDialog({
                   />
                 </div>
                 <Select value={fCategoryId || "none"} onValueChange={(val) => setFCategoryId(val === "none" ? "" : val)}>
-                  <SelectTrigger className="h-9 text-xs">
+                  <SelectTrigger id="products-category-2" className="h-9 text-xs">
                     <SelectValue placeholder="— None —" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1334,9 +1334,9 @@ function EditProductDialog({
                 </Select>
               </div>
               {showBrand && <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Brand</label>
+                <label htmlFor="products-brand" className="block text-xs font-medium text-foreground mb-1.5">Brand</label>
                 <Select value={fBrandId || "none"} onValueChange={(val) => setFBrandId(val === "none" ? "" : val)}>
-                  <SelectTrigger className="h-9 text-xs">
+                  <SelectTrigger id="products-brand" className="h-9 text-xs">
                     <SelectValue placeholder="— None —" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1350,8 +1350,8 @@ function EditProductDialog({
                 </Select>
               </div>}
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Tax Rate % (blank = default)</label>
-                <Input
+                <label htmlFor="products-tax-rate-blank-default" className="block text-xs font-medium text-foreground mb-1.5">Tax Rate % (blank = default)</label>
+                <Input id="products-tax-rate-blank-default"
                   type="number"
                   min="0"
                   max="100"
@@ -1400,7 +1400,7 @@ function EditProductDialog({
               </div>
             )}
             {!categoryProblem && exemptionMissing && (
-              <p className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-700 dark:text-amber-400">
+              <p className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-warning">
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                 Exempt products should name a reason — the e-invoice asks for it.
               </p>
@@ -2008,7 +2008,7 @@ function PackagingsDialog({
 
         {variants.length > 1 && (
           <div>
-            <label className="block text-xs font-medium text-foreground mb-1.5">Variant</label>
+            <label htmlFor="products-variant" className="block text-xs font-medium text-foreground mb-1.5">Variant</label>
             <Select
               value={variantId}
               onValueChange={(val) => {
@@ -2016,7 +2016,7 @@ function PackagingsDialog({
                 void fetchPackagings(val);
               }}
             >
-              <SelectTrigger className="h-9 text-xs">
+              <SelectTrigger id="products-variant" className="h-9 text-xs">
                 <SelectValue placeholder="— Select Variant —" />
               </SelectTrigger>
               <SelectContent>
@@ -2087,7 +2087,7 @@ function PackagingsDialog({
                           type="button"
                           onClick={() => void removePackaging(row)}
                           aria-label={`Remove ${row.unitName} packaging`}
-                          className="cursor-pointer text-muted-foreground hover:text-destructive"
+                          className="-my-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 hover:text-destructive"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -2105,17 +2105,17 @@ function PackagingsDialog({
             <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Add a packaging
             </p>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label className="block text-xs font-medium text-foreground">Unit *</label>
+                  <label htmlFor="products-unit" className="block text-xs font-medium text-foreground">Unit *</label>
                   <NewUnitDialog
                     accessToken={accessToken}
                     onCreated={(u) => { onUnitCreated(u); setNewUnitId(u.id); }}
                   />
                 </div>
                 <Select value={newUnitId} onValueChange={setNewUnitId}>
-                  <SelectTrigger className="h-9 text-xs">
+                  <SelectTrigger id="products-unit" className="h-9 text-xs">
                     <SelectValue placeholder="— Select Unit —" />
                   </SelectTrigger>
                   <SelectContent>
@@ -2128,10 +2128,10 @@ function PackagingsDialog({
                 </Select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">
+                <label htmlFor="products-base-units" className="block text-xs font-medium text-foreground mb-1.5">
                   = base units *
                 </label>
-                <Input
+                <Input id="products-base-units"
                   type="number"
                   min="0.0001"
                   step="0.0001"
@@ -2142,10 +2142,10 @@ function PackagingsDialog({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">
+                <label htmlFor="products-flat-price-optional" className="block text-xs font-medium text-foreground mb-1.5">
                   Flat price (optional)
                 </label>
-                <Input
+                <Input id="products-flat-price-optional"
                   type="number"
                   min="0"
                   step="0.01"

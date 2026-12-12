@@ -290,7 +290,7 @@ export function ConnectWizard({
                     <code>whatsapp_business_messaging</code> and <code>whatsapp_business_management</code>.
                   </li>
                   <li>Copy the token. Meta shows it only once.</li>
-                  <li className="text-amber-600 dark:text-amber-400">
+                  <li className="text-warning">
                     Don't use the temporary token on the API Setup page — it stops working after 24 hours.
                   </li>
                 </ol>
@@ -387,7 +387,7 @@ export function ConnectWizard({
               </>
             ) : (
               <div className="space-y-4">
-                <p className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-400">
+                <p className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-success">
                   <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
                   {updating ? "Token saved." : "Number saved."}
                 </p>
@@ -408,7 +408,7 @@ export function ConnectWizard({
                         {connectResult.steps.map((s) => (
                           <li key={s.key} className="flex items-start gap-2 text-xs">
                             {s.ok ? (
-                              <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                              <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden="true" />
                             ) : (
                               <XCircle className="mt-0.5 size-3.5 shrink-0 text-destructive" aria-hidden="true" />
                             )}
@@ -490,7 +490,7 @@ function Stepper({ current, skipFirst }: { current: number; skipFirst: boolean }
               className={cn(
                 "flex size-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold",
                 done && "border-primary bg-primary text-primary-foreground",
-                active && "border-primary text-primary",
+                active && "border-primary text-primary-text",
                 !done && !active && "border-border text-muted-foreground",
               )}
             >
@@ -510,7 +510,7 @@ function Stepper({ current, skipFirst }: { current: number; skipFirst: boolean }
 function ChecklistItem({ title, href, children }: { title: string; href?: string; children: React.ReactNode }) {
   return (
     <li className="flex gap-3 rounded-lg border border-border p-3">
-      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary-text" aria-hidden="true" />
       <div className="min-w-0 text-sm">
         <p className="font-medium">{title}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">{children}</p>
@@ -530,7 +530,7 @@ function ExtLink({ href, children, className }: { href: string; children: React.
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn("inline-flex items-center gap-0.5 font-medium text-primary underline-offset-2 hover:underline", className)}
+      className={cn("inline-flex items-center gap-0.5 font-medium text-primary-text underline-offset-2 hover:underline", className)}
     >
       {children}
       <ExternalLink className="size-3" aria-hidden="true" />
@@ -542,7 +542,7 @@ function ExtLink({ href, children, className }: { href: string; children: React.
 function Help({ children }: { children: React.ReactNode }) {
   return (
     <details className="group mt-1.5 rounded-lg border border-border bg-secondary/30 text-xs">
-      <summary className="flex cursor-pointer list-none items-center gap-1 px-2.5 py-1.5 font-medium text-primary [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-1 px-2.5 py-1.5 font-medium text-primary-text [&::-webkit-details-marker]:hidden">
         <ChevronDown className="size-3 transition-transform group-open:rotate-180" aria-hidden="true" />
         Where do I find this?
       </summary>
@@ -622,7 +622,7 @@ function PlainField({
       </label>
       <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} inputMode={inputMode} autoComplete="off" className="font-mono text-xs" />
       {warn && (
-        <p className="mt-1 flex items-start gap-1 text-[11px] text-amber-600 dark:text-amber-400">
+        <p className="mt-1 flex items-start gap-1 text-[11px] text-warning">
           <AlertCircle className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
           {warn}
         </p>
@@ -659,7 +659,7 @@ function CheckResult({ check }: { check: ConnectionCheck }) {
   return (
     <div className="space-y-3">
       <div className="flex items-start gap-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3">
-        <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" aria-hidden="true" />
+        <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />
         <div className="min-w-0">
           <p className="text-sm font-semibold">Meta recognises this number</p>
           <p className="text-lg font-bold tabular-nums">{check.displayPhoneNumber ?? "—"}</p>
@@ -670,7 +670,7 @@ function CheckResult({ check }: { check: ConnectionCheck }) {
       <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2">
         <Fact label="Token">
           {check.tokenNeverExpires ? (
-            <span className="text-emerald-700 dark:text-emerald-400">Permanent ✓</span>
+            <span className="text-success">Permanent ✓</span>
           ) : check.tokenExpiresAt ? (
             <span className="font-semibold text-destructive">Expires {new Date(check.tokenExpiresAt).toLocaleString()}</span>
           ) : (
@@ -695,14 +695,14 @@ function CheckResult({ check }: { check: ConnectionCheck }) {
       )}
 
       {check.missingPermissions.length > 0 && (
-        <p className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+        <p className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-warning">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           Missing permission: {check.missingPermissions.join(", ")}.
         </p>
       )}
 
       {check.warnings.filter((w) => !/expires on/.test(w)).map((w) => (
-        <p key={w} className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+        <p key={w} className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-warning">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {w}
         </p>
@@ -725,7 +725,7 @@ function ManualWebhook({ callbackUrl, verifyToken, isPublic }: { callbackUrl: st
     <div className="min-w-0 space-y-3 rounded-lg border border-border p-3">
       <p className="text-sm font-medium">Connect the webhook in Meta</p>
       {!isPublic && (
-        <p className="text-xs text-amber-700 dark:text-amber-400">
+        <p className="text-xs text-warning">
           This server isn't on a public HTTPS address yet, so Meta can't reach it automatically. Once it's online, set it
           in Meta like this:
         </p>

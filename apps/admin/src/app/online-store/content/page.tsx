@@ -327,10 +327,10 @@ export default function ContentPage() {
                     <td className="px-4 py-3.5"><Badge variant={p.isPublished ? "success" : "secondary"}>{p.isPublished ? "Published" : "Draft"}</Badge></td>
                     <td className="px-4 py-3.5 text-right space-x-3">
                       {mayWrite && p.kind === "page" && (
-                        <a href={editorHref(p.id)} className="inline-flex items-center gap-1 text-primary hover:underline" aria-label={`Design ${p.title} in the editor`}><Paintbrush className="h-3.5 w-3.5" aria-hidden /> Design</a>
+                        <a href={editorHref(p.id)} className="inline-flex items-center gap-1 text-primary-text underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text" aria-label={`Design ${p.title} in the editor`}><Paintbrush className="h-3.5 w-3.5" aria-hidden /> Design</a>
                       )}
-                      {mayWrite && <button type="button" className="cursor-pointer text-muted-foreground hover:text-foreground" onClick={() => void editPage(p.id)} aria-label={`Edit details of ${p.title}`}><Pencil className="h-3.5 w-3.5" /></button>}
-                      {mayWrite && <button type="button" className="cursor-pointer text-muted-foreground hover:text-destructive" onClick={() => void remove("pages", p.id, p.title)} aria-label={`Delete ${p.title}`}><Trash2 className="h-3.5 w-3.5" /></button>}
+                      {mayWrite && <button type="button" className="-my-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 hover:text-foreground" onClick={() => void editPage(p.id)} aria-label={`Edit details of ${p.title}`}><Pencil className="h-3.5 w-3.5" /></button>}
+                      {mayWrite && <button type="button" className="-my-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 hover:text-destructive" onClick={() => void remove("pages", p.id, p.title)} aria-label={`Delete ${p.title}`}><Trash2 className="h-3.5 w-3.5" /></button>}
                     </td>
                   </tr>
                 ))}
@@ -361,14 +361,14 @@ export default function ContentPage() {
                     <td className="px-4 py-3.5 text-right space-x-3">
                     {mayWrite && (
                       <button
-                        className="cursor-pointer text-muted-foreground hover:text-foreground"
+                        className="-my-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 hover:text-foreground"
                         aria-label={`Edit ${b.title}`}
                         onClick={() => editBanner(b)}
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
                     )}
-                    {mayWrite && <button className="cursor-pointer text-muted-foreground hover:text-destructive" onClick={() => void remove("banners", b.id, b.title)} aria-label={`Delete ${b.title}`}><Trash2 className="h-3.5 w-3.5" /></button>}
+                    {mayWrite && <button className="-my-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 hover:text-destructive" onClick={() => void remove("banners", b.id, b.title)} aria-label={`Delete ${b.title}`}><Trash2 className="h-3.5 w-3.5" /></button>}
                     </td>
                   </tr>
                 ))}
@@ -385,7 +385,7 @@ export default function ContentPage() {
               <DialogHeader><DialogTitle>{pageForm.id ? "Edit page" : "New page"}</DialogTitle></DialogHeader>
               {error && <Notice kind="error" message={error} onClose={() => setError(null)} />}
               <form onSubmit={savePage} className="space-y-4">
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <Field label="Title"><Input required value={pageForm.title} onChange={(e) => setPageForm({ ...pageForm, title: e.target.value })} /></Field>
                   <Field label="Address"><Input required value={pageForm.slug} onChange={(e) => setPageForm({ ...pageForm, slug: e.target.value })} placeholder="delivery-returns" /></Field>
                   <Field label="Kind">
@@ -399,7 +399,7 @@ export default function ContentPage() {
                   </Field>
                 </div>
                 {pageForm.kind === "page" && (
-                  <div role="radiogroup" aria-label="Page type" className="grid gap-2 sm:grid-cols-2">
+                  <div role="radiogroup" aria-label="Page type" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {([
                       { value: "text", title: "Text page", text: "One block of text: delivery terms, about us, policies." },
                       { value: "sections", title: "Sections page", text: "Build it from sections: pictures, services, forms, maps and more." },
@@ -444,17 +444,17 @@ export default function ContentPage() {
                       <p>After you save, the page opens in the editor so you can add its sections and see them on your shop.</p>
                     )}
                     {pageForm.body.trim() && (
-                      <p className="text-xs text-amber-700 dark:text-amber-400">This page still has text saved. It is kept but not shown while the page is built from sections; add a Text section in the editor to show it.</p>
+                      <p className="text-xs text-warning">This page still has text saved. It is kept but not shown while the page is built from sections; add a Text section in the editor to show it.</p>
                     )}
                   </div>
                 )}
                 {pageForm.kind === "blog" && (
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <Field label="Excerpt"><Input value={pageForm.excerpt} onChange={(e) => setPageForm({ ...pageForm, excerpt: e.target.value })} /></Field>
                     <Field label="Cover image URL"><Input value={pageForm.coverImageUrl} onChange={(e) => setPageForm({ ...pageForm, coverImageUrl: e.target.value })} /></Field>
                   </div>
                 )}
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Field label="SEO title"><Input value={pageForm.seoTitle} onChange={(e) => setPageForm({ ...pageForm, seoTitle: e.target.value })} /></Field>
                   <Field label="SEO description"><Input value={pageForm.seoDescription} onChange={(e) => setPageForm({ ...pageForm, seoDescription: e.target.value })} /></Field>
                 </div>
@@ -481,7 +481,7 @@ export default function ContentPage() {
               <form onSubmit={saveBanner} className="space-y-4">
                 <Field label="Title"><Input required value={bannerForm.title} onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })} /></Field>
                 <Field label="Subtitle"><Input value={bannerForm.subtitle} onChange={(e) => setBannerForm({ ...bannerForm, subtitle: e.target.value })} /></Field>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Field label="Where">
                     <SelectField
                       size="sm"
@@ -494,7 +494,7 @@ export default function ContentPage() {
                   <Field label="Order"><Input type="number" min={0} value={bannerForm.sortOrder} onChange={(e) => setBannerForm({ ...bannerForm, sortOrder: Number(e.target.value) })} /></Field>
                 </div>
                 <Field label="Image URL"><Input value={bannerForm.imageUrl} onChange={(e) => setBannerForm({ ...bannerForm, imageUrl: e.target.value })} /></Field>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Field label="Link"><Input value={bannerForm.linkUrl} onChange={(e) => setBannerForm({ ...bannerForm, linkUrl: e.target.value })} placeholder="/category/electrical" /></Field>
                   <Field label="Button label"><Input value={bannerForm.ctaLabel} onChange={(e) => setBannerForm({ ...bannerForm, ctaLabel: e.target.value })} placeholder="Shop now" /></Field>
                 </div>

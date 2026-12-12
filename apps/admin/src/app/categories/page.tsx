@@ -187,7 +187,7 @@ export default function CategoriesPage() {
       </div>
 
       {actionSuccess && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success">
           <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /><span>{actionSuccess}</span></div>
           <button onClick={() => setActionSuccess(null)} className="cursor-pointer"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -295,7 +295,7 @@ export default function CategoriesPage() {
                         type="button"
                         onClick={() => openEdit(cat)}
                         aria-label={`Edit ${cat.name}`}
-                        className="cursor-pointer text-muted-foreground hover:text-foreground"
+                        className="-my-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 hover:text-foreground"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -303,7 +303,7 @@ export default function CategoriesPage() {
                         type="button"
                         onClick={() => void handleDelete(cat)}
                         aria-label={`Delete ${cat.name}`}
-                        className="cursor-pointer text-muted-foreground hover:text-destructive"
+                        className="-my-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 hover:text-destructive"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -340,13 +340,13 @@ export default function CategoriesPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Name *</label>
-              <Input required value={fName} onChange={(e) => setFName(e.target.value)} placeholder="e.g. Plumbing" />
+              <label htmlFor="categories-name" className="block text-xs font-medium text-foreground mb-1.5">Name *</label>
+              <Input id="categories-name" required value={fName} onChange={(e) => setFName(e.target.value)} placeholder="e.g. Plumbing" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Parent Category</label>
+              <label htmlFor="categories-parent-category" className="block text-xs font-medium text-foreground mb-1.5">Parent Category</label>
               <Select value={fParentId || "root"} onValueChange={(val) => setFParentId(val === "root" ? "" : val)}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id="categories-parent-category" className="h-9 text-xs">
                   <SelectValue placeholder="— Top Level Category —" />
                 </SelectTrigger>
                 <SelectContent>
@@ -359,10 +359,10 @@ export default function CategoriesPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">SKU Prefix</label>
-                <Input
+                <label htmlFor="categories-sku-prefix" className="block text-xs font-medium text-foreground mb-1.5">SKU Prefix</label>
+                <Input id="categories-sku-prefix"
                   value={fSkuPrefix}
                   onChange={(e) => setFSkuPrefix(e.target.value)}
                   placeholder="e.g. PLB"
@@ -370,8 +370,8 @@ export default function CategoriesPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Sort Order</label>
-                <Input
+                <label htmlFor="categories-sort-order" className="block text-xs font-medium text-foreground mb-1.5">Sort Order</label>
+                <Input id="categories-sort-order"
                   type="number"
                   min="0"
                   step="1"

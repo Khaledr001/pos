@@ -51,7 +51,7 @@ export function SectionsPanel({
               <button type="button" className="min-h-10 min-w-0 flex-1 cursor-pointer truncate px-1.5 text-left font-medium" onClick={() => onSelect(s.id)}>
                 {label}
                 {!s.enabled && <span className="ml-1 font-normal text-muted-foreground">(hidden)</span>}
-                {showcase && isCommerce(s.type) && <span className="ml-1 font-normal text-amber-600">(needs products)</span>}
+                {showcase && isCommerce(s.type) && <span className="ml-1 font-normal text-warning">(needs products)</span>}
               </button>
               <button
                 type="button"

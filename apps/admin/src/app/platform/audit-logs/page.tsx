@@ -268,9 +268,9 @@ export default function PlatformAuditLogsPage() {
                           <Link
                             href={`/platform/tenants/${log.tenantId}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="hover:text-primary transition-colors flex items-center gap-1.5"
+                            className="hover:text-primary-text transition-colors flex items-center gap-1.5"
                           >
-                            <Building2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                            <Building2 className="h-3.5 w-3.5 text-primary-text shrink-0" />
                             <span>{log.tenantName}</span>
                           </Link>
                         ) : (

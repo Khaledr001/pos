@@ -269,11 +269,11 @@ const TYPE_GRADIENT: Record<string, string> = {
 };
 
 const PAYMENT_ICONS: Record<string, React.ReactNode> = {
-  cash: <Banknote className="h-3.5 w-3.5 text-emerald-500" />,
-  card: <CreditCard className="h-3.5 w-3.5 text-primary" />,
-  bank_transfer: <Receipt className="h-3.5 w-3.5 text-blue-500" />,
+  cash: <Banknote className="h-3.5 w-3.5 text-success" />,
+  card: <CreditCard className="h-3.5 w-3.5 text-primary-text" />,
+  bank_transfer: <Receipt className="h-3.5 w-3.5 text-info" />,
   cheque: <FileText className="h-3.5 w-3.5 text-violet-500" />,
-  credit: <CreditCard className="h-3.5 w-3.5 text-amber-500" />,
+  credit: <CreditCard className="h-3.5 w-3.5 text-warning" />,
 };
 
 /** Zero rather than a dash: on a statement an absent figure means nothing owed. */
@@ -932,9 +932,9 @@ export default function ClientDetailPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="h-9 text-emerald-600 border-emerald-500/30 hover:bg-emerald-500/10"
+                className="h-9 text-success border-emerald-500/30 hover:bg-emerald-500/10"
               >
-                <MessageCircle className="h-4 w-4 mr-1.5 text-emerald-500" />
+                <MessageCircle className="h-4 w-4 mr-1.5 text-success" />
                 WhatsApp
               </Button>
             </a>
@@ -986,7 +986,7 @@ export default function ClientDetailPage() {
 
       {/* ── Banners & Notifications ────────────────────────────────────────── */}
       {successMsg && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-600 dark:text-emerald-400 animate-fade-in-up">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-success animate-fade-in-up">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{successMsg}</span>
@@ -1093,7 +1093,7 @@ export default function ClientDetailPage() {
                     >
                       <span>TRN: {customer.trn}</span>
                       {copiedTRN ? (
-                        <Check className="h-3 w-3 text-emerald-500" />
+                        <Check className="h-3 w-3 text-success" />
                       ) : (
                         <Copy className="h-3 w-3 text-muted-foreground" />
                       )}
@@ -1115,7 +1115,7 @@ export default function ClientDetailPage() {
                       title="Copy full Customer UUID"
                     >
                       {copiedId ? (
-                        <Check className="h-2.5 w-2.5 inline text-emerald-500" />
+                        <Check className="h-2.5 w-2.5 inline text-success" />
                       ) : (
                         <Copy className="h-2.5 w-2.5 inline text-muted-foreground" />
                       )}
@@ -1135,7 +1135,7 @@ export default function ClientDetailPage() {
                 <span
                   className={cn(
                     "text-2xl font-bold font-mono tracking-tight",
-                    creditBalance > 0n ? "text-amber-500 dark:text-amber-400" : "text-emerald-500",
+                    creditBalance > 0n ? "text-warning" : "text-success",
                   )}
                 >
                   {currency} {formatMoney(creditBalance)}
@@ -1148,8 +1148,8 @@ export default function ClientDetailPage() {
                 className={cn(
                   "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
                   creditBalance > 0n
-                    ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                    : "bg-emerald-500/15 text-emerald-500",
+                    ? "bg-amber-500/15 text-warning"
+                    : "bg-emerald-500/15 text-success",
                 )}
               >
                 <Wallet className="h-6 w-6" />
@@ -1163,7 +1163,7 @@ export default function ClientDetailPage() {
           {/* Column 1: Contact */}
           <div className="space-y-3 pb-4 md:pb-0 md:pr-6">
             <h3 className="font-semibold text-foreground uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-              <Phone className="h-3.5 w-3.5 text-primary" /> Contact Details
+              <Phone className="h-3.5 w-3.5 text-primary-text" /> Contact Details
             </h3>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -1171,7 +1171,7 @@ export default function ClientDetailPage() {
                 {customer.phone ? (
                   <a
                     href={`tel:${customer.phone}`}
-                    className="font-medium text-foreground hover:text-primary transition-colors font-mono"
+                    className="font-medium text-foreground hover:text-primary-text transition-colors font-mono"
                   >
                     {customer.phone}
                   </a>
@@ -1186,7 +1186,7 @@ export default function ClientDetailPage() {
                     href={`https://wa.me/${customer.whatsappPhone.replace(/[^0-9]/g, "")}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-medium text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-mono"
+                    className="font-medium text-success hover:underline flex items-center gap-1 font-mono"
                   >
                     <MessageCircle className="h-3 w-3" />
                     {customer.whatsappPhone}
@@ -1200,7 +1200,7 @@ export default function ClientDetailPage() {
                 {customer.email ? (
                   <a
                     href={`mailto:${customer.email}`}
-                    className="font-medium text-foreground hover:text-primary transition-colors truncate max-w-[160px]"
+                    className="font-medium text-foreground hover:text-primary-text transition-colors truncate max-w-[160px]"
                   >
                     {customer.email}
                   </a>
@@ -1215,7 +1215,7 @@ export default function ClientDetailPage() {
                 </span>
               </div>
               {customer.trn && hasEinvoiceFields(customer) && customerEinvoiceProblems(customer).length > 0 && (
-                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-700 dark:text-amber-400">
+                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-warning">
                   <p className="font-semibold">Not ready for e-invoicing</p>
                   <ul className="mt-0.5 list-disc pl-4">
                     {customerEinvoiceProblems(customer).map((p) => <li key={p}>{p}</li>)}
@@ -1229,7 +1229,7 @@ export default function ClientDetailPage() {
           {/* Column 2: Account Terms & Setup */}
           <div className="space-y-3 py-4 md:py-0 md:px-6">
             <h3 className="font-semibold text-foreground uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-              <CreditCard className="h-3.5 w-3.5 text-primary" /> Terms & Credit
+              <CreditCard className="h-3.5 w-3.5 text-primary-text" /> Terms & Credit
             </h3>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -1277,19 +1277,19 @@ export default function ClientDetailPage() {
           {/* Column 3: Loyalty & Notes */}
           <div className="space-y-3 pt-4 md:pt-0 md:pl-6">
             <h3 className="font-semibold text-foreground uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-              <Coins className="h-3.5 w-3.5 text-primary" /> Loyalty & Notes
+              <Coins className="h-3.5 w-3.5 text-primary-text" /> Loyalty & Notes
             </h3>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Loyalty Points:</span>
                 <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-amber-500 font-mono text-sm">
+                  <span className="font-bold text-warning font-mono text-sm">
                     {customer.loyaltyPoints.toLocaleString()} pts
                   </span>
                   {canCreditCustomer && (
                     <button
                       onClick={openLoyaltyModal}
-                      className="text-[10px] text-primary hover:underline ml-1"
+                      className="text-[10px] text-primary-text hover:underline ml-1"
                     >
                       Adjust
                     </button>
@@ -1319,7 +1319,7 @@ export default function ClientDetailPage() {
         <Card className="p-4 border-border">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Outstanding Balance</span>
-            <Receipt className="h-4 w-4 text-amber-500" />
+            <Receipt className="h-4 w-4 text-warning" />
           </div>
           <p className="mt-2 text-2xl font-bold font-mono tracking-tight text-foreground">
             {currency} {formatMoney(creditBalance)}
@@ -1342,7 +1342,7 @@ export default function ClientDetailPage() {
         <Card className="p-4 border-border">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Available Credit</span>
-            <CreditCard className="h-4 w-4 text-primary" />
+            <CreditCard className="h-4 w-4 text-primary-text" />
           </div>
           <p className="mt-2 text-2xl font-bold font-mono tracking-tight text-foreground">
             {currency} {formatMoney(availableCredit)}
@@ -1368,14 +1368,14 @@ export default function ClientDetailPage() {
         <Card className="p-4 border-border">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Lifetime Invoiced</span>
-            <TrendingUp className="h-4 w-4 text-emerald-500" />
+            <TrendingUp className="h-4 w-4 text-success" />
           </div>
           <p className="mt-2 text-2xl font-bold font-mono tracking-tight text-foreground">
             {currency} {formatMoney(summary?.invoiced)}
           </p>
           <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
             <span>{summary?.invoiceCount ?? 0} total orders/bills</span>
-            <span className="font-mono text-emerald-600 dark:text-emerald-400">
+            <span className="font-mono text-success">
               Paid: {currency} {formatMoney(summary?.paid)}
             </span>
           </div>
@@ -1385,9 +1385,9 @@ export default function ClientDetailPage() {
         <Card className="p-4 border-border">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Loyalty Rewards</span>
-            <Award className="h-4 w-4 text-amber-500" />
+            <Award className="h-4 w-4 text-warning" />
           </div>
-          <p className="mt-2 text-2xl font-bold font-mono tracking-tight text-amber-500">
+          <p className="mt-2 text-2xl font-bold font-mono tracking-tight text-warning">
             {customer.loyaltyPoints.toLocaleString()} <span className="text-sm font-normal">pts</span>
           </p>
           <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
@@ -1439,9 +1439,9 @@ export default function ClientDetailPage() {
               className="flex-1 max-w-sm"
             />
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Status:</span>
+              <span id="invoice-status-label" className="text-xs text-muted-foreground">Status:</span>
               <Select value={invoiceStatusFilter} onValueChange={setInvoiceStatusFilter}>
-                <SelectTrigger className="h-8 text-xs w-32 bg-background">
+                <SelectTrigger aria-labelledby="invoice-status-label" className="h-8 text-xs w-32 bg-background">
                   <SelectValue placeholder="All Statuses" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1586,9 +1586,9 @@ export default function ClientDetailPage() {
                             invoices.loading && "opacity-60",
                           )}
                         >
-                          <td className="px-4 py-3.5 font-mono font-semibold text-foreground group-hover:text-primary transition-colors">
+                          <td className="px-4 py-3.5 font-mono font-semibold text-foreground group-hover:text-primary-text transition-colors">
                             <div className="flex items-center gap-1.5">
-                              <FileText className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary" />
+                              <FileText className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary-text" />
                               <span>{s.saleNumber || s.invoiceNumber || s.id.slice(0, 8)}</span>
                             </div>
                           </td>
@@ -1604,12 +1604,12 @@ export default function ClientDetailPage() {
                           <td className="px-4 py-3.5 text-right font-mono tabular-nums font-bold text-foreground">
                             {formatMoney(s.total)}
                           </td>
-                          <td className="px-4 py-3.5 text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                          <td className="px-4 py-3.5 text-right font-mono tabular-nums text-success">
                             {formatMoney(s.paidAmount)}
                           </td>
                           <td className="px-4 py-3.5 text-right font-mono tabular-nums font-semibold">
                             {Money.isPositive(due) ? (
-                              <span className="text-amber-500">{currency} {formatMoney(due)}</span>
+                              <span className="text-warning">{currency} {formatMoney(due)}</span>
                             ) : (
                               <span className="text-muted-foreground">0.00</span>
                             )}
@@ -1713,7 +1713,7 @@ export default function ClientDetailPage() {
                   title={p.referenceNumber || p.id.slice(0, 8)}
                   subtitle={<span className="capitalize">{p.method.replace("_", " ")}</span>}
                   badge={
-                    <span className="font-mono text-xs font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    <span className="font-mono text-xs font-bold tabular-nums text-success">
                       {formatMoney(p.amount)}
                     </span>
                   }
@@ -1756,7 +1756,7 @@ export default function ClientDetailPage() {
                             {p.method.replace("_", " ")}
                           </span>
                         </td>
-                        <td className="px-4 py-3.5 text-right font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
+                        <td className="px-4 py-3.5 text-right font-mono tabular-nums font-bold text-success">
                           {currency} {formatMoney(p.amount)}
                         </td>
                         <td className="px-4 py-3.5 text-muted-foreground italic">
@@ -1876,9 +1876,9 @@ export default function ClientDetailPage() {
                           <td className="px-4 py-3 font-mono font-medium text-foreground">
                             <div className="flex items-center gap-1.5">
                               {row.kind === "payment" ? (
-                                <Banknote className="h-3.5 w-3.5 text-emerald-500" />
+                                <Banknote className="h-3.5 w-3.5 text-success" />
                               ) : (
-                                <FileText className={cn("h-3.5 w-3.5", row.kind === "return" ? "text-amber-500" : "text-blue-500")} />
+                                <FileText className={cn("h-3.5 w-3.5", row.kind === "return" ? "text-warning" : "text-info")} />
                               )}
                               <span>{statementDoc(row)}</span>
                             </div>
@@ -1888,7 +1888,7 @@ export default function ClientDetailPage() {
                           <td className="px-4 py-3 text-right font-mono tabular-nums text-foreground font-medium">
                             {Money.isPositive(Money.toMinor(row.debit)) ? `${currency} ${formatMoney(row.debit)}` : "—"}
                           </td>
-                          <td className="px-4 py-3 text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400 font-medium">
+                          <td className="px-4 py-3 text-right font-mono tabular-nums text-success font-medium">
                             {Money.isPositive(Money.toMinor(row.credit)) ? `${currency} ${formatMoney(row.credit)}` : "—"}
                           </td>
                           <td className="px-4 py-3 text-right font-mono tabular-nums font-bold text-foreground">
@@ -2083,7 +2083,7 @@ export default function ClientDetailPage() {
                 <MobileRow
                   key={rec.id}
                   title={
-                    <span className={rec.points > 0 ? "text-emerald-500" : "text-amber-500"}>
+                    <span className={rec.points > 0 ? "text-success" : "text-warning"}>
                       {rec.points > 0 ? `+${rec.points}` : rec.points} pts
                     </span>
                   }
@@ -2128,7 +2128,7 @@ export default function ClientDetailPage() {
                       <td
                         className={cn(
                           "px-4 py-3.5 text-right font-mono tabular-nums font-bold text-sm",
-                          rec.points > 0 ? "text-emerald-500" : "text-amber-500",
+                          rec.points > 0 ? "text-success" : "text-warning",
                         )}
                       >
                         {rec.points > 0 ? `+${rec.points}` : rec.points}
@@ -2191,7 +2191,7 @@ export default function ClientDetailPage() {
           )}
 
           {/* Customer & Cashier Info bar */}
-          <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-border p-3.5 bg-secondary/20 text-xs">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 rounded-xl border border-border p-3.5 bg-secondary/20 text-xs">
             <div>
               <span className="text-muted-foreground text-[10px] uppercase font-semibold">
                 Client / Account
@@ -2277,7 +2277,7 @@ export default function ClientDetailPage() {
           </div>
 
           {/* Financial Breakdown & Tender */}
-          <div className="grid gap-4 sm:grid-cols-2 pt-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2">
             {/* Tender / Payment breakdown */}
             <div className="rounded-xl border border-border p-3.5 space-y-2">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground block">
@@ -2316,7 +2316,7 @@ export default function ClientDetailPage() {
                 </span>
               </div>
               {selectedSale?.discountAmount && Money.isPositive(Money.toMinor(selectedSale.discountAmount)) && (
-                <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                <div className="flex justify-between text-success">
                   <span>Document Discount:</span>
                   <span className="font-mono">-{currency} {formatMoney(selectedSale.discountAmount)}</span>
                 </div>
@@ -2331,14 +2331,14 @@ export default function ClientDetailPage() {
                 <span>Total Invoice Amount:</span>
                 <span className="font-mono text-base">{currency} {formatMoney(selectedSale?.total)}</span>
               </div>
-              <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+              <div className="flex justify-between text-success">
                 <span>Amount Paid:</span>
                 <span className="font-mono font-medium">
                   {currency} {formatMoney(selectedSale?.paidAmount)}
                 </span>
               </div>
               {selectedSale?.dueAmount && Money.isPositive(Money.toMinor(selectedSale.dueAmount)) && (
-                <div className="flex justify-between text-amber-500 font-semibold border-t border-border pt-1">
+                <div className="flex justify-between text-warning font-semibold border-t border-border pt-1">
                   <span>Balance Due:</span>
                   <span className="font-mono">{currency} {formatMoney(selectedSale.dueAmount)}</span>
                 </div>
@@ -2393,7 +2393,7 @@ export default function ClientDetailPage() {
           <form onSubmit={handleRecordPayment} className="space-y-4">
             <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs">
               <span className="text-muted-foreground block">Total Outstanding Debt</span>
-              <span className="text-xl font-bold font-mono text-amber-600 dark:text-amber-400">
+              <span className="text-xl font-bold font-mono text-warning">
                 {currency} {formatMoney(creditBalance)}
               </span>
             </div>
@@ -2439,11 +2439,11 @@ export default function ClientDetailPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label htmlFor="customers-detail-payment-method" className="block text-xs font-semibold text-foreground mb-1">
                   Payment Method *
                 </label>
                 <Select value={payMethod} onValueChange={setPayMethod}>
-                  <SelectTrigger className="h-9 text-xs">
+                  <SelectTrigger id="customers-detail-payment-method" className="h-9 text-xs">
                     <SelectValue placeholder="Method" />
                   </SelectTrigger>
                   <SelectContent>
@@ -2456,9 +2456,9 @@ export default function ClientDetailPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">Branch *</label>
+                <label htmlFor="customers-detail-branch" className="block text-xs font-semibold text-foreground mb-1">Branch *</label>
                 <Select value={payBranchId} onValueChange={setPayBranchId}>
-                  <SelectTrigger className="h-9 text-xs">
+                  <SelectTrigger id="customers-detail-branch" className="h-9 text-xs">
                     <SelectValue placeholder="Branch" />
                   </SelectTrigger>
                   <SelectContent>
@@ -2473,10 +2473,10 @@ export default function ClientDetailPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-foreground mb-1">
+              <label htmlFor="customers-detail-reference-cheque-bank-auth" className="block text-xs font-semibold text-foreground mb-1">
                 Reference # (Cheque / Bank Auth code)
               </label>
-              <Input
+              <Input id="customers-detail-reference-cheque-bank-auth"
                 value={payRef}
                 onChange={(e) => setPayRef(e.target.value)}
                 placeholder="e.g. CHQ-99210 or TXN-4882"
@@ -2485,8 +2485,8 @@ export default function ClientDetailPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-foreground mb-1">Notes</label>
-              <Input
+              <label htmlFor="customers-detail-notes" className="block text-xs font-semibold text-foreground mb-1">Notes</label>
+              <Input id="customers-detail-notes"
                 value={payNotes}
                 onChange={(e) => setPayNotes(e.target.value)}
                 placeholder="Optional payment remarks..."
@@ -2519,10 +2519,10 @@ export default function ClientDetailPage() {
           </DialogHeader>
 
           <form onSubmit={handleEditCustomer} className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Full Name *</label>
-                <Input
+                <label htmlFor="customers-detail-full-name" className="block text-xs font-medium text-foreground mb-1">Full Name *</label>
+                <Input id="customers-detail-full-name"
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
@@ -2530,34 +2530,34 @@ export default function ClientDetailPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Company</label>
-                <Input
+                <label htmlFor="customers-detail-company" className="block text-xs font-medium text-foreground mb-1">Company</label>
+                <Input id="customers-detail-company"
                   value={editCompany}
                   onChange={(e) => setEditCompany(e.target.value)}
                   placeholder="e.g. Al Falaj Contracting"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Phone</label>
-                <Input
+                <label htmlFor="customers-detail-phone" className="block text-xs font-medium text-foreground mb-1">Phone</label>
+                <Input id="customers-detail-phone"
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
                   placeholder="+971 50 123 4567"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">
+                <label htmlFor="customers-detail-whatsapp-number" className="block text-xs font-medium text-foreground mb-1">
                   WhatsApp Number
                 </label>
-                <Input
+                <Input id="customers-detail-whatsapp-number"
                   value={editWhatsapp}
                   onChange={(e) => setEditWhatsapp(e.target.value)}
                   placeholder="+971 50 123 4567"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Email</label>
-                <Input
+                <label htmlFor="customers-detail-email" className="block text-xs font-medium text-foreground mb-1">Email</label>
+                <Input id="customers-detail-email"
                   type="email"
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
@@ -2572,14 +2572,14 @@ export default function ClientDetailPage() {
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Tier / Type</label>
+                <label htmlFor="customers-detail-tier-type" className="block text-xs font-medium text-foreground mb-1">Tier / Type</label>
                 <Select
                   value={editType}
                   onValueChange={(val) => setEditType(val as "retail" | "wholesale" | "vip")}
                 >
-                  <SelectTrigger className="h-9 text-xs">
+                  <SelectTrigger id="customers-detail-tier-type" className="h-9 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -2591,12 +2591,12 @@ export default function ClientDetailPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Locale</label>
+                <label htmlFor="customers-detail-locale" className="block text-xs font-medium text-foreground mb-1">Locale</label>
                 <Select
                   value={editLocale}
                   onValueChange={(val) => setEditLocale(val as "en" | "ar")}
                 >
-                  <SelectTrigger className="h-9 text-xs">
+                  <SelectTrigger id="customers-detail-locale" className="h-9 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -2607,10 +2607,10 @@ export default function ClientDetailPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1">
+                <label htmlFor="customers-detail-payment-terms-days" className="block text-xs font-medium text-foreground mb-1">
                   Payment Terms (Days)
                 </label>
-                <Input
+                <Input id="customers-detail-payment-terms-days"
                   type="number"
                   min="0"
                   max="365"
@@ -2622,8 +2622,8 @@ export default function ClientDetailPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1">Physical Address</label>
-              <Input
+              <label htmlFor="customers-detail-physical-address" className="block text-xs font-medium text-foreground mb-1">Physical Address</label>
+              <Input id="customers-detail-physical-address"
                 value={editAddress}
                 onChange={(e) => setEditAddress(e.target.value)}
                 placeholder="Industrial Area 4, Sharjah, UAE"
@@ -2640,8 +2640,8 @@ export default function ClientDetailPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1">Internal Notes</label>
-              <Input
+              <label htmlFor="customers-detail-internal-notes" className="block text-xs font-medium text-foreground mb-1">Internal Notes</label>
+              <Input id="customers-detail-internal-notes"
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
                 placeholder="Important account notes or delivery instructions..."
@@ -2763,10 +2763,10 @@ export default function ClientDetailPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-foreground mb-1">
+              <label htmlFor="customers-detail-points-amount" className="block text-xs font-semibold text-foreground mb-1">
                 Points Amount
               </label>
-              <Input
+              <Input id="customers-detail-points-amount"
                 type="number"
                 min="1"
                 required
@@ -2777,10 +2777,10 @@ export default function ClientDetailPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-foreground mb-1">
+              <label htmlFor="customers-detail-reason-note" className="block text-xs font-semibold text-foreground mb-1">
                 Reason / Note *
               </label>
-              <Input
+              <Input id="customers-detail-reason-note"
                 required
                 value={loyaltyReasonInput}
                 onChange={(e) => setLoyaltyReasonInput(e.target.value)}
@@ -2860,7 +2860,7 @@ export default function ClientDetailPage() {
                 <span className="text-muted-foreground text-[10px] uppercase font-semibold">
                   Total Payments
                 </span>
-                <p className="text-sm font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">
+                <p className="text-sm font-bold font-mono text-success mt-1">
                   {currency} {formatMoney(summary?.paid)}
                 </p>
               </div>
@@ -2868,7 +2868,7 @@ export default function ClientDetailPage() {
                 <span className="text-muted-foreground text-[10px] uppercase font-semibold">
                   Net Balance Due
                 </span>
-                <p className="text-sm font-bold font-mono text-amber-500 mt-1">
+                <p className="text-sm font-bold font-mono text-warning mt-1">
                   {currency} {formatMoney(creditBalance)}
                 </p>
               </div>
@@ -2911,7 +2911,7 @@ export default function ClientDetailPage() {
                         <td className="px-3.5 py-2 text-right text-foreground">
                           {Money.isPositive(Money.toMinor(row.debit)) ? formatMoney(row.debit) : "—"}
                         </td>
-                        <td className="px-3.5 py-2 text-right text-emerald-600 dark:text-emerald-400">
+                        <td className="px-3.5 py-2 text-right text-success">
                           {Money.isPositive(Money.toMinor(row.credit)) ? formatMoney(row.credit) : "—"}
                         </td>
                         <td className="px-3.5 py-2 text-right font-bold text-foreground">
@@ -3118,7 +3118,7 @@ function ShareStatementDialog({
         </DialogHeader>
 
         <div className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium" htmlFor="share-period">Period</label>
               <Select value={period} onValueChange={(v) => setPeriod(v as SharePeriod)}>
@@ -3182,7 +3182,7 @@ function ShareStatementDialog({
               <div className="flex items-center gap-2">
                 <Input readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Statement link" className="h-9 font-mono text-[11px]" />
                 <Button type="button" variant="outline" size="sm" onClick={() => void copyLink()} className="h-9 shrink-0" aria-label="Copy link">
-                  {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
                   <span className="hidden sm:inline">{copied ? "Copied" : "Copy"}</span>
                 </Button>
               </div>

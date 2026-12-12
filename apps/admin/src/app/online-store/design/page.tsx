@@ -65,7 +65,7 @@ export default function DesignPage() {
                 {definition.tier === "premium" && <Badge variant="secondary"><Crown className="mr-1 h-3 w-3" aria-hidden /> Premium</Badge>}
               </h2>
               <p className="text-sm text-muted-foreground">{definition.blurb}</p>
-              {locked(current.id) && <p className="text-sm text-amber-700 dark:text-amber-400">Your plan does not include premium themes. Preview it freely; publishing it needs an upgrade.</p>}
+              {locked(current.id) && <p className="text-sm text-warning">Your plan does not include premium themes. Preview it freely; publishing it needs an upgrade.</p>}
             </div>
             <ul className="space-y-1 text-sm text-muted-foreground">
               <li>· {overview.draft.homeSections.filter((s) => s.enabled).length} sections on the home page</li>
@@ -86,7 +86,7 @@ export default function DesignPage() {
           <h2 id="theme-library" className="text-base font-semibold">Other themes</h2>
           <p className="text-sm text-muted-foreground">Each is a complete design. Your products, pages and menus carry over, and trying one changes nothing for shoppers until you publish.</p>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {THEME_IDS.filter((id) => id !== current.id).map((id) => {
             const theme = THEMES[id];
             const styles = presetsForTheme(id);
@@ -99,7 +99,7 @@ export default function DesignPage() {
                     {theme.tier === "premium" && <Badge variant="secondary"><Crown className="mr-1 h-3 w-3" aria-hidden /> Premium</Badge>}
                   </div>
                   <p className="text-sm text-muted-foreground">{theme.bestFor}</p>
-                  <div className="flex items-center gap-1.5" aria-label={`${styles.length} styles: ${styles.map((p) => THEME_PRESETS[p].label).join(", ")}`}>
+                  <div className="flex items-center gap-1.5" role="img" aria-label={`${styles.length} styles: ${styles.map((p) => THEME_PRESETS[p].label).join(", ")}`}>
                     {styles.map((p) => (
                       <span key={p} title={THEME_PRESETS[p].label} aria-hidden className="flex h-5 w-8 overflow-hidden rounded border border-border">
                         <span className="flex-1" style={{ background: THEME_PRESETS[p].colors.ink }} />
@@ -108,7 +108,7 @@ export default function DesignPage() {
                       </span>
                     ))}
                   </div>
-                  {locked(id) && <p className="text-xs text-amber-700 dark:text-amber-400">Not in your plan: try it freely, upgrade to publish it.</p>}
+                  {locked(id) && <p className="text-xs text-warning">Not in your plan: try it freely, upgrade to publish it.</p>}
                   {mayWrite && (
                     <Button className="mt-auto self-start" size="sm" variant="outline" disabled={saving} onClick={() => void tryTheme(id)}>
                       <Wand2 className="h-4 w-4" aria-hidden /> Try on my shop

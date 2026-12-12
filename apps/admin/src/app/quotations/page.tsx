@@ -232,7 +232,7 @@ export default function QuotationsPage() {
       </div>
 
       {success && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success">
           <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /><span>{success}</span></div>
           <button onClick={() => setSuccess(null)} className="cursor-pointer"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -368,25 +368,24 @@ export default function QuotationsPage() {
                 <tr
                   key={row.id}
                   onClick={() => void openQuotation(row.id)}
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`Open quotation ${row.quotationNumber}`}
-                  onKeyDown={(e) => {
-                    if (e.target !== e.currentTarget) return;
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      void openQuotation(row.id);
-                    }
-                  }}
+                  // The number is the keyboard's button; see the sales list.
                   className={cn(
-                    "cursor-pointer hover:bg-secondary/30 transition-colors focus:bg-secondary/40 focus:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                    "cursor-pointer hover:bg-secondary/30 transition-colors focus-within:bg-secondary/30",
                     loading && "opacity-60",
                   )}
                 >
                   <td className="px-4 py-3.5 font-mono font-medium text-foreground whitespace-nowrap">
-                    <span className="underline decoration-dotted underline-offset-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void openQuotation(row.id);
+                      }}
+                      aria-label={`Open quotation ${row.quotationNumber}`}
+                      className="cursor-pointer rounded-md underline decoration-dotted underline-offset-2 hover:decoration-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                    >
                       {row.quotationNumber}
-                    </span>
+                    </button>
                   </td>
                   <td className="px-4 py-3.5 font-medium text-foreground max-w-50 truncate" title={row.customerName ?? undefined}>
                     {row.customerName ?? "—"}
@@ -817,11 +816,11 @@ function CreateQuotationDialog({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Branch *</label>
+              <label htmlFor="quotations-branch" className="block text-xs font-medium text-foreground mb-1.5">Branch *</label>
               <Select value={branchId} onValueChange={setBranchId}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id="quotations-branch" className="h-9 text-xs">
                   <SelectValue placeholder="— Select Branch —" />
                 </SelectTrigger>
                 <SelectContent>
@@ -834,9 +833,9 @@ function CreateQuotationDialog({
               </Select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Customer</label>
+              <label htmlFor="quotations-customer" className="block text-xs font-medium text-foreground mb-1.5">Customer</label>
               <Select value={customerId || "walk-in"} onValueChange={(val) => setCustomerId(val === "walk-in" ? "" : val)}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id="quotations-customer" className="h-9 text-xs">
                   <SelectValue placeholder="— Walk-in (no customer) —" />
                 </SelectTrigger>
                 <SelectContent>
@@ -850,8 +849,8 @@ function CreateQuotationDialog({
               </Select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Valid until</label>
-              <Input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
+              <label htmlFor="quotations-valid-until" className="block text-xs font-medium text-foreground mb-1.5">Valid until</label>
+              <Input id="quotations-valid-until" type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
             </div>
           </div>
 
@@ -897,8 +896,8 @@ function CreateQuotationDialog({
                       <p className="font-mono text-[10px] text-muted-foreground">{line.sku}</p>
                     </div>
                     <div>
-                      {i === 0 && <label className="block text-[10px] text-muted-foreground">Qty</label>}
-                      <Input
+                      {i === 0 && <label htmlFor={`quotations-qty-${i}`} className="block text-[10px] text-muted-foreground">Qty</label>}
+                      <Input id={`quotations-qty-${i}`} aria-label={`Quantity, line ${i + 1}`}
                         type="number" min="0.0001" step="0.0001" className="h-8 font-mono"
                         value={line.quantity}
                         onChange={(e) =>
@@ -907,8 +906,8 @@ function CreateQuotationDialog({
                       />
                     </div>
                     <div>
-                      {i === 0 && <label className="block text-[10px] text-muted-foreground">Price</label>}
-                      <Input
+                      {i === 0 && <label htmlFor={`quotations-price-${i}`} className="block text-[10px] text-muted-foreground">Price</label>}
+                      <Input id={`quotations-price-${i}`} aria-label={`Price, line ${i + 1}`}
                         type="number" min="0" step="0.01" className="h-8 font-mono"
                         placeholder="auto"
                         value={line.unitPrice}
@@ -918,8 +917,8 @@ function CreateQuotationDialog({
                       />
                     </div>
                     <div>
-                      {i === 0 && <label className="block text-[10px] text-muted-foreground">Disc %</label>}
-                      <Input
+                      {i === 0 && <label htmlFor={`quotations-disc-${i}`} className="block text-[10px] text-muted-foreground">Disc %</label>}
+                      <Input id={`quotations-disc-${i}`} aria-label={`Discount %, line ${i + 1}`}
                         type="number" min="0" max="100" step="0.01" className="h-8 font-mono"
                         placeholder="0"
                         value={line.discountPercent}
@@ -942,10 +941,10 @@ function CreateQuotationDialog({
             )}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Document discount %</label>
-              <Input
+              <label htmlFor="quotations-document-discount" className="block text-xs font-medium text-foreground mb-1.5">Document discount %</label>
+              <Input id="quotations-document-discount"
                 type="number" min="0" max="100" step="0.01" className="font-mono"
                 placeholder="0"
                 value={docDiscount}
@@ -953,8 +952,8 @@ function CreateQuotationDialog({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-foreground mb-1.5">Notes (printed on the quote)</label>
-              <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Delivery within 3 working days." />
+              <label htmlFor="quotations-notes-printed-on-the" className="block text-xs font-medium text-foreground mb-1.5">Notes (printed on the quote)</label>
+              <Input id="quotations-notes-printed-on-the" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Delivery within 3 working days." />
             </div>
           </div>
 

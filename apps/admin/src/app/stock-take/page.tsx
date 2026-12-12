@@ -248,7 +248,7 @@ export default function StockTakePage() {
                   <td className="px-4 py-3.5 text-muted-foreground">{scope(c)}</td>
                   <td className="px-4 py-3.5 text-center">{statusBadge(c.status)}</td>
                   <td className={cn("px-4 py-3.5", numericCell)}>{progress(c)}</td>
-                  <td className={cn("px-4 py-3.5", numericCell, c.varianceLines > 0 && "font-semibold text-amber-600 dark:text-amber-400")}>
+                  <td className={cn("px-4 py-3.5", numericCell, c.varianceLines > 0 && "font-semibold text-warning")}>
                     {c.varianceLines}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3.5 tabular-nums text-muted-foreground">{formatDate(c.createdAt)}</td>

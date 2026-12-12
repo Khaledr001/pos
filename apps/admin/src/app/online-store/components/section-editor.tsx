@@ -68,7 +68,7 @@ export function StylePanel({ style, onChange }: { style: SectionStyle | undefine
   return (
     <details className="rounded-lg border border-border">
       <summary className="cursor-pointer select-none px-3 py-2 text-xs font-medium text-foreground">Style &amp; spacing</summary>
-      <div className="grid gap-3 border-t border-border p-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 border-t border-border p-3 md:grid-cols-3">
         <Field label="Background">
           <SelectField size="sm" label="Section background" value={st.background ?? ""} onValueChange={(v) => set({ background: (v || undefined) as SectionStyle["background"] })} options={[{ value: "", label: "Default" }, ...SECTION_BACKGROUNDS.map((b) => ({ value: b, label: BG_LABELS[b] ?? b }))]} />
         </Field>

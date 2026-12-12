@@ -370,7 +370,7 @@ export default function PlatformTenantsPage() {
                   size="sm"
                   onClick={() => setImpersonateTarget(tenant)}
                   disabled={!tenant.isActive}
-                  className="text-amber-600 dark:text-amber-400"
+                  className="text-warning"
                 >
                   <ShieldAlert className="h-3.5 w-3.5" /> Impersonate
                 </Button>
@@ -391,7 +391,7 @@ export default function PlatformTenantsPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => handleActivate(tenant.id)}
-                    className="text-emerald-600"
+                    className="text-success"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" /> Reactivate
                   </Button>
@@ -435,9 +435,9 @@ export default function PlatformTenantsPage() {
                     <td className="py-3.5 px-4 font-medium">
                       <Link
                         href={`/platform/tenants/${tenant.id}`}
-                        className="font-bold text-foreground text-sm hover:text-primary transition-colors flex items-center gap-1.5"
+                        className="font-bold text-foreground text-sm hover:text-primary-text transition-colors flex items-center gap-1.5"
                       >
-                        <Building2 className="h-4 w-4 text-primary shrink-0" />
+                        <Building2 className="h-4 w-4 text-primary-text shrink-0" />
                         <span>{tenant.name}</span>
                       </Link>
                     </td>
@@ -514,7 +514,7 @@ export default function PlatformTenantsPage() {
                         <DropdownMenuContent align="end" className="w-52 p-1.5 shadow-xl rounded-xl">
                           <DropdownMenuItem asChild className="cursor-pointer text-xs rounded-md">
                             <Link href={`/platform/tenants/${tenant.id}`}>
-                              <Building2 className="mr-2 h-3.5 w-3.5 text-primary" />
+                              <Building2 className="mr-2 h-3.5 w-3.5 text-primary-text" />
                               View Tenant Details
                             </Link>
                           </DropdownMenuItem>
@@ -536,7 +536,7 @@ export default function PlatformTenantsPage() {
                           <DropdownMenuItem
                             onClick={() => setImpersonateTarget(tenant)}
                             disabled={!tenant.isActive}
-                            className="cursor-pointer text-xs rounded-md font-medium text-amber-600 dark:text-amber-400 focus:bg-amber-500/10"
+                            className="cursor-pointer text-xs rounded-md font-medium text-warning focus:bg-amber-500/10"
                           >
                             <ShieldAlert className="mr-2 h-3.5 w-3.5" />
                             Impersonate Admin
@@ -559,7 +559,7 @@ export default function PlatformTenantsPage() {
                           ) : (
                             <DropdownMenuItem
                               onClick={() => handleActivate(tenant.id)}
-                              className="cursor-pointer text-xs rounded-md text-emerald-600 focus:bg-emerald-500/10"
+                              className="cursor-pointer text-xs rounded-md text-success focus:bg-emerald-500/10"
                             >
                               <CheckCircle2 className="mr-2 h-3.5 w-3.5" />
                               Reactivate Business
@@ -599,10 +599,10 @@ export default function PlatformTenantsPage() {
           <form onSubmit={handleProvisionSubmit} className="space-y-4 pt-2">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label htmlFor="platform-tenants-business-name" className="block text-xs font-semibold text-foreground mb-1">
                   Business Name *
                 </label>
-                <Input
+                <Input id="platform-tenants-business-name"
                   required
                   value={provisionForm.businessName}
                   onChange={(e) => handleSlugAutoFill(e.target.value)}
@@ -612,14 +612,14 @@ export default function PlatformTenantsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label htmlFor="platform-tenants-tenant-url-slug" className="block text-xs font-semibold text-foreground mb-1">
                   Tenant URL Slug *
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-mono text-xs">
                     t/
                   </span>
-                  <Input
+                  <Input id="platform-tenants-tenant-url-slug"
                     required
                     value={provisionForm.slug}
                     onChange={(e) =>
@@ -634,12 +634,12 @@ export default function PlatformTenantsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label htmlFor="platform-tenants-owner-full-name" className="block text-xs font-semibold text-foreground mb-1">
                   Owner Full Name *
                 </label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                  <Input
+                  <Input id="platform-tenants-owner-full-name"
                     required
                     value={provisionForm.ownerName}
                     onChange={(e) =>
@@ -652,12 +652,12 @@ export default function PlatformTenantsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label htmlFor="platform-tenants-owner-email-address" className="block text-xs font-semibold text-foreground mb-1">
                   Owner Email Address *
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                  <Input
+                  <Input id="platform-tenants-owner-email-address"
                     type="email"
                     required
                     value={provisionForm.ownerEmail}
@@ -673,12 +673,12 @@ export default function PlatformTenantsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label htmlFor="platform-tenants-initial-password" className="block text-xs font-semibold text-foreground mb-1">
                   Initial Password *
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                  <Input
+                  <Input id="platform-tenants-initial-password"
                     type="password"
                     required
                     minLength={6}
@@ -698,10 +698,10 @@ export default function PlatformTenantsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label htmlFor="platform-tenants-commercial-plan-tier" className="block text-xs font-semibold text-foreground mb-1">
                   Commercial Plan Tier
                 </label>
-                <SelectField
+                <SelectField id="platform-tenants-commercial-plan-tier"
                   size="sm"
                   value={provisionForm.planId}
                   onValueChange={(v) =>
@@ -719,10 +719,10 @@ export default function PlatformTenantsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label htmlFor="platform-tenants-default-branch-name" className="block text-xs font-semibold text-foreground mb-1">
                   Default Branch Name
                 </label>
-                <Input
+                <Input id="platform-tenants-default-branch-name"
                   value={provisionForm.branchName}
                   onChange={(e) =>
                     setProvisionForm((prev) => ({ ...prev, branchName: e.target.value }))
@@ -733,10 +733,10 @@ export default function PlatformTenantsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-foreground mb-1">
+                <label htmlFor="platform-tenants-branch-short-code" className="block text-xs font-semibold text-foreground mb-1">
                   Branch Short Code
                 </label>
-                <Input
+                <Input id="platform-tenants-branch-short-code"
                   value={provisionForm.branchCode}
                   onChange={(e) =>
                     setProvisionForm((prev) => ({ ...prev, branchCode: e.target.value }))
@@ -782,10 +782,10 @@ export default function PlatformTenantsPage() {
 
           <div className="space-y-4 py-2">
             <div>
-              <label className="block text-xs font-semibold text-foreground mb-1.5">
+              <label htmlFor="platform-tenants-target-plan" className="block text-xs font-semibold text-foreground mb-1.5">
                 Target Plan
               </label>
-              <SelectField
+              <SelectField id="platform-tenants-target-plan"
                 value={newPlanId}
                 onValueChange={(v) => setNewPlanId(v as PlanId)}
                 label="Target plan"
@@ -795,10 +795,10 @@ export default function PlatformTenantsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-foreground mb-1.5">
+              <label htmlFor="platform-tenants-subscription-end-date-optional" className="block text-xs font-semibold text-foreground mb-1.5">
                 Subscription End Date (Optional)
               </label>
-              <Input
+              <Input id="platform-tenants-subscription-end-date-optional"
                 type="date"
                 value={newSubEndsAt}
                 onChange={(e) => setNewSubEndsAt(e.target.value)}
@@ -844,10 +844,10 @@ export default function PlatformTenantsPage() {
 
           <div className="space-y-3 py-2">
             <div>
-              <label className="block text-xs font-semibold text-foreground mb-1">
+              <label htmlFor="platform-tenants-reason-for-suspension" className="block text-xs font-semibold text-foreground mb-1">
                 Reason for Suspension *
               </label>
-              <textarea
+              <textarea id="platform-tenants-reason-for-suspension"
                 required
                 rows={3}
                 value={suspendReason}
@@ -885,7 +885,7 @@ export default function PlatformTenantsPage() {
       <Dialog open={Boolean(impersonateTarget)} onOpenChange={() => setImpersonateTarget(null)}>
         <DialogContent className="max-w-md p-6 rounded-2xl">
           <DialogHeader>
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 mb-2">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10 text-warning mb-2">
               <ShieldAlert className="h-6 w-6" />
             </div>
             <DialogTitle className="text-lg font-bold text-center text-foreground">

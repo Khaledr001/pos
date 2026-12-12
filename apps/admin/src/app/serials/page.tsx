@@ -259,7 +259,7 @@ export default function SerialsPage() {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm">
-            <ScanLine className="h-4 w-4 text-primary" />
+            <ScanLine className="h-4 w-4 text-primary-text" />
             Look up a serial
           </CardTitle>
           <CardDescription className="text-xs">
@@ -367,7 +367,7 @@ export default function SerialsPage() {
         {productChip && (
           <div className="flex items-center gap-2 text-xs">
             <span className="text-muted-foreground">Product:</span>
-            <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-primary/30 bg-primary/10 py-1 pl-3 pr-1 font-medium text-primary">
+            <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-primary/30 bg-primary/10 py-1 pl-3 pr-1 font-medium text-primary-text">
               <span className="truncate">{productChip}</span>
               <button
                 type="button"
@@ -476,7 +476,7 @@ export default function SerialsPage() {
                       <td className="px-4 py-3 font-mono font-semibold text-foreground whitespace-nowrap">
                         <button
                           type="button"
-                          className="cursor-pointer text-primary underline decoration-dotted underline-offset-2"
+                          className="cursor-pointer text-primary-text underline decoration-dotted underline-offset-2"
                           onClick={() => { setLookupInput(row.serial); void lookUp(row.serial); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                           aria-label={`Show history of ${row.serial}`}
                         >
@@ -486,7 +486,7 @@ export default function SerialsPage() {
                       <td className="px-4 py-3">
                         <button
                           type="button"
-                          className="block max-w-56 cursor-pointer truncate text-left font-medium text-foreground hover:text-primary"
+                          className="block max-w-56 cursor-pointer truncate text-left font-medium text-foreground hover:text-primary-text"
                           onClick={() => showProduct(row.productId, row.productName)}
                           title={`Show every serial of ${row.productName}`}
                         >
@@ -619,7 +619,7 @@ function HistoryCard({
           </Link>
           <span className="text-muted-foreground"> · {formatDate(history.soldAt)}</span>
           {history.customerId ? (
-            <Link className="block text-primary underline-offset-2 hover:underline" href={`/customers/${history.customerId}`}>
+            <Link className="block text-primary-text underline-offset-2 underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text" href={`/customers/${history.customerId}`}>
               {history.customerName}
             </Link>
           ) : (
@@ -633,7 +633,7 @@ function HistoryCard({
     {
       label: "Warranty",
       value: w ? (
-        <span className={cn("font-medium", w.expired ? "text-destructive" : "text-emerald-600 dark:text-emerald-400")}>{w.text}</span>
+        <span className={cn("font-medium", w.expired ? "text-destructive" : "text-success")}>{w.text}</span>
       ) : (
         <span className="text-muted-foreground">No expiry recorded</span>
       ),
@@ -643,7 +643,7 @@ function HistoryCard({
   return (
     <section aria-label={`History of serial ${history.serial}`} className="overflow-hidden rounded-xl border border-border">
       <div className="flex items-center gap-3 border-b border-border bg-secondary/40 px-4 py-3">
-        <Barcode aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
+        <Barcode aria-hidden="true" className="h-5 w-5 shrink-0 text-primary-text" />
         <span className="min-w-0 flex-1 truncate font-mono text-base font-bold">{history.serial}</span>
         <StatusBadge status={history.status} />
         <button
@@ -657,7 +657,7 @@ function HistoryCard({
       </div>
       <dl className="divide-y divide-border">
         {rows.map((r) => (
-          <div key={r.label} className="grid gap-1 px-4 py-2.5 text-sm sm:grid-cols-[9rem_1fr] sm:gap-4">
+          <div key={r.label} className="grid grid-cols-1 gap-1 px-4 py-2.5 text-sm sm:grid-cols-[9rem_1fr] sm:gap-4">
             <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:pt-0.5">{r.label}</dt>
             <dd className="min-w-0 text-foreground [overflow-wrap:anywhere]">{r.value}</dd>
           </div>

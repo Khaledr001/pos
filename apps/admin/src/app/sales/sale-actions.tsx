@@ -455,7 +455,7 @@ export function ReturnSaleDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Undo2 className="size-5 text-primary" />
+            <Undo2 className="size-5 text-primary-text" />
             Issue credit note against {sale?.saleNumber ?? "this sale"}
           </DialogTitle>
           <DialogDescription>
@@ -532,8 +532,8 @@ export function ReturnSaleDialog({
                             !active && "cursor-not-allowed opacity-40",
                             active && (state?.disposition ?? "restock") === value
                               ? value === "restock"
-                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                                : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                                ? "bg-emerald-500/15 text-success"
+                                : "bg-amber-500/15 text-warning"
                               : "cursor-pointer text-muted-foreground hover:bg-accent",
                           )}
                         >
@@ -560,7 +560,7 @@ export function ReturnSaleDialog({
 
         {selected.length > 0 && (
           <>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="refund-method" className="mb-1 block text-xs font-medium">
                   Refund by
@@ -606,7 +606,7 @@ export function ReturnSaleDialog({
               </p>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="return-reason" className="mb-1 block text-xs font-medium">
                   Credit note reason <span className="text-destructive">*</span>

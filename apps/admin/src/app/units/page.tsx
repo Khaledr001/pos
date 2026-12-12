@@ -178,7 +178,7 @@ export default function UnitsPage() {
       </div>
 
       {actionSuccess && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success">
           <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /><span>{actionSuccess}</span></div>
           <button onClick={() => setActionSuccess(null)} className="cursor-pointer"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -286,7 +286,7 @@ export default function UnitsPage() {
                         type="button"
                         onClick={() => openEdit(unit)}
                         aria-label={`Edit ${unit.name}`}
-                        className="cursor-pointer text-muted-foreground hover:text-foreground"
+                        className="-my-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 hover:text-foreground"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -294,7 +294,7 @@ export default function UnitsPage() {
                         type="button"
                         onClick={() => void handleDelete(unit)}
                         aria-label={`Delete ${unit.name}`}
-                        className="cursor-pointer text-muted-foreground hover:text-destructive"
+                        className="-my-1.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 hover:text-destructive"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -333,12 +333,12 @@ export default function UnitsPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Name *</label>
-              <Input required maxLength={50} value={fName} onChange={(e) => setFName(e.target.value)} placeholder="e.g. Roll" />
+              <label htmlFor="units-name" className="block text-xs font-medium text-foreground mb-1.5">Name *</label>
+              <Input id="units-name" required maxLength={50} value={fName} onChange={(e) => setFName(e.target.value)} placeholder="e.g. Roll" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Abbreviation *</label>
-              <Input
+              <label htmlFor="units-abbreviation" className="block text-xs font-medium text-foreground mb-1.5">Abbreviation *</label>
+              <Input id="units-abbreviation"
                 required
                 maxLength={10}
                 value={fAbbreviation}

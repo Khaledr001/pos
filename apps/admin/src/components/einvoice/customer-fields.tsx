@@ -77,7 +77,7 @@ export function EinvoiceAddressFields({
       <p className="text-[11px] text-muted-foreground">
         Used on electronic tax invoices. The free-text address above still prints on receipts and quotations.
       </p>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label htmlFor={`${idPrefix}-line1`} className={label}>Address line 1</label>
           <Input id={`${idPrefix}-line1`} maxLength={200} value={value.addressLine1} onChange={(e) => onChange({ addressLine1: e.target.value })} placeholder="Building, street" />
@@ -118,7 +118,7 @@ export function EinvoiceAddressFields({
 
       <details className="rounded-lg border border-border p-3">
         <summary className="cursor-pointer text-xs font-medium text-foreground">Peppol address (only if it is not their TIN)</summary>
-        <div className="mt-3 grid gap-3 sm:grid-cols-[8rem_1fr]">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[8rem_1fr]">
           <div>
             <label htmlFor={`${idPrefix}-scheme`} className={label}>Scheme</label>
             <Input id={`${idPrefix}-scheme`} maxLength={4} value={value.einvoiceScheme} onChange={(e) => onChange({ einvoiceScheme: e.target.value })} placeholder={EAS_UAE_TIN} className="font-mono" />

@@ -50,7 +50,7 @@ export function ThemePanel({ theme, premiumLocked, onChange }: { theme: Storefro
           )}
         </div>
         <p className="text-muted-foreground">{definition.blurb}</p>
-        {premiumLocked && <p className="text-amber-700 dark:text-amber-400">Not in your plan: preview it freely; publishing it needs an upgrade.</p>}
+        {premiumLocked && <p className="text-warning">Not in your plan: preview it freely; publishing it needs an upgrade.</p>}
         <Button asChild size="sm" variant="outline"><Link href="/online-store/design"><LayoutGrid className="h-4 w-4" /> Change theme</Link></Button>
       </section>
 
@@ -104,7 +104,7 @@ export function ThemePanel({ theme, premiumLocked, onChange }: { theme: Storefro
           );
         })}
         {warnings.map((w) => (
-          <p key={w} className="flex gap-1.5 rounded-md bg-amber-500/10 p-2 text-amber-700 dark:text-amber-400"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> {w}</p>
+          <p key={w} className="flex gap-1.5 rounded-md bg-amber-500/10 p-2 text-warning"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> {w}</p>
         ))}
       </section>
 

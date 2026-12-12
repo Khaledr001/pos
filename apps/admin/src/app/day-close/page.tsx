@@ -210,7 +210,7 @@ export default function DayClosePage() {
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <Select value={branchId} onValueChange={setBranchId}>
-            <SelectTrigger className="w-45 h-9 text-xs">
+            <SelectTrigger aria-label="Branch" className="w-45 h-9 text-xs">
               <SelectValue placeholder="Select Branch" />
             </SelectTrigger>
             <SelectContent>
@@ -229,7 +229,7 @@ export default function DayClosePage() {
       </div>
 
       {success && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success">
           <CheckCircle2 className="h-4 w-4" /><span>{success}</span>
         </div>
       )}
@@ -249,7 +249,7 @@ export default function DayClosePage() {
           <CardHeader className="pb-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Wallet className="h-4 w-4 text-primary" />
+                <Wallet className="h-4 w-4 text-primary-text" />
                 <CardTitle className="text-sm">{preview.closingDate}</CardTitle>
               </div>
               <Badge
@@ -262,7 +262,7 @@ export default function DayClosePage() {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Stat label="Sales" value={money(preview.totalSales)} sub={`${preview.saleCount} transactions`} />
               <Stat label="Returns" value={money(preview.totalReturns)} />
               <Stat label="Expenses" value={money(preview.totalExpenses)} />
@@ -287,7 +287,7 @@ export default function DayClosePage() {
                   <span
                     className={cn(
                       "font-mono font-semibold",
-                      Number(preview.cashVariance) < 0 ? "text-destructive" : "text-emerald-600",
+                      Number(preview.cashVariance) < 0 ? "text-destructive" : "text-success",
                     )}
                   >
                     {money(preview.cashVariance)}
@@ -306,14 +306,14 @@ export default function DayClosePage() {
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                   <Unlock className="h-3.5 w-3.5" /> Open the day
                 </p>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-medium text-foreground mb-1.5">Opening cash float</label>
-                    <Input type="number" min="0" step="0.01" value={openingFloat} onChange={(e) => setOpeningFloat(e.target.value)} className="font-mono" />
+                    <label htmlFor="day-close-opening-cash-float" className="block text-xs font-medium text-foreground mb-1.5">Opening cash float</label>
+                    <Input id="day-close-opening-cash-float" type="number" min="0" step="0.01" value={openingFloat} onChange={(e) => setOpeningFloat(e.target.value)} className="font-mono" />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-foreground mb-1.5">Notes</label>
-                    <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
+                    <label htmlFor="day-close-notes" className="block text-xs font-medium text-foreground mb-1.5">Notes</label>
+                    <Input id="day-close-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional" />
                   </div>
                 </div>
                 <Button type="submit" size="sm" disabled={submitting}>
@@ -327,10 +327,10 @@ export default function DayClosePage() {
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                   <Lock className="h-3.5 w-3.5" /> Count and close the day
                 </p>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-medium text-foreground mb-1.5">Cash counted in drawer</label>
-                    <Input required type="number" min="0" step="0.01" value={countedCash} onChange={(e) => setCountedCash(e.target.value)} className="font-mono" />
+                    <label htmlFor="day-close-cash-counted-in-drawer" className="block text-xs font-medium text-foreground mb-1.5">Cash counted in drawer</label>
+                    <Input id="day-close-cash-counted-in-drawer" required type="number" min="0" step="0.01" value={countedCash} onChange={(e) => setCountedCash(e.target.value)} className="font-mono" />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-foreground mb-1.5">
@@ -340,7 +340,7 @@ export default function DayClosePage() {
                   </div>
                 </div>
                 {varianceFromCounted !== null && (
-                  <p className={cn("text-xs font-mono tabular-nums", shortFromCounted ? "text-destructive" : "text-emerald-600")}>
+                  <p className={cn("text-xs font-mono tabular-nums", shortFromCounted ? "text-destructive" : "text-success")}>
                     Variance: {money(varianceFromCounted)}
                   </p>
                 )}

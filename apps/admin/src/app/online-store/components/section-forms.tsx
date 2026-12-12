@@ -32,7 +32,7 @@ const clampInt = (raw: string, min: number, max: number) => Math.min(max, Math.m
 function BannersNote() {
   return (
     <p className="text-[11px] text-muted-foreground">
-      Slides and strip images are managed in <Link href="/online-store/content" className="text-primary hover:underline">Pages &amp; banners</Link>.
+      Slides and strip images are managed in <Link href="/online-store/content" className="text-primary-text underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text">Pages &amp; banners</Link>.
     </p>
   );
 }
@@ -60,7 +60,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
       const variant = st.variant ?? "banner";
       return (
         <div className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <Field label="Headline" hint="Empty uses your shop's tagline."><Input maxLength={120} value={st.headline ?? ""} onChange={(e) => onChange({ headline: e.target.value })} /></Field>
             <Field label="Sub-headline"><Input maxLength={240} value={st.subheadline ?? ""} onChange={(e) => onChange({ subheadline: e.target.value })} /></Field>
             <ButtonFields s={st} onChange={onChange} second />
@@ -89,7 +89,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
         <ItemListEditor<TrustBadge>
           noun="badge" max={CAPS.badges} items={section.settings.items ?? []} onChange={(items) => onChange({ items })} blank={() => ({ icon: "badge-check", title: "", text: "" })}
           renderItem={(b, up, i) => (
-            <div className="grid gap-2 md:grid-cols-[10rem_1fr_2fr]">
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-[10rem_1fr_2fr]">
               <Field label="Icon"><SelectField size="sm" label={`Badge ${i + 1} icon`} value={b.icon} onValueChange={(v) => up({ icon: v as BadgeIcon })} options={iconOptions} /></Field>
               <Field label="Title"><Input maxLength={40} value={b.title} onChange={(e) => up({ title: e.target.value })} /></Field>
               <Field label="Text"><Input maxLength={120} value={b.text} onChange={(e) => up({ text: e.target.value })} /></Field>
@@ -99,7 +99,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
       );
     case "categories":
       return (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field label="Heading" hint="Empty uses “Shop by department”."><Input maxLength={80} value={section.settings.title ?? ""} onChange={(e) => onChange({ title: e.target.value })} /></Field>
           <Field label="How many departments"><Input type="number" min={1} max={24} value={section.settings.limit ?? 8} onChange={(e) => onChange({ limit: clampInt(e.target.value, 1, 24) })} /></Field>
         </div>
@@ -107,7 +107,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
     case "products": {
       const st = section.settings;
       return (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field label="Show">
             <SelectField size="sm" label="Product source" value={st.source ?? "best_sellers"} onValueChange={(v) => onChange({ source: v })} options={[
               { value: "best_sellers", label: "Best sellers" },
@@ -128,7 +128,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
     case "promo_banner": {
       const st = section.settings;
       return (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field label="Headline"><Input maxLength={120} value={st.headline ?? ""} onChange={(e) => onChange({ headline: e.target.value })} /></Field>
           <Field label="Text"><Input maxLength={240} value={st.text ?? ""} onChange={(e) => onChange({ text: e.target.value })} /></Field>
           <ButtonFields s={st} onChange={onChange} />
@@ -151,7 +151,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
           <ItemListEditor<FaqItem>
             noun="question" max={CAPS.faq} items={section.settings.items ?? []} onChange={(items) => onChange({ items })} blank={() => ({ q: "", a: "" })}
             renderItem={(it, up) => (
-              <div className="grid gap-2 md:grid-cols-[1fr_2fr]">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-[1fr_2fr]">
                 <Field label="Question"><Input maxLength={200} value={it.q} onChange={(e) => up({ q: e.target.value })} /></Field>
                 <Field label="Answer"><Input maxLength={1000} value={it.a} onChange={(e) => up({ a: e.target.value })} /></Field>
               </div>
@@ -164,7 +164,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
       const bullets = st.bullets ?? [];
       return (
         <div className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <Field label="Heading"><Input maxLength={120} value={st.title ?? ""} onChange={(e) => onChange({ title: e.target.value })} /></Field>
             <Field label="Picture side"><SelectField size="sm" label="Picture side" value={st.imageSide ?? "right"} onValueChange={(v) => onChange({ imageSide: v })} options={[{ value: "right", label: "Right" }, { value: "left", label: "Left" }]} /></Field>
             <ImageUrlField label="Picture" value={st.imageUrl} onChange={(v) => onChange({ imageUrl: v })} />
@@ -182,7 +182,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
       const st = section.settings;
       return (
         <div className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <Field label="Heading"><Input maxLength={120} value={st.title ?? ""} onChange={(e) => onChange({ title: e.target.value })} /></Field>
             <Field label="Sub-heading"><Input maxLength={240} value={st.subtitle ?? ""} onChange={(e) => onChange({ subtitle: e.target.value })} /></Field>
             <Field label="Columns"><SelectField size="sm" label="Columns" value={String(st.columns ?? 3)} onValueChange={(v) => onChange({ columns: Number(v) })} options={columnOptions} /></Field>
@@ -190,7 +190,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
           <ItemListEditor<{ icon: BadgeIcon; title: string; text: string }>
             noun="feature" max={CAPS.features} items={st.items ?? []} onChange={(items) => onChange({ items })} blank={() => ({ icon: "badge-check", title: "", text: "" })}
             renderItem={(b, up, i) => (
-              <div className="grid gap-2 md:grid-cols-[10rem_1fr_2fr]">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-[10rem_1fr_2fr]">
                 <Field label="Icon"><SelectField size="sm" label={`Feature ${i + 1} icon`} value={b.icon} onValueChange={(v) => up({ icon: v as BadgeIcon })} options={iconOptions} /></Field>
                 <Field label="Title"><Input maxLength={60} value={b.title} onChange={(e) => up({ title: e.target.value })} /></Field>
                 <Field label="Text"><Input maxLength={240} value={b.text} onChange={(e) => up({ text: e.target.value })} /></Field>
@@ -204,7 +204,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
       const st = section.settings;
       return (
         <div className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
             <Field label="Heading"><Input maxLength={120} value={st.title ?? ""} onChange={(e) => onChange({ title: e.target.value })} /></Field>
             <Field label="Sub-heading"><Input maxLength={240} value={st.subtitle ?? ""} onChange={(e) => onChange({ subtitle: e.target.value })} /></Field>
             <Field label="Look"><SelectField size="sm" label="Card look" value={st.variant ?? "card"} onValueChange={(v) => onChange({ variant: v })} options={[
@@ -218,7 +218,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
           <ItemListEditor<CardItem>
             noun="card" max={CAPS.cards} items={st.items ?? []} onChange={(items) => onChange({ items })} blank={() => ({ title: "" })}
             renderItem={(c, up) => (
-              <div className="grid gap-2 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 <Field label="Title"><Input maxLength={80} value={c.title} onChange={(e) => up({ title: e.target.value })} /></Field>
                 <ImageUrlField label="Picture" value={c.imageUrl} onChange={(v) => up({ imageUrl: v || undefined })} />
                 <Field label="Text"><Input maxLength={300} value={c.text ?? ""} onChange={(e) => up({ text: e.target.value })} /></Field>
@@ -239,7 +239,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
           <ItemListEditor<{ value: string; label: string }>
             noun="number" max={CAPS.stats} items={section.settings.items ?? []} onChange={(items) => onChange({ items })} blank={() => ({ value: "", label: "" })}
             renderItem={(it, up) => (
-              <div className="grid gap-2 md:grid-cols-[10rem_1fr]">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-[10rem_1fr]">
                 <Field label="Value" hint="e.g. 25+ or 1,200"><Input maxLength={16} value={it.value} onChange={(e) => up({ value: e.target.value })} /></Field>
                 <Field label="Label"><Input maxLength={60} value={it.label} onChange={(e) => up({ label: e.target.value })} /></Field>
               </div>
@@ -250,14 +250,14 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
     case "gallery":
       return (
         <div className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <Field label="Heading (optional)"><Input maxLength={120} value={section.settings.title ?? ""} onChange={(e) => onChange({ title: e.target.value })} /></Field>
             <Field label="Columns"><SelectField size="sm" label="Columns" value={String(section.settings.columns ?? 3)} onValueChange={(v) => onChange({ columns: Number(v) })} options={columnOptions} /></Field>
           </div>
           <ItemListEditor<ImageItem>
             noun="picture" max={CAPS.gallery} items={section.settings.items ?? []} onChange={(items) => onChange({ items })} blank={() => ({ imageUrl: "" })}
             renderItem={(img, up) => (
-              <div className="grid gap-2 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
                 <ImageUrlField label="Picture" value={img.imageUrl} onChange={(v) => up({ imageUrl: v })} />
                 <Field label="Description" hint="For screen readers."><Input maxLength={160} value={img.alt ?? ""} onChange={(e) => up({ alt: e.target.value })} /></Field>
                 <Field label="Caption (optional)"><Input maxLength={160} value={img.caption ?? ""} onChange={(e) => up({ caption: e.target.value })} /></Field>
@@ -273,7 +273,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
           <ItemListEditor<{ quote: string; name: string; role?: string; avatarUrl?: string }>
             noun="testimonial" max={CAPS.testimonials} items={section.settings.items ?? []} onChange={(items) => onChange({ items })} blank={() => ({ quote: "", name: "" })}
             renderItem={(t, up) => (
-              <div className="grid gap-2 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 <div className="md:col-span-2"><Field label="Quote"><textarea rows={2} maxLength={600} className={textareaClass} value={t.quote} onChange={(e) => up({ quote: e.target.value })} /></Field></div>
                 <Field label="Name"><Input maxLength={80} value={t.name} onChange={(e) => up({ name: e.target.value })} /></Field>
                 <Field label="Role or company"><Input maxLength={80} value={t.role ?? ""} onChange={(e) => up({ role: e.target.value })} /></Field>
@@ -290,7 +290,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
           <ItemListEditor<{ imageUrl: string; name: string; href?: string }>
             noun="logo" max={CAPS.logos} items={section.settings.items ?? []} onChange={(items) => onChange({ items })} blank={() => ({ imageUrl: "", name: "" })}
             renderItem={(l, up) => (
-              <div className="grid gap-2 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
                 <ImageUrlField label="Logo" value={l.imageUrl} onChange={(v) => up({ imageUrl: v })} />
                 <Field label="Name"><Input maxLength={80} value={l.name} onChange={(e) => up({ name: e.target.value })} /></Field>
                 <Field label="Link (optional)"><Input value={l.href ?? ""} onChange={(e) => up({ href: e.target.value })} /></Field>
@@ -302,14 +302,14 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
     case "steps":
       return (
         <div className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <Field label="Heading"><Input maxLength={120} value={section.settings.title ?? ""} onChange={(e) => onChange({ title: e.target.value })} /></Field>
             <Field label="Sub-heading"><Input maxLength={240} value={section.settings.subtitle ?? ""} onChange={(e) => onChange({ subtitle: e.target.value })} /></Field>
           </div>
           <ItemListEditor<{ title: string; text: string }>
             noun="step" max={CAPS.steps} items={section.settings.items ?? []} onChange={(items) => onChange({ items })} blank={() => ({ title: "", text: "" })}
             renderItem={(s, up) => (
-              <div className="grid gap-2 md:grid-cols-[1fr_2fr]">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-[1fr_2fr]">
                 <Field label="Title"><Input maxLength={80} value={s.title} onChange={(e) => up({ title: e.target.value })} /></Field>
                 <Field label="Text"><Input maxLength={300} value={s.text} onChange={(e) => up({ text: e.target.value })} /></Field>
               </div>
@@ -320,7 +320,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
     case "cta_banner": {
       const st = section.settings;
       return (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field label="Headline"><Input maxLength={120} value={st.headline ?? ""} onChange={(e) => onChange({ headline: e.target.value })} /></Field>
           <Field label="Text"><Input maxLength={240} value={st.text ?? ""} onChange={(e) => onChange({ text: e.target.value })} /></Field>
           <ButtonFields s={st} onChange={onChange} second />
@@ -330,7 +330,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
     }
     case "video":
       return (
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <Field label="Heading (optional)"><Input maxLength={120} value={section.settings.title ?? ""} onChange={(e) => onChange({ title: e.target.value })} /></Field>
           <Field label="YouTube or Vimeo address" hint="e.g. https://www.youtube.com/watch?v=…"><Input inputMode="url" value={section.settings.url ?? ""} onChange={(e) => onChange({ url: e.target.value })} /></Field>
           <Field label="Caption (optional)"><Input maxLength={200} value={section.settings.caption ?? ""} onChange={(e) => onChange({ caption: e.target.value })} /></Field>
@@ -339,7 +339,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
     case "map": {
       const st = section.settings;
       return (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field label="Heading (optional)"><Input maxLength={120} value={st.title ?? ""} onChange={(e) => onChange({ title: e.target.value })} /></Field>
           <Field label="Show"><SelectField size="sm" label="Map source" value={st.mode ?? "branches"} onValueChange={(v) => onChange({ mode: v })} options={[{ value: "branches", label: "My branches" }, { value: "embed", label: "An embedded map" }]} /></Field>
           {st.mode === "embed" && (
@@ -366,7 +366,7 @@ export function SectionForm({ section, onChange, lookups }: { section: HomeSecti
     case "form": {
       const st = section.settings;
       return (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field label="Heading"><Input maxLength={120} value={st.title ?? ""} onChange={(e) => onChange({ title: e.target.value })} /></Field>
           <Field label="Sub-heading"><Input maxLength={240} value={st.subtitle ?? ""} onChange={(e) => onChange({ subtitle: e.target.value })} /></Field>
           <Field label="Form" hint="Build and edit forms in Forms.">

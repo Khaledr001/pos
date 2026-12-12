@@ -232,7 +232,7 @@ export default function UsersPage() {
 
       {/* Notifications */}
       {actionSuccess && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400 animate-fade-in-up">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success animate-fade-in-up">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4" />
             <span>{actionSuccess}</span>
@@ -356,7 +356,7 @@ export default function UsersPage() {
                   <td className="px-4 py-3.5">
                     <div className="flex items-center gap-3">
                       <Avatar className="h-8 w-8">
-                        <AvatarFallback className="bg-primary/10 text-primary text-[10px] font-bold">
+                        <AvatarFallback className="bg-primary/10 text-primary-text text-[10px] font-bold">
                           {u.name.slice(0, 2).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
@@ -427,23 +427,23 @@ export default function UsersPage() {
           )}
 
           <form onSubmit={handleCreate} className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Full Name *</label>
-                <Input required value={fName} onChange={(e) => setFName(e.target.value)} placeholder="e.g. Salim Khan" />
+                <label htmlFor="users-full-name" className="block text-xs font-medium text-foreground mb-1.5">Full Name *</label>
+                <Input id="users-full-name" required value={fName} onChange={(e) => setFName(e.target.value)} placeholder="e.g. Salim Khan" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Work Email Address *</label>
-                <Input required type="email" value={fEmail} onChange={(e) => setFEmail(e.target.value)} placeholder="salim@devsfleet.com" />
+                <label htmlFor="users-work-email-address" className="block text-xs font-medium text-foreground mb-1.5">Work Email Address *</label>
+                <Input id="users-work-email-address" required type="email" value={fEmail} onChange={(e) => setFEmail(e.target.value)} placeholder="salim@devsfleet.com" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Mobile Phone</label>
-                <Input type="tel" value={fPhone} onChange={(e) => setFPhone(e.target.value)} placeholder="+971 50 123 4567" />
+                <label htmlFor="users-mobile-phone" className="block text-xs font-medium text-foreground mb-1.5">Mobile Phone</label>
+                <Input id="users-mobile-phone" type="tel" value={fPhone} onChange={(e) => setFPhone(e.target.value)} placeholder="+971 50 123 4567" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Role *</label>
+                <label htmlFor="users-role" className="block text-xs font-medium text-foreground mb-1.5">Role *</label>
                 <Select value={fRoleId} onValueChange={setFRoleId}>
-                  <SelectTrigger className="h-9 text-xs">
+                  <SelectTrigger id="users-role" className="h-9 text-xs">
                     <SelectValue placeholder="— Select Role —" />
                   </SelectTrigger>
                   <SelectContent>
@@ -456,9 +456,9 @@ export default function UsersPage() {
                 </Select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Assigned Branch</label>
+                <label htmlFor="users-assigned-branch" className="block text-xs font-medium text-foreground mb-1.5">Assigned Branch</label>
                 <Select value={fBranchId || "all"} onValueChange={(val) => setFBranchId(val === "all" ? "" : val)}>
-                  <SelectTrigger className="h-9 text-xs">
+                  <SelectTrigger id="users-assigned-branch" className="h-9 text-xs">
                     <SelectValue placeholder="All Branches (Tenant Wide)" />
                   </SelectTrigger>
                   <SelectContent>
@@ -472,16 +472,16 @@ export default function UsersPage() {
                 </Select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Password *</label>
-                <Input required type="password" value={fPassword} onChange={(e) => setFPassword(e.target.value)} placeholder="Min 6 chars with Aa1" />
+                <label htmlFor="users-password" className="block text-xs font-medium text-foreground mb-1.5">Password *</label>
+                <Input id="users-password" required type="password" value={fPassword} onChange={(e) => setFPassword(e.target.value)} placeholder="Min 6 chars with Aa1" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">POS Quick PIN (4-6 digits)</label>
-                <Input value={fPin} onChange={(e) => setFPin(e.target.value)} placeholder="4-6 digits" maxLength={6} className="font-mono" />
+                <label htmlFor="users-pos-quick-pin-4" className="block text-xs font-medium text-foreground mb-1.5">POS Quick PIN (4-6 digits)</label>
+                <Input id="users-pos-quick-pin-4" value={fPin} onChange={(e) => setFPin(e.target.value)} placeholder="4-6 digits" maxLength={6} className="font-mono" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Max Discount Ceiling (%)</label>
-                <Input type="number" min="0" max="100" value={fMaxDiscount} onChange={(e) => setFMaxDiscount(e.target.value)} placeholder="10" className="font-mono" />
+                <label htmlFor="users-max-discount-ceiling" className="block text-xs font-medium text-foreground mb-1.5">Max Discount Ceiling (%)</label>
+                <Input id="users-max-discount-ceiling" type="number" min="0" max="100" value={fMaxDiscount} onChange={(e) => setFMaxDiscount(e.target.value)} placeholder="10" className="font-mono" />
               </div>
             </div>
 

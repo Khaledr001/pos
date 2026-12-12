@@ -316,7 +316,7 @@ export function ConnectChooser({
 
         {config?.enabled && phase !== "done" && (
           <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Which number">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Which number">
               <PathCard
                 selected={path === "coexistence"}
                 disabled={busy}
@@ -423,7 +423,7 @@ function PathCard({
         <Icon className="size-4" aria-hidden="true" />
       </span>
       <span className="text-sm font-semibold">{title}</span>
-      {note && <span className="text-[11px] font-medium text-primary">{note}</span>}
+      {note && <span className="text-[11px] font-medium text-primary-text">{note}</span>}
       <span className="text-xs text-muted-foreground">{children}</span>
     </button>
   );
@@ -438,7 +438,7 @@ function Progress({ phase, coexistence }: { phase: "meta" | "finishing" | "choos
     <ul className="space-y-1.5 rounded-lg border border-border p-3 text-sm" aria-live="polite">
       {steps.map((s) => (
         <li key={s} className="flex items-center gap-2">
-          <Loader2 className="size-3.5 animate-spin text-primary" aria-hidden="true" />
+          <Loader2 className="size-3.5 animate-spin text-primary-text" aria-hidden="true" />
           {s}
         </li>
       ))}
@@ -451,7 +451,7 @@ function ResultView({ result, onClose, onRetry }: { result: SignupResult; onClos
     <div className="space-y-4">
       {result.ok ? (
         <div className="flex items-start gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4">
-          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" aria-hidden="true" />
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />
           <div className="min-w-0 space-y-1 text-sm">
             <p className="font-semibold">
               {result.displayPhoneNumber ?? "Your number"}
@@ -477,7 +477,7 @@ function ResultView({ result, onClose, onRetry }: { result: SignupResult; onClos
         {result.steps.map((s) => (
           <li key={s.key} className="flex items-start gap-2">
             {s.ok ? (
-              <CheckCircle2 className="mt-px size-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+              <CheckCircle2 className="mt-px size-3.5 shrink-0 text-success" aria-hidden="true" />
             ) : (
               <XCircle className="mt-px size-3.5 shrink-0 text-destructive" aria-hidden="true" />
             )}

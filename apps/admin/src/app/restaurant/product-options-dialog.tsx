@@ -106,7 +106,7 @@ export function ProductOptionsDialog({
             />
             <p className="mt-1 text-[11px] text-muted-foreground">
               Where its ticket prints. Set stations and category routing in{" "}
-              <Link href="/restaurant/kitchen" className="text-primary hover:underline">Kitchen Printers</Link>.
+              <Link href="/restaurant/kitchen" className="text-primary-text underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text">Kitchen Printers</Link>.
             </p>
           </div>
         )}
@@ -116,7 +116,7 @@ export function ProductOptionsDialog({
         ) : groups.length === 0 ? (
           <p className="py-4 text-sm text-muted-foreground">
             No option groups yet. Create some in{" "}
-            <Link href="/restaurant/modifiers" className="text-primary hover:underline">Menu Options</Link> first.
+            <Link href="/restaurant/modifiers" className="text-primary-text underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text">Menu Options</Link> first.
           </p>
         ) : (
           <div className="space-y-4">

@@ -81,7 +81,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isPlatformRoute = pathname.startsWith("/platform");
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background">
+    <div className="flex min-h-dvh w-full flex-col bg-background">
+      {/* First stop for a keyboard: past the sidebar's forty-odd links. */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-raised focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-pop focus:outline-none focus:ring-[3px] focus:ring-ring/40"
+      >
+        Skip to content
+      </a>
+
       {/* Impersonation Banner spanning 100% full viewport width across sidebar and content */}
       <ImpersonationBanner />
 
@@ -104,7 +112,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <Header onOpenMobileMenu={() => setMobileOpen(true)} />
 
-          <main className="flex-1 px-3 pb-6 pt-1 sm:px-4 md:px-6 min-w-0 max-w-full">
+          <main id="main-content" tabIndex={-1} className="flex-1 px-3 pb-6 pt-1 sm:px-4 md:px-6 min-w-0 max-w-full focus:outline-none">
             <RequireAuth
               platformOnly={isPlatformRoute}
               {...(permission ? { permission } : {})}

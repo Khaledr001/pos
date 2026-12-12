@@ -97,7 +97,7 @@ export function BusinessTypeCard({ canWrite }: { canWrite: boolean }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div role="radiogroup" aria-label="Business type" className="grid gap-3 sm:grid-cols-3">
+        <div role="radiogroup" aria-label="Business type" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {TYPES.map((t) => {
             const needsPlan = t.value !== "shop" && view !== null && !view.planIncludes;
             const selected = choice === t.value;

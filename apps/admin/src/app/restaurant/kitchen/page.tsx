@@ -246,7 +246,7 @@ export default function KitchenPrintersPage() {
       </div>
 
       {success && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400" role="status">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success" role="status">
           <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /><span>{success}</span></div>
           <button type="button" aria-label="Dismiss" onClick={() => setSuccess(null)} className="cursor-pointer"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -274,7 +274,7 @@ export default function KitchenPrintersPage() {
       {byBranch.map(([branchId, group]) => (
         <section key={branchId} className="space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{group.name}</h2>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {group.stations.map((station) => (
               <Card key={station.id} className={cn("flex flex-col gap-2 p-4", !station.isActive && "opacity-70")}>
                 <div className="flex items-start justify-between gap-3">
@@ -292,7 +292,7 @@ export default function KitchenPrintersPage() {
                     </button>
                   </div>
                 </div>
-                <p className={cn("flex items-center gap-1.5 text-xs", station.printerAddress ? "text-foreground" : "text-amber-600 dark:text-amber-400")}>
+                <p className={cn("flex items-center gap-1.5 text-xs", station.printerAddress ? "text-foreground" : "text-warning")}>
                   <Printer className="h-3.5 w-3.5 shrink-0" aria-hidden />
                   <span className="truncate font-mono">{station.printerAddress ?? "No printer set: tickets wait at the till"}</span>
                 </p>

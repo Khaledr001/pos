@@ -392,7 +392,7 @@ export default function PaymentsPage() {
             </Button>
           </Card>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {visible.map((g) => (
               <GatewayCard
                 key={g.code}
@@ -541,8 +541,10 @@ function GatewayCard({
   const noAccountsHome = gateway.excludes?.includes(home);
   const switchId = `offer-${gateway.code}`;
 
+  // Not faded when unavailable: its "Coming soon" badge says so, and faded
+  // text falls under AA contrast.
   return (
-    <Card className={cn("flex flex-col gap-3 p-4", !gateway.available && "opacity-80")}>
+    <Card className="flex flex-col gap-3 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary">
@@ -585,7 +587,7 @@ function GatewayCard({
       <p className="flex-1 text-xs text-muted-foreground">{gateway.offers}.</p>
 
       {wrongCurrency && (
-        <p className="flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-400">
+        <p className="flex items-start gap-1.5 text-[11px] text-warning">
           <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
           Charges in {(gateway.currencies as readonly string[]).join(" or ")} only. This shop sells in {currency}, so shoppers won&apos;t see it here.
         </p>

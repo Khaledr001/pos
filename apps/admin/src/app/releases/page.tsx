@@ -129,7 +129,7 @@ export default function ReleasesPage() {
           </p>
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 max-w-4xl">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 max-w-4xl">
           {state.releases.map((r) => (
             <Card key={r.platform} className="p-5 flex flex-col gap-4">
               <div className="flex items-center gap-3">

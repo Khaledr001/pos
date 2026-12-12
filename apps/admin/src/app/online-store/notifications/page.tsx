@@ -175,7 +175,7 @@ export default function NotificationsPage() {
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card className="space-y-1.5 p-5">
           <div className="flex items-center gap-2 text-sm font-semibold"><Mail className="h-4 w-4" /> Email</div>
           {live.email.configured ? (
@@ -191,7 +191,7 @@ export default function NotificationsPage() {
             <p className="text-xs text-muted-foreground">Your WhatsApp Business account is connected. Messages outside a 24-hour chat go out as approved templates.</p>
           ) : (
             <p className="text-xs text-muted-foreground">
-              No WhatsApp Business account is connected. <Link href="/whatsapp" className="font-medium text-primary underline">Connect one</Link> to send order updates on WhatsApp.
+              No WhatsApp Business account is connected. <Link href="/whatsapp" className="font-medium text-primary-text underline">Connect one</Link> to send order updates on WhatsApp.
             </p>
           )}
           <Badge variant={live.whatsapp.connected ? "success" : "warning"}>{live.whatsapp.connected ? "Connected" : "Not connected"}</Badge>
@@ -201,7 +201,7 @@ export default function NotificationsPage() {
       <fieldset disabled={!mayWrite} className="min-w-0 space-y-6">
         <Card className="space-y-4 p-5">
           <h2 className="text-sm font-semibold">Sender</h2>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Field label="From name" hint="Shown as the sender. Leave empty to use your shop name.">
               <Input maxLength={80} value={draft.fromName ?? ""} onChange={(e) => setDraft({ ...draft, fromName: e.target.value })} placeholder={settings?.displayName ?? ""} />
             </Field>
@@ -286,7 +286,7 @@ export default function NotificationsPage() {
                         Variables, in order: {def.variables.map((v, i) => `{{${i + 1}}} ${v}`).join(" · ")}
                       </p>
                     </div>
-                    <div className="grid gap-3 md:grid-cols-[1fr_12rem_auto] md:items-end">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_12rem_auto] md:items-end">
                       <Field label="Use a different approved template" hint="Must take exactly the variables above, in that order.">
                         <Input maxLength={100} value={mapped?.name ?? ""} placeholder={def.name} onChange={(ev) => (ev.target.value ? setTemplate(e, { name: ev.target.value.trim() }) : setTemplate(e, null))} />
                       </Field>
@@ -335,7 +335,7 @@ function TestSend({ auth, mayWrite, whatsappConnected }: { auth: { accessToken: 
     <Card className="space-y-3 p-5">
       <h2 className="text-sm font-semibold">Send a test</h2>
       <p className="text-xs text-muted-foreground">Sends a sample order message to you so you can see how it looks. Limited to 5 tests an hour.</p>
-      <div className="grid gap-3 md:grid-cols-[10rem_1fr_auto] md:items-end">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-[10rem_1fr_auto] md:items-end">
         <Field label="Channel">
           <SelectField size="sm" label="Test channel" value={channel} onValueChange={(v) => { setChannel(v as "email" | "whatsapp"); setTo(""); setResult(null); }} options={[{ value: "email", label: "Email" }, { value: "whatsapp", label: "WhatsApp", disabled: !whatsappConnected }]} />
         </Field>
@@ -344,7 +344,7 @@ function TestSend({ auth, mayWrite, whatsappConnected }: { auth: { accessToken: 
         </Field>
         <Button type="button" size="sm" disabled={!mayWrite || !valid || busy} onClick={() => void send()}><Send className="h-4 w-4" /> {busy ? "Sending…" : "Send test"}</Button>
       </div>
-      {result && <p role="status" className={`text-xs ${result.ok ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>{result.text}</p>}
+      {result && <p role="status" className={`text-xs ${result.ok ? "text-success" : "text-destructive"}`}>{result.text}</p>}
     </Card>
   );
 }

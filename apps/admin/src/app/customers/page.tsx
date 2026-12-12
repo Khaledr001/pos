@@ -207,7 +207,7 @@ export default function CustomersPage() {
 
       {/* Notifications */}
       {actionSuccess && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success">
           <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /><span>{actionSuccess}</span></div>
           <button onClick={() => setActionSuccess(null)} className="cursor-pointer" aria-label="Dismiss"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -382,7 +382,7 @@ export default function CustomersPage() {
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="font-semibold text-foreground group-hover:text-primary transition-colors flex items-center gap-1">
+                          <p className="font-semibold text-foreground group-hover:text-primary-text transition-colors flex items-center gap-1">
                             <span>{c.name}</span>
                           </p>
                           <p className="text-[11px] text-muted-foreground font-mono">{c.phone ?? c.email ?? "—"}</p>
@@ -435,7 +435,7 @@ export default function CustomersPage() {
                         size="sm"
                         tabIndex={-1}
                         onClick={open}
-                        className="h-8 text-xs text-muted-foreground hover:text-primary hover:bg-primary/10 gap-1"
+                        className="h-8 text-xs text-muted-foreground hover:text-primary-text hover:bg-primary/10 gap-1"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         <span>Details</span>
@@ -476,26 +476,26 @@ export default function CustomersPage() {
             {/* Contact Info */}
             <div className="rounded-xl border border-border p-4 space-y-3">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Contact Information</p>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">Full Name *</label>
-                  <Input required value={fName} onChange={e => setFName(e.target.value)} placeholder="e.g. Eng. Tariq Al-Nuaimi" />
+                  <label htmlFor="customers-full-name" className="block text-xs font-medium text-foreground mb-1.5">Full Name *</label>
+                  <Input id="customers-full-name" required value={fName} onChange={e => setFName(e.target.value)} placeholder="e.g. Eng. Tariq Al-Nuaimi" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">Company</label>
-                  <Input value={fCompany} onChange={e => setFCompany(e.target.value)} placeholder="e.g. Al Falaj Building Contracting LLC" />
+                  <label htmlFor="customers-company" className="block text-xs font-medium text-foreground mb-1.5">Company</label>
+                  <Input id="customers-company" value={fCompany} onChange={e => setFCompany(e.target.value)} placeholder="e.g. Al Falaj Building Contracting LLC" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">Phone</label>
-                  <Input type="tel" value={fPhone} onChange={e => setFPhone(e.target.value)} placeholder="+971 50 123 4567" />
+                  <label htmlFor="customers-phone" className="block text-xs font-medium text-foreground mb-1.5">Phone</label>
+                  <Input id="customers-phone" type="tel" value={fPhone} onChange={e => setFPhone(e.target.value)} placeholder="+971 50 123 4567" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">WhatsApp Number</label>
-                  <Input type="tel" value={fWhatsappPhone} onChange={e => setFWhatsappPhone(e.target.value)} placeholder="+971 50 123 4567" />
+                  <label htmlFor="customers-whatsapp-number" className="block text-xs font-medium text-foreground mb-1.5">WhatsApp Number</label>
+                  <Input id="customers-whatsapp-number" type="tel" value={fWhatsappPhone} onChange={e => setFWhatsappPhone(e.target.value)} placeholder="+971 50 123 4567" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">Email</label>
-                  <Input type="email" value={fEmail} onChange={e => setFEmail(e.target.value)} placeholder="contact@example.com" />
+                  <label htmlFor="customers-email" className="block text-xs font-medium text-foreground mb-1.5">Email</label>
+                  <Input id="customers-email" type="email" value={fEmail} onChange={e => setFEmail(e.target.value)} placeholder="contact@example.com" />
                 </div>
                 <TrnField id="new-customer-trn" value={fEinv.trn} onChange={(trn) => setFEinv((f) => ({ ...f, trn }))} />
               </div>
@@ -510,11 +510,11 @@ export default function CustomersPage() {
             {/* Business Terms */}
             <div className="rounded-xl border border-border p-4 space-y-3">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Business Terms</p>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">Customer Type</label>
+                  <label htmlFor="customers-customer-type" className="block text-xs font-medium text-foreground mb-1.5">Customer Type</label>
                   <Select value={fType} onValueChange={(val) => setFType(val as CustomerType)}>
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger id="customers-customer-type" className="h-9 text-xs">
                       <SelectValue placeholder="Customer Type" />
                     </SelectTrigger>
                     <SelectContent>
@@ -529,13 +529,13 @@ export default function CustomersPage() {
                   <Input type="number" min="0" step="100" value={fCreditLimit} onChange={e => setFCreditLimit(e.target.value)} placeholder="0.00" className="font-mono" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1.5">Payment Terms (days)</label>
-                  <Input type="number" min="0" max="365" value={fPaymentTerms} onChange={e => setFPaymentTerms(e.target.value)} placeholder="30" className="font-mono" />
+                  <label htmlFor="customers-payment-terms-days" className="block text-xs font-medium text-foreground mb-1.5">Payment Terms (days)</label>
+                  <Input id="customers-payment-terms-days" type="number" min="0" max="365" value={fPaymentTerms} onChange={e => setFPaymentTerms(e.target.value)} placeholder="30" className="font-mono" />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">Internal Notes</label>
-                <Input value={fNotes} onChange={e => setFNotes(e.target.value)} placeholder="Any special instructions or notes..." />
+                <label htmlFor="customers-internal-notes" className="block text-xs font-medium text-foreground mb-1.5">Internal Notes</label>
+                <Input id="customers-internal-notes" value={fNotes} onChange={e => setFNotes(e.target.value)} placeholder="Any special instructions or notes..." />
               </div>
             </div>
 

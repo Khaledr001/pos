@@ -340,7 +340,7 @@ export default function ListingsPage() {
                       className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
                       aria-label={r.listing?.isPublished ? `Hide ${r.name} from the website` : `Show ${r.name} on the website`}
                     >
-                      {r.listing?.isPublished ? <Eye className="h-4 w-4 text-emerald-500" /> : <EyeOff className="h-4 w-4 text-muted-foreground" />}
+                      {r.listing?.isPublished ? <Eye className="h-4 w-4 text-success" /> : <EyeOff className="h-4 w-4 text-muted-foreground" />}
                     </button>
                   </td>
                   <td className="px-4 py-3.5 text-right">

@@ -134,11 +134,11 @@ export default function BulkImportPage() {
       {/* Header */}
       <div>
         <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-4">
-          <Link href="/" className="hover:text-primary transition-colors">Home</Link>
+          <Link href="/" className="hover:text-primary-text transition-colors">Home</Link>
           <ChevronRight className="h-3 w-3" />
-          <Link href="/products" className="hover:text-primary transition-colors">Products</Link>
+          <Link href="/products" className="hover:text-primary-text transition-colors">Products</Link>
           <ChevronRight className="h-3 w-3" />
-          <span className="text-primary">Bulk Import</span>
+          <span className="text-primary-text">Bulk Import</span>
         </div>
         
         <h1 className="text-2xl font-bold tracking-tight text-foreground">Bulk Import Products</h1>
@@ -177,11 +177,11 @@ export default function BulkImportPage() {
           {/* Branch Selector */}
           {branches.length > 0 && (
             <div className="max-w-md">
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2">
+              <label htmlFor="products-import-warehouse-for-opening-stock" className="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-2">
                 Warehouse for opening stock
               </label>
               <Select value={branchId || "none"} onValueChange={(val) => setBranchId(val === "none" ? "" : val)}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="products-import-warehouse-for-opening-stock" className="w-full">
                   <SelectValue placeholder="No warehouse (skip stock)" />
                 </SelectTrigger>
                 <SelectContent>
@@ -238,7 +238,7 @@ export default function BulkImportPage() {
             />
             {file ? (
               <>
-                <FileSpreadsheet className="h-10 w-10 text-emerald-500" />
+                <FileSpreadsheet className="h-10 w-10 text-success" />
                 <p className="text-sm font-medium text-foreground">{file.name}</p>
                 <p className="text-xs text-muted-foreground">
                   {(file.size / 1024).toFixed(1)} KB · Click to change
@@ -246,7 +246,7 @@ export default function BulkImportPage() {
               </>
             ) : (
               <>
-                <FileSpreadsheet className="h-10 w-10 text-emerald-500" />
+                <FileSpreadsheet className="h-10 w-10 text-success" />
                 <p className="text-sm font-medium text-foreground">
                   Click to choose a file or drag it here
                 </p>
@@ -277,7 +277,7 @@ export default function BulkImportPage() {
                 <div className="flex items-center justify-between mb-6">
                   <p className={cn(
                     "text-sm font-bold uppercase tracking-wider",
-                    result.dryRun ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400",
+                    result.dryRun ? "text-warning" : "text-success",
                   )}>
                     {result.dryRun ? "⚡ Dry Run Preview" : "✅ Import Complete"}
                   </p>
@@ -300,8 +300,8 @@ export default function BulkImportPage() {
 
                 <div className={cn("grid gap-4", moveExisting ? "grid-cols-3" : "grid-cols-2")}>
                   {[
-                    { label: "Created", value: result.created, color: "text-emerald-600 dark:text-emerald-400" },
-                    ...(moveExisting ? [{ label: "Moved", value: result.recategorized, color: "text-blue-600 dark:text-blue-400" }] : []),
+                    { label: "Created", value: result.created, color: "text-success" },
+                    ...(moveExisting ? [{ label: "Moved", value: result.recategorized, color: "text-info" }] : []),
                     { label: "Rejected", value: result.rejected, color: "text-destructive" },
                   ].map((stat) => (
                     <div key={stat.label} className="text-center rounded-lg bg-background p-4 border shadow-sm">
@@ -315,7 +315,7 @@ export default function BulkImportPage() {
               {/* Auto-created entities */}
               {(result.autoCreated.categories.length > 0 || result.autoCreated.brands.length > 0 || result.autoCreated.regrouped.length > 0) && (
                 <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-5">
-                  <p className="text-xs font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-3">
+                  <p className="text-xs font-bold uppercase tracking-widest text-info mb-3">
                     Entities that will be auto-created
                   </p>
                   <div className="space-y-2">

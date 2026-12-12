@@ -124,7 +124,7 @@ function Variance({ session, currency }: { session: Session; currency: string })
   const diff = Money.toMinor(session.difference);
   if (diff === 0n) {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
         <CheckCircle2 className="size-3.5" aria-hidden="true" />
         Exact
       </span>
@@ -135,7 +135,7 @@ function Variance({ session, currency }: { session: Session; currency: string })
     <span
       className={cn(
         "inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums",
-        short ? "text-red-600 dark:text-red-400" : "text-amber-600 dark:text-amber-400",
+        short ? "text-danger" : "text-warning",
       )}
     >
       {short ? (
@@ -541,7 +541,7 @@ function SessionSheet({
               </div>
 
               {detail.notes && (
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-warning">
                   <p className="flex items-center gap-1.5 font-semibold">
                     <AlertTriangle className="size-3.5" aria-hidden="true" />
                     Note
@@ -568,8 +568,8 @@ function SessionSheet({
                             className={cn(
                               "flex size-7 shrink-0 items-center justify-center rounded-full",
                               into
-                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                : "bg-red-500/10 text-red-600 dark:text-red-400",
+                                ? "bg-emerald-500/10 text-success"
+                                : "bg-red-500/10 text-danger",
                             )}
                           >
                             {into ? (

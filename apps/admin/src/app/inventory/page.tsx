@@ -331,7 +331,7 @@ export default function InventoryPage() {
 
       {/* Notifications */}
       {actionSuccess && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400 animate-fade-in-up">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success animate-fade-in-up">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4" />
             <span>{actionSuccess}</span>
@@ -455,7 +455,7 @@ export default function InventoryPage() {
                   {
                     label: "Available",
                     value: (
-                      <span className={cn("font-bold", isLow ? "text-amber-500" : "text-emerald-500")}>
+                      <span className={cn("font-bold", isLow ? "text-warning" : "text-success")}>
                         {formatQty(row.available)} {row.unitAbbr}
                       </span>
                     ),
@@ -522,7 +522,7 @@ export default function InventoryPage() {
                             style={{ width: `${Math.max(pct, 0)}%` }}
                           />
                         </div>
-                        <span className={cn("font-mono font-bold tabular-nums", isLow ? "text-amber-500" : "text-emerald-500")}>
+                        <span className={cn("font-mono font-bold tabular-nums", isLow ? "text-warning" : "text-success")}>
                           {formatQty(row.available)}
                         </span>
                         <span className="text-[11px] text-muted-foreground">{row.unitAbbr}</span>
@@ -661,13 +661,13 @@ export default function InventoryPage() {
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-1.5 font-semibold text-foreground">
                         {outgoing
-                          ? <ArrowDown className="h-3 w-3 text-red-500" aria-hidden="true" />
-                          : <ArrowUp className="h-3 w-3 text-emerald-500" aria-hidden="true" />}
+                          ? <ArrowDown className="h-3 w-3 text-danger" aria-hidden="true" />
+                          : <ArrowUp className="h-3 w-3 text-success" aria-hidden="true" />}
                         <span className="text-[11px]">{tx.type}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3.5 text-muted-foreground whitespace-nowrap" title={tx.productName}>{tx.sku}</td>
-                    <td className={cn("px-4 py-3.5 font-bold", numericCell, outgoing ? "text-red-500" : "text-emerald-500")}>
+                    <td className={cn("px-4 py-3.5 font-bold", numericCell, outgoing ? "text-danger" : "text-success")}>
                       {outgoing ? formatQty(tx.quantity) : `+${formatQty(tx.quantity)}`}
                     </td>
                     <td className={cn("px-4 py-3.5 text-foreground", numericCell)}>{formatQty(tx.balanceAfter)}</td>
@@ -712,9 +712,9 @@ export default function InventoryPage() {
 
           <form onSubmit={handleAdjust} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Product / Variant *</label>
+              <label htmlFor="inventory-product-variant" className="block text-xs font-medium text-foreground mb-1.5">Product / Variant *</label>
               <Select value={adjVariantId} onValueChange={setAdjVariantId}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id="inventory-product-variant" className="h-9 text-xs">
                   <SelectValue placeholder="— Select Variant —" />
                 </SelectTrigger>
                 <SelectContent>
@@ -728,9 +728,9 @@ export default function InventoryPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Branch Location *</label>
+              <label htmlFor="inventory-branch-location" className="block text-xs font-medium text-foreground mb-1.5">Branch Location *</label>
               <Select value={adjBranchId} onValueChange={setAdjBranchId}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id="inventory-branch-location" className="h-9 text-xs">
                   <SelectValue placeholder="— Select Branch —" />
                 </SelectTrigger>
                 <SelectContent>
@@ -744,8 +744,8 @@ export default function InventoryPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">New Absolute Quantity on Shelf *</label>
-              <Input
+              <label htmlFor="inventory-new-absolute-quantity-on" className="block text-xs font-medium text-foreground mb-1.5">New Absolute Quantity on Shelf *</label>
+              <Input id="inventory-new-absolute-quantity-on"
                 required
                 type="number"
                 step="1"
@@ -757,8 +757,8 @@ export default function InventoryPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Reason for Adjustment *</label>
-              <Input
+              <label htmlFor="inventory-reason-for-adjustment" className="block text-xs font-medium text-foreground mb-1.5">Reason for Adjustment *</label>
+              <Input id="inventory-reason-for-adjustment"
                 required
                 value={adjReason}
                 onChange={(e) => setAdjReason(e.target.value)}
@@ -783,7 +783,7 @@ export default function InventoryPage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary-text">
                 <ArrowRightLeft className="size-5" />
               </div>
               <div>
@@ -801,9 +801,9 @@ export default function InventoryPage() {
 
           <form onSubmit={handleTransfer} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Product SKU *</label>
+              <label htmlFor="inventory-product-sku" className="block text-xs font-medium text-foreground mb-1.5">Product SKU *</label>
               <Select value={trVariantId} onValueChange={setTrVariantId}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id="inventory-product-sku" className="h-9 text-xs">
                   <SelectValue placeholder="— Select Variant —" />
                 </SelectTrigger>
                 <SelectContent>
@@ -816,11 +816,11 @@ export default function InventoryPage() {
               </Select>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">From Branch *</label>
+                <label htmlFor="inventory-from-branch" className="block text-xs font-medium text-foreground mb-1.5">From Branch *</label>
                 <Select value={trFromBranch} onValueChange={setTrFromBranch}>
-                  <SelectTrigger className="h-9 text-xs">
+                  <SelectTrigger id="inventory-from-branch" className="h-9 text-xs">
                     <SelectValue placeholder="— Source —" />
                   </SelectTrigger>
                   <SelectContent>
@@ -834,9 +834,9 @@ export default function InventoryPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">To Branch *</label>
+                <label htmlFor="inventory-to-branch" className="block text-xs font-medium text-foreground mb-1.5">To Branch *</label>
                 <Select value={trToBranch} onValueChange={setTrToBranch}>
-                  <SelectTrigger className="h-9 text-xs">
+                  <SelectTrigger id="inventory-to-branch" className="h-9 text-xs">
                     <SelectValue placeholder="— Destination —" />
                   </SelectTrigger>
                   <SelectContent>
@@ -851,8 +851,8 @@ export default function InventoryPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Transfer Quantity *</label>
-              <Input
+              <label htmlFor="inventory-transfer-quantity" className="block text-xs font-medium text-foreground mb-1.5">Transfer Quantity *</label>
+              <Input id="inventory-transfer-quantity"
                 required
                 type="number"
                 min="0.001"
@@ -865,8 +865,8 @@ export default function InventoryPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Transfer Notes (Optional)</label>
-              <Input
+              <label htmlFor="inventory-transfer-notes-optional" className="block text-xs font-medium text-foreground mb-1.5">Transfer Notes (Optional)</label>
+              <Input id="inventory-transfer-notes-optional"
                 value={trNotes}
                 onChange={(e) => setTrNotes(e.target.value)}
                 placeholder="Reference # or driver info"

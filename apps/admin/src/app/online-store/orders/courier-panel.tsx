@@ -46,18 +46,18 @@ interface Preview {
 }
 
 const STATUS_TONE: Record<string, string> = {
-  booked: "bg-sky-500/10 text-sky-700 dark:text-sky-400",
-  picked_up: "bg-sky-500/10 text-sky-700 dark:text-sky-400",
-  in_transit: "bg-sky-500/10 text-sky-700 dark:text-sky-400",
+  booked: "bg-sky-500/10 text-info",
+  picked_up: "bg-sky-500/10 text-info",
+  in_transit: "bg-sky-500/10 text-info",
   out_for_delivery: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400",
-  on_hold: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  delivered: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  partially_delivered: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  return_in_transit: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  returned: "bg-rose-500/10 text-rose-700 dark:text-rose-400",
-  failed: "bg-rose-500/10 text-rose-700 dark:text-rose-400",
+  on_hold: "bg-amber-500/10 text-warning",
+  delivered: "bg-emerald-500/10 text-success",
+  partially_delivered: "bg-amber-500/10 text-warning",
+  return_in_transit: "bg-amber-500/10 text-warning",
+  returned: "bg-rose-500/10 text-danger",
+  failed: "bg-rose-500/10 text-danger",
   cancelled: "bg-muted text-muted-foreground",
-  booking_unknown: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  booking_unknown: "bg-amber-500/10 text-warning",
 };
 
 const SIMULATE = [
@@ -215,11 +215,11 @@ export function CourierPanel<T extends { id: string; status: string; courierShip
         <div className="space-y-3 rounded-xl border border-border bg-secondary/30 p-3">
           {preview.accounts.length === 0 ? (
             <p>
-              No courier is connected yet. Connect one in <Link className="text-primary underline" href="/settings/couriers">Settings → Couriers</Link> (the test courier needs no account).
+              No courier is connected yet. Connect one in <Link className="text-primary-text underline" href="/settings/couriers">Settings → Couriers</Link> (the test courier needs no account).
             </p>
           ) : (
             <>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="Courier">
                   <select className="h-9 w-full rounded-md border border-input bg-background px-2" value={form.accountId} onChange={(e) => { setForm({ ...form, accountId: e.target.value }); setPrice(null); }}>
                     {preview.accounts.map((a) => <option key={a.id} value={a.id}>{a.label} ({a.courierName}{a.mode === "sandbox" ? ", test" : ""})</option>)}
@@ -246,7 +246,7 @@ export function CourierPanel<T extends { id: string; status: string; courierShip
                 <Input maxLength={300} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Call before delivery" />
               </Field>
               {account && !account.hasPickup && account.courier !== "sandbox" && (
-                <p className="flex gap-1.5 text-amber-700 dark:text-amber-400"><AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden /> This account has no pickup address yet. Add it in Settings → Couriers.</p>
+                <p className="flex gap-1.5 text-warning"><AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden /> This account has no pickup address yet. Add it in Settings → Couriers.</p>
               )}
               <div className="flex flex-wrap items-center gap-2">
                 <Button size="sm" disabled={busy !== null || !form.accountId} onClick={() => void book()}>{busy === "book" ? "Booking…" : "Book"}</Button>
@@ -267,7 +267,7 @@ export function CourierPanel<T extends { id: string; status: string; courierShip
             <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", STATUS_TONE[s.status] ?? "bg-muted")}>{s.statusLabel}</span>
             {s.trackingNumber && (
               <span className="font-mono">
-                {s.trackingUrl ? <a className="text-primary underline" href={s.trackingUrl} target="_blank" rel="noreferrer">{s.trackingNumber}</a> : s.trackingNumber}
+                {s.trackingUrl ? <a className="text-primary-text underline" href={s.trackingUrl} target="_blank" rel="noreferrer">{s.trackingNumber}</a> : s.trackingNumber}
               </span>
             )}
           </div>
@@ -276,12 +276,12 @@ export function CourierPanel<T extends { id: string; status: string; courierShip
             {s.courierFee !== null && <span>Fee {formatMoney(s.courierFee, { currency: s.currency ?? undefined })}</span>}
             {s.remittedAt && <span>Paid out ({s.remittanceRef})</span>}
           </div>
-          {s.needsAttention && s.attentionReason && <p className="flex gap-1.5 text-amber-700 dark:text-amber-400"><AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden /> {s.attentionReason}</p>}
+          {s.needsAttention && s.attentionReason && <p className="flex gap-1.5 text-warning"><AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden /> {s.attentionReason}</p>}
           {s.lastError && !s.needsAttention && s.status !== "delivered" && <p className="text-muted-foreground">{s.lastError}</p>}
 
           {s.can.confirmDelivery && mayWrite && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-emerald-500/10 p-2.5">
-              <PackageCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden />
+              <PackageCheck className="h-4 w-4 text-success" aria-hidden />
               <span className="flex-1">The courier reports this parcel delivered. Confirm to make the sale and tax invoice{Number(s.codAmount) > 0 ? "; the cash is recorded as the courier's remittance" : ""}.</span>
               <Button size="sm" disabled={busy !== null} onClick={() => void confirmDelivery(s)}><CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> Confirm delivered</Button>
             </div>
@@ -335,7 +335,7 @@ export function CourierPanel<T extends { id: string; status: string; courierShip
       ))}
 
       {order.courierShipments.filter((s) => s.provider === "manual").map((s) => (
-        <div key={s.id}>{s.courier}{s.trackingNumber ? ` · ${s.trackingNumber}` : ""}{s.trackingUrl ? <> · <a className="text-primary underline" href={s.trackingUrl} target="_blank" rel="noreferrer">track</a></> : null} <span className="text-muted-foreground">(entered by hand)</span></div>
+        <div key={s.id}>{s.courier}{s.trackingNumber ? ` · ${s.trackingNumber}` : ""}{s.trackingUrl ? <> · <a className="text-primary-text underline" href={s.trackingUrl} target="_blank" rel="noreferrer">track</a></> : null} <span className="text-muted-foreground">(entered by hand)</span></div>
       ))}
 
       {courierParcels.length === 0 && !booking && order.courierShipments.length === 0 && <p className="text-muted-foreground">Not booked yet.</p>}

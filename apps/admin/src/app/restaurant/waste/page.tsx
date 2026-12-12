@@ -124,7 +124,7 @@ export default function KitchenWastePage() {
         </div>
         <div className="flex items-center gap-2">
           {branches.length > 1 && (
-            <SelectField size="sm" aria-label="Branch" value={branchId} onValueChange={setBranchId} options={branches.map((b) => ({ value: b.id, label: b.name }))} />
+            <SelectField size="sm" label="Branch" value={branchId} onValueChange={setBranchId} options={branches.map((b) => ({ value: b.id, label: b.name }))} />
           )}
           <Button variant="outline" size="sm" onClick={() => void load(branchId)} disabled={loading}>
             <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} /> Refresh
@@ -133,7 +133,7 @@ export default function KitchenWastePage() {
       </div>
 
       {success && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400" role="status">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success" role="status">
           <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /><span>{success}</span></div>
           <button type="button" aria-label="Dismiss" onClick={() => setSuccess(null)} className="cursor-pointer"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -145,7 +145,7 @@ export default function KitchenWastePage() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[24rem_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[24rem_1fr]">
         <Card className="space-y-4 p-5">
           <h2 className="text-sm font-semibold text-foreground">Write something off</h2>
           {item ? (
@@ -178,7 +178,7 @@ export default function KitchenWastePage() {
                   type="button"
                   aria-pressed={reason === r}
                   onClick={() => setReason(r)}
-                  className={cn("cursor-pointer rounded-lg border px-3 py-1.5 text-xs", reason === r ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground")}
+                  className={cn("cursor-pointer rounded-lg border px-3 py-1.5 text-xs", reason === r ? "border-primary bg-primary/10 text-primary-text" : "text-muted-foreground hover:text-foreground")}
                 >
                   {r}
                 </button>

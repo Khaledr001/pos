@@ -282,6 +282,7 @@ function SelectField({
   className,
   contentClassName,
   id,
+  "aria-describedby": describedBy,
 }: {
   value: string;
   onValueChange: (value: string) => void;
@@ -295,6 +296,7 @@ function SelectField({
   className?: string;
   contentClassName?: string;
   id?: string;
+  "aria-describedby"?: string;
 }) {
   const toRadix = (v: string) => (v === "" ? EMPTY : v);
   const hasEmptyOption = options.some((o) => o.value === "");
@@ -309,6 +311,7 @@ function SelectField({
       <SelectTrigger
         id={id}
         aria-label={label}
+        aria-describedby={describedBy}
         className={cn(size === "md" ? "h-10 text-sm" : "h-9 text-xs", className)}
       >
         <SelectValue placeholder={placeholder} />

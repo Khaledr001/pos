@@ -102,7 +102,7 @@ function VersionHistory({ store, open, onOpenChange, mayWrite }: { store: StoreD
               <li key={v.id} className="flex items-center justify-between gap-3 p-3 text-xs">
                 <div className="min-w-0">
                   <p className="font-medium">
-                    {when(v.createdAt)} {i === 0 && v.label === "Published" && <span className="ml-1 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">Live</span>}
+                    {when(v.createdAt)} {i === 0 && v.label === "Published" && <span className="ml-1 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary-text">Live</span>}
                   </p>
                   <p className="truncate text-muted-foreground">
                     {v.label} · {isThemeId(v.themeId) ? THEMES[v.themeId].label : v.themeId} · {v.sections} home sections{v.publishedBy ? ` · ${v.publishedBy}` : ""}

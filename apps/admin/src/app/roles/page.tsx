@@ -100,7 +100,7 @@ export default function RolesPage() {
       </div>
 
       {actionSuccess && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success">
           <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /><span>{actionSuccess}</span></div>
           <button onClick={() => setActionSuccess(null)} className="cursor-pointer"><X className="h-3.5 w-3.5" /></button>
         </div>
@@ -118,7 +118,7 @@ export default function RolesPage() {
           Loading roles...
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {roles.map((role) => (
             <Card key={role.id} className="p-4">
               <div className="flex items-start justify-between gap-2">
@@ -153,6 +153,7 @@ export default function RolesPage() {
                     variant="ghost"
                     size="icon"
                     onClick={() => removeRole(role)}
+                    aria-label={`Delete role ${role.name}`}
                     className="h-8 w-8 text-muted-foreground hover:text-destructive"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -294,14 +295,14 @@ function RoleEditorDialog({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Name *</label>
-              <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. senior-cashier" />
+              <label htmlFor="roles-name" className="block text-xs font-medium text-foreground mb-1.5">Name *</label>
+              <Input id="roles-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. senior-cashier" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">Description</label>
-              <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What this role is for" />
+              <label htmlFor="roles-description" className="block text-xs font-medium text-foreground mb-1.5">Description</label>
+              <Input id="roles-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What this role is for" />
             </div>
           </div>
 
@@ -324,7 +325,7 @@ function RoleEditorDialog({
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     {resource.replace(/_/g, " ")}
                   </p>
-                  <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
+                  <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                     {perms.map((p) => (
                       <label key={p} className="flex items-center gap-2 text-xs text-foreground">
                         <input

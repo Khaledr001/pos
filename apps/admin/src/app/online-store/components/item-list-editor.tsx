@@ -91,7 +91,7 @@ export function ImageUrlField({
         )}
         <Input inputMode="url" aria-label={label} aria-invalid={!valid} placeholder="https://…" value={v} onChange={(e) => onChange(e.target.value)} />
       </div>
-      {broken && v && valid && <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">That address did not load as a picture.</p>}
+      {broken && v && valid && <p className="mt-1 text-[11px] text-warning">That address did not load as a picture.</p>}
     </Field>
   );
 }

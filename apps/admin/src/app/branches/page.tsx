@@ -170,7 +170,7 @@ export default function BranchesPage() {
 
       {/* ── Notifications ── */}
       {actionSuccess && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-success">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4" />
             <span>{actionSuccess}</span>
@@ -203,7 +203,7 @@ export default function BranchesPage() {
 
       {/* ── Branch Cards ── */}
       {loading && branches.length === 0 ? (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           {Array.from({ length: 3 }, (_, i) => (
             <div key={i} aria-hidden="true" className="h-48 animate-pulse rounded-xl border border-border bg-secondary/40 motion-reduce:animate-none" />
           ))}
@@ -233,7 +233,7 @@ export default function BranchesPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filteredBranches.map((branch, i) => (
             <Card
               key={branch.id}
@@ -323,12 +323,12 @@ export default function BranchesPage() {
           </DialogHeader>
 
           <form onSubmit={handleCreateBranch} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-foreground mb-1.5">
+                <label htmlFor="branches-branch-name" className="block text-xs font-medium text-foreground mb-1.5">
                   Branch Name *
                 </label>
-                <Input
+                <Input id="branches-branch-name"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -336,10 +336,10 @@ export default function BranchesPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">
+                <label htmlFor="branches-code" className="block text-xs font-medium text-foreground mb-1.5">
                   Code *
                 </label>
-                <Input
+                <Input id="branches-code"
                   required
                   maxLength={10}
                   value={code}
@@ -351,22 +351,22 @@ export default function BranchesPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-foreground mb-1.5">
+              <label htmlFor="branches-physical-address" className="block text-xs font-medium text-foreground mb-1.5">
                 Physical Address
               </label>
-              <Input
+              <Input id="branches-physical-address"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="e.g. Sector M-14, Mussafah, Abu Dhabi"
               />
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">
+                <label htmlFor="branches-phone-number" className="block text-xs font-medium text-foreground mb-1.5">
                   Phone Number
                 </label>
-                <Input
+                <Input id="branches-phone-number"
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
@@ -374,10 +374,10 @@ export default function BranchesPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">
+                <label htmlFor="branches-contact-email" className="block text-xs font-medium text-foreground mb-1.5">
                   Contact Email
                 </label>
-                <Input
+                <Input id="branches-contact-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}

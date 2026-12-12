@@ -359,7 +359,7 @@ export default function EinvoicingSettingsPage() {
             <li>All other businesses: appoint an ASP by 31 March 2027, mandatory from 1 July 2027.</li>
             <li>Government entities: mandatory from 1 October 2027.</li>
           </ul>
-          <p className="flex items-start gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-700 dark:text-amber-400">
+          <p className="flex items-start gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-warning">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>These dates reflect rules published in 2026 and can change. Confirm them with the Federal Tax Authority or the Ministry of Finance, and with your tax adviser, before relying on them.</span>
           </p>
@@ -400,7 +400,7 @@ export default function EinvoicingSettingsPage() {
                   return (
                     <li key={c.key} className="flex items-start gap-2.5 px-3 py-2.5">
                       {c.ok ? (
-                        <CheckCircle2 aria-label="Done" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                        <CheckCircle2 aria-label="Done" className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                       ) : (
                         <XCircle aria-label="Not done" className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
                       )}
@@ -410,9 +410,9 @@ export default function EinvoicingSettingsPage() {
                       </div>
                       {fix &&
                         (fix.href.startsWith("#") ? (
-                          <a href={fix.href} className="shrink-0 text-primary underline-offset-2 hover:underline">Fix in {fix.label}</a>
+                          <a href={fix.href} className="shrink-0 text-primary-text underline-offset-2 underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text">Fix in {fix.label}</a>
                         ) : (
-                          <Link href={fix.href} className="shrink-0 text-primary underline-offset-2 hover:underline">Open {fix.label}</Link>
+                          <Link href={fix.href} className="shrink-0 text-primary-text underline-offset-2 underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text">Open {fix.label}</Link>
                         ))}
                     </li>
                   );
@@ -431,12 +431,12 @@ export default function EinvoicingSettingsPage() {
                       {readiness.customerIssues.map((c) => (
                         <li key={c.id} className="flex flex-wrap items-start justify-between gap-2 px-3 py-2.5">
                           <div className="min-w-0">
-                            <Link href={`/customers/${c.id}`} className="font-medium text-foreground hover:text-primary hover:underline">{c.name}</Link>
+                            <Link href={`/customers/${c.id}`} className="font-medium text-foreground hover:text-primary-text hover:underline">{c.name}</Link>
                             <ul className="mt-0.5 list-disc pl-4 text-muted-foreground">
                               {c.problems.map((p) => <li key={p}>{p}</li>)}
                             </ul>
                           </div>
-                          <Link href={`/customers/${c.id}`} className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline">
+                          <Link href={`/customers/${c.id}`} className="inline-flex items-center gap-1 text-primary-text underline-offset-2 underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text">
                             Fix <ExternalLink className="h-3 w-3" />
                           </Link>
                         </li>
@@ -444,7 +444,7 @@ export default function EinvoicingSettingsPage() {
                     </ul>
                     {readiness.customerIssueTotal > readiness.customerIssues.length && (
                       <p className="mt-1.5 text-[11px] text-muted-foreground">
-                        Showing {readiness.customerIssues.length} of {readiness.customerIssueTotal}. <Link href="/customers" className="text-primary hover:underline">Open all customers</Link>.
+                        Showing {readiness.customerIssues.length} of {readiness.customerIssueTotal}. <Link href="/customers" className="text-primary-text underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text">Open all customers</Link>.
                       </p>
                     )}
                   </>
@@ -465,7 +465,7 @@ export default function EinvoicingSettingsPage() {
           <CardContent className="space-y-4">
             {sellerError && <Notice kind="error" message={sellerError} onClose={() => setSellerError(null)} />}
             <fieldset disabled={!mayWrite || sellerBusy} className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Legal name">
                   <Input value={legalName} maxLength={255} onChange={(e) => setLegalName(e.target.value)} />
                 </Field>
@@ -494,7 +494,7 @@ export default function EinvoicingSettingsPage() {
 
               <div className="space-y-3 rounded-xl border border-border p-4">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Legal address</p>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="sm:col-span-2">
                     <Field label="Address line 1">
                       <Input value={address.line1} maxLength={200} onChange={(e) => setAddress({ ...address, line1: e.target.value })} placeholder="Shop 4, Al Wahda Street" />
@@ -537,7 +537,7 @@ export default function EinvoicingSettingsPage() {
 
               <div className="space-y-3 rounded-xl border border-border p-4">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Peppol address (optional override)</p>
-                <div className="grid gap-3 sm:grid-cols-[8rem_1fr]">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[8rem_1fr]">
                   <Field label="Scheme">
                     <Input value={endpointScheme} maxLength={4} onChange={(e) => setEndpointScheme(e.target.value)} placeholder={EAS_UAE_TIN} className="font-mono" />
                   </Field>
@@ -549,7 +549,7 @@ export default function EinvoicingSettingsPage() {
 
               <div className="space-y-3 rounded-xl border border-border p-4">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Legal registration (trade licence)</p>
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <Field label="Number">
                     <Input value={regId} maxLength={60} onChange={(e) => setRegId(e.target.value)} className="font-mono" />
                   </Field>
@@ -666,7 +666,7 @@ export default function EinvoicingSettingsPage() {
                   {testing ? "Testing…" : "Test connection"}
                 </Button>
                 {testResult && (
-                  <span role="status" className={cn("inline-flex items-center gap-1", testResult.ok ? "text-emerald-600 dark:text-emerald-400" : "text-destructive")}>
+                  <span role="status" className={cn("inline-flex items-center gap-1", testResult.ok ? "text-success" : "text-destructive")}>
                     {testResult.ok ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
                     {testResult.message}
                   </span>
@@ -700,7 +700,7 @@ export default function EinvoicingSettingsPage() {
               E-invoicing enabled
             </label>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Mode" hint={mode === "live" ? "Live: documents are reported to the tax authority's network." : "Sandbox: documents are built and checked but never reported."}>
                 <SelectField
                   size="sm"
