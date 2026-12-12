@@ -1,0 +1,1 @@
+ALTER TABLE "einvoice_accounts" ADD COLUMN "account_ref" varchar(100);

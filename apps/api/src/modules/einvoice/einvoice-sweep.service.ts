@@ -5,13 +5,14 @@ import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@ne
 import { ConfigService } from "@nestjs/config";
 import type { Env } from "../../config/env.js";
 import { TenantDatabase } from "../../database/tenant-database.service.js";
-import { afterTransientFailure, LEASE_MS, STUCK_SUBMITTING_MS } from "./delivery-policy.js";
-import { recordEvent } from "./events.js";
+import { applyProviderReport } from "./apply-report.js";
+import { afterTransientFailure, LEASE_MS, nextPollAt, STUCK_SUBMITTING_MS } from "./delivery-policy.js";
+import { recordEvent, summary } from "./events.js";
 import { PINT_AE_VERSION } from "./pint-ae/constants.js";
 import { renderPintAeXml } from "./pint-ae/render.js";
 import { validateSnapshot } from "./pint-ae/validate.js";
 import { ProviderResolver } from "./provider-resolver.js";
-import type { AspSubmission } from "./providers/asp-provider.js";
+import type { AspProvider, AspSubmission } from "./providers/asp-provider.js";
 import { loadSnapshot } from "./snapshot-loader.js";
 
 const SWEEP_EVERY_MS = 30_000;
@@ -88,6 +89,8 @@ export class EinvoiceSweepService implements OnModuleInit, OnModuleDestroy {
         processed += await this.processTenant(t.tenantId);
       }
       if (processed > 0) this.logger.log(`Processed ${processed} e-invoice document(s)`);
+      const polled = await this.pollSubmitted();
+      if (polled > 0) this.logger.log(`Checked ${polled} submitted e-invoice document(s) with the provider`);
       return processed;
     } catch (error) {
       this.logger.error({ err: error }, "E-invoice sweep failed");
@@ -192,7 +195,7 @@ export class EinvoiceSweepService implements OnModuleInit, OnModuleDestroy {
         const now = new Date();
         const updated = await tx
           .update(table)
-          .set({ status: result.status, providerRef: result.providerRef, submittedAt: now, mode: settings.mode, lastError: null, issues: [], ...(result.status === "delivered" ? { deliveredAt: now } : {}) })
+          .set({ status: result.status, providerRef: result.providerRef, submittedAt: now, mode: settings.mode, lastError: null, issues: [], nextAttemptAt: nextPollAt(now, now), ...(result.status === "delivered" ? { deliveredAt: now } : {}) })
           .where(guard)
           .returning({ id: table.id });
         if (updated.length === 0) return;
@@ -213,6 +216,88 @@ export class EinvoiceSweepService implements OnModuleInit, OnModuleDestroy {
       }
       await this.applyTransient(tx, tenantId, row, result.message, guard);
     });
+  }
+
+  /**
+   * Asks providers that cannot call back (Flick) what became of the documents
+   * they accepted. `next_attempt_at` is the next time to ask; claiming pushes it
+   * out first, so two API instances never ask about the same document at once.
+   */
+  private async pollSubmitted(): Promise<number> {
+    const due = await this.db.runAsPlatformAdmin((tx) =>
+      tx.execute<{ tenant_id: string }>(sql`
+        SELECT DISTINCT d.tenant_id
+          FROM einvoice_documents d
+          JOIN einvoice_accounts a ON a.tenant_id = d.tenant_id AND a.provider = 'flick' AND a.is_active
+          JOIN tenants t ON t.id = d.tenant_id AND t.is_active AND t.deleted_at IS NULL AND t.suspended_at IS NULL
+         WHERE d.status = 'submitted' AND d.provider_ref IS NOT NULL AND d.next_attempt_at <= now()
+         LIMIT ${TENANT_LIMIT}`),
+    );
+    let polled = 0;
+    for (const { tenant_id: tenantId } of due) {
+      try {
+        polled += await this.pollTenant(tenantId);
+      } catch (error) {
+        this.logger.error({ err: error, tenantId }, "E-invoice status poll failed");
+      }
+    }
+    return polled;
+  }
+
+  private async pollTenant(tenantId: string): Promise<number> {
+    type Polled = { id: string; provider_ref: string; mode: string; submitted_at: Date | null };
+    const claimed = await this.db.runAs(tenantId, (tx) =>
+      tx.execute<Polled>(sql`
+        UPDATE einvoice_documents
+           SET next_attempt_at = now() + make_interval(secs => ${LEASE_MS / 1000})
+         WHERE id IN (
+           SELECT id FROM einvoice_documents
+            WHERE status = 'submitted' AND provider_ref IS NOT NULL AND next_attempt_at <= now()
+            ORDER BY next_attempt_at
+            LIMIT ${BATCH_PER_TENANT}
+              FOR UPDATE SKIP LOCKED)
+        RETURNING id, provider_ref, mode, submitted_at`),
+    );
+    if (claimed.length === 0) return 0;
+
+    // A document is asked about where it was sent: a sandbox one stays on the sandbox even after the business goes live.
+    const providers = new Map<string, AspProvider | null>();
+    const providerFor = async (mode: string) => {
+      if (!providers.has(mode)) {
+        const resolved = await this.db.runAs(tenantId, async (tx) => {
+          const tenant = await tx.query.tenants.findFirst({ columns: { settings: true } });
+          return this.providers.resolve(tx, { ...resolveTenantSettings(tenant?.settings).einvoice, mode: mode === "live" ? "live" : "sandbox" });
+        });
+        providers.set(mode, resolved.ok ? resolved.provider : null);
+      }
+      return providers.get(mode)!;
+    };
+
+    for (const row of claimed) {
+      const submittedAt = row.submitted_at ? new Date(row.submitted_at) : new Date();
+      const provider = await providerFor(row.mode);
+      // A provider that calls back is never polled; leave the document on its lease.
+      if (!provider?.fetchStatus) continue;
+
+      const poll = await provider.fetchStatus(row.provider_ref);
+      await this.db.runAs(tenantId, async (tx) => {
+        const table = schema.einvoiceDocuments;
+        const nextAttemptAt = nextPollAt(submittedAt);
+        if (poll.ok && poll.report) {
+          const applied = await applyProviderReport(tx, {
+            tenantId,
+            doc: { id: row.id, status: "submitted", submittedAt },
+            report: poll.report,
+            alsoSet: { nextAttemptAt },
+            detail: { via: "poll", ...poll.detail },
+          });
+          if (applied) return;
+        }
+        if (!poll.ok) this.logger.warn({ documentId: row.id, tenantId }, `E-invoice status poll: ${poll.message}`);
+        await tx.update(table).set({ nextAttemptAt }).where(sql`${table.id} = ${row.id} AND ${table.status} = 'submitted'`);
+      });
+    }
+    return claimed.length;
   }
 
   /** Validate, render and store; leaves the row `submitting` (frozen) on success, `rejected` on a validation error. Null = stop. */
@@ -273,8 +358,4 @@ export class EinvoiceSweepService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-/** The first few problems on one line, for a list view and a log message. */
-export function summary(issues: { message: string }[]): string {
-  const text = issues.slice(0, 3).map((i) => i.message).join(" ");
-  return (issues.length > 3 ? `${text} (and ${issues.length - 3} more)` : text).slice(0, 480);
-}
+export { summary } from "./events.js";

@@ -55,8 +55,9 @@ localisation), a UBL 2.1 document. This implementation targets version
 
 - **Is not an ASP.** Accreditation is a separate legal step. This module is the
   supplier-side system that feeds an ASP.
-- Ship connectors for any named ASP. Each publishes its own API. The `gateway`
-  driver is the slot where one goes, plus a documented generic contract (below).
+- Ship connectors for every ASP. Each publishes its own API. There is one named
+  connector, **Flick** (below); the `gateway` driver is a documented generic
+  contract for any other provider, or a small adapter in front of one.
 - Report B2C sales, reverse-charge (`AE`) or additional-VAT (`N`) supplies,
   free-trade-zone, deemed, margin-scheme, summary, continuous, agent-billing,
   e-commerce or export transaction types. Every document is a plain B2B supply
@@ -181,8 +182,8 @@ a decision. Until then, large many-line invoices can be rejected for this reason
 
 ## Providers
 
-`einvoice_accounts` holds one connection per business: `sandbox` (default) or
-`gateway`.
+`einvoice_accounts` holds one connection per business: `sandbox` (default),
+`flick` or `gateway`.
 
 **Sandbox** accepts everything and confirms delivery without leaving the
 building. It is how a business rehearses the whole flow, and what development and
@@ -192,6 +193,45 @@ report to the authority.
 **Live mode** requires a connected non-sandbox provider, a valid TRN, a complete
 address and the trade licence; enabling it without them is refused with a list of
 what is missing.
+
+### Flick (`providers/flick.provider.ts`)
+
+Flick Network is an accredited UAE ASP (MoF accreditation 138271) with a public
+API: <https://docs.flick.network/global-einvoicing/uae-einvoicing>. It was picked
+first because it takes PINT AE XML or JSON as is, has a public sandbox and an
+idempotency key, and scopes every call to one business.
+
+- **Per business:** a Flick *participant id* (UUID, `einvoice_accounts.account_ref`)
+  and an API key (encrypted, `credentials_enc`). The business must first appoint
+  Flick as its ASP in EmaraTax; one ASP per legal entity.
+- **Sending:** `POST /v3/{participant}/documents` with our PINT AE XML as the body
+  (`application/xml`). Flick parses, validates (rule ids such as `ibr-159-ae`
+  come back as issues), delivers over Peppol and reports to the FTA. The BTAE-07
+  uuid is the `Idempotency-Key`, so a retry after a timeout returns the original
+  document instead of a second one.
+- **Status:** Flick documents no webhooks, so nothing calls the callback URL. The
+  sweep polls `GET /v3/{participant}/documents/{id}` for `submitted` documents,
+  using `next_attempt_at` as the next-poll time (every minute for the first ten
+  minutes, then 5 min, 30 min, and 6 h after a day; `nextPollAt`).
+  `exchange_status = delivered` → delivered; `failed` → rejected; any other
+  value means "not yet". The FTA `reporting_status` / `reporting_reference` are
+  kept on the event. Callbacks and polls share `applyProviderReport`, so the same
+  transition rules apply to both.
+- **Hosts:** sandbox mode always uses `https://sb-ae-api.flick.network`, whatever
+  is stored, so a rehearsal can never reach the FTA. Live mode needs the
+  production address Flick issues (not published yet), saved as `endpoint_url`;
+  only `*.flick.network` hosts are accepted, at save time and on every call.
+- **Auth:** the key is sent as `X-Flick-Auth-Key` (the UAE page) and as
+  `Authorization: Bearer` (Flick's general auth page). The two pages disagree;
+  drop whichever Flick confirms is unused.
+- **Test connection** asks for a document that cannot exist: 404 proves the key,
+  401 means a bad key, 403 an inactive participant. Flick answers 404 for an
+  unknown participant too, so the participant id is only proven by the first
+  document.
+
+To confirm with Flick before going live: the production address, which auth
+header is used, the full list of `status` / `exchange_status` values, webhook
+support, and rate limits.
 
 ### Gateway contract
 
@@ -333,5 +373,7 @@ start date, auto-submit, Peppol address override, trade licence.
   are not valid Recommendation 20 codes; they should be `XBX`, `XPK`, `XRO`.
 - B2C, reverse charge, other transaction types and HS/SAC item classification are
   not reported.
-- No connector for a named ASP; the gateway contract above is generic.
+- Flick is the only named connector. Its production address, webhook support and
+  full status vocabulary are unconfirmed (see "Flick" above); it is tested
+  against recorded replies, not yet with a real sandbox key.
 - Credentials for WhatsApp and Stripe are not yet encrypted with `SecretBox`.

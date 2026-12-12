@@ -21,8 +21,10 @@ export const einvoiceAccounts = pgTable(
     id: primaryId(),
     ...tenantScope(),
     provider: varchar({ length: 12 }).$type<EinvoiceProvider>().notNull().default("sandbox"),
-    /** `gateway` only: where documents are POSTed. https. */
+    /** `gateway`: where documents are POSTed. `flick`: the API base URL; null = Flick's sandbox. https. */
     endpointUrl: varchar({ length: 500 }),
+    /** The business's own id at the provider. `flick`: its participant id, which every API path is scoped to. */
+    accountRef: varchar({ length: 100 }),
     /** AES-256-GCM ciphertext of the provider credentials (SecretBox). Never returned by any endpoint. */
     credentialsEnc: text(),
     /** The unguessable part of the callback URL the ASP calls with status updates. */

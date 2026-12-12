@@ -159,7 +159,7 @@ export const DEFAULT_UNIT_CODE = "C62";
 
 // ── tenant settings ──────────────────────────────────────────────────────
 
-export const EINVOICE_PROVIDERS = asConst(["sandbox", "gateway"]);
+export const EINVOICE_PROVIDERS = asConst(["sandbox", "gateway", "flick"]);
 export type EinvoiceProvider = (typeof EINVOICE_PROVIDERS)[number];
 
 export const EINVOICE_MODES = asConst(["sandbox", "live"]);
@@ -276,8 +276,10 @@ export interface EinvoiceDocumentPage {
 
 export interface EinvoiceProviderView {
   provider: EinvoiceProvider;
-  /** `gateway` only. */
+  /** `gateway`: where documents are sent. `flick`: the API base URL; null = Flick's sandbox. */
   endpointUrl: string | null;
+  /** `flick`: the business's participant id at Flick. */
+  accountRef: string | null;
   /** The secret itself is never sent back. */
   hasCredentials: boolean;
   /** Path (on the API) the ASP calls with status updates; includes a per-tenant token. */

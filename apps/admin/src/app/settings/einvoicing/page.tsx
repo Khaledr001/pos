@@ -77,6 +77,9 @@ function callbackUrl(path: string): string {
 }
 
 const HTTPS_URL = /^https:\/\/[^\s/$.?#][^\s]*$/i;
+/** Flick's own hosts only; the API enforces the same rule. */
+const FLICK_URL = /^https:\/\/([a-z0-9-]+\.)*flick\.network(:\d+)?(\/[^\s]*)?$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function EinvoicingSettingsPage() {
   const { tokens } = useAuth();
@@ -103,6 +106,7 @@ export default function EinvoicingSettingsPage() {
   // Provider
   const [provider, setProvider] = useState<EinvoiceProvider>("sandbox");
   const [endpointUrl, setEndpointUrl] = useState("");
+  const [participantId, setParticipantId] = useState("");
   const [credentials, setCredentials] = useState("");
   const [replacingCredentials, setReplacingCredentials] = useState(false);
   const [providerBusy, setProviderBusy] = useState(false);
@@ -144,6 +148,7 @@ export default function EinvoicingSettingsPage() {
       setAutoSubmit(s.autoSubmit);
       setProvider(v.provider?.provider ?? "sandbox");
       setEndpointUrl(v.provider?.endpointUrl ?? "");
+      setParticipantId(v.provider?.accountRef ?? "");
       setCredentials("");
       setReplacingCredentials(false);
       setError(null);
@@ -241,18 +246,25 @@ export default function EinvoicingSettingsPage() {
   // ── Provider ───────────────────────────────────────────────────────────
 
   const gateway = provider === "gateway";
-  const urlProblem = gateway && !HTTPS_URL.test(endpointUrl.trim()) ? "Enter the provider's https:// address." : null;
-  const needsCredentials = gateway && !providerView?.hasCredentials;
-  const showCredentialInput = gateway && (!providerView?.hasCredentials || replacingCredentials);
+  const flick = provider === "flick";
+  const external = gateway || flick;
+  const urlProblem = gateway
+    ? !HTTPS_URL.test(endpointUrl.trim()) ? "Enter the provider's https:// address." : null
+    : flick && endpointUrl.trim() && !FLICK_URL.test(endpointUrl.trim()) ? "Flick's API address is an https:// address on flick.network." : null;
+  const participantProblem = flick && !UUID.test(participantId.trim()) ? "Enter the participant id from your Flick dashboard (a UUID)." : null;
+  // The server drops a stored key when the provider changes, so a key only counts for the provider it was saved with.
+  const keyStored = !!providerView?.hasCredentials && providerView.provider === provider;
+  const needsCredentials = external && !keyStored;
+  const showCredentialInput = external && (!keyStored || replacingCredentials);
 
   async function saveProvider(e: React.FormEvent) {
     e.preventDefault();
-    if (urlProblem) {
-      setProviderError(urlProblem);
+    if (urlProblem || participantProblem) {
+      setProviderError(urlProblem ?? participantProblem);
       return;
     }
     if (needsCredentials && !credentials.trim()) {
-      setProviderError("Enter the credentials your provider gave you.");
+      setProviderError(flick ? "Enter the API key from your Flick dashboard." : "Enter the credentials your provider gave you.");
       return;
     }
     setProviderBusy(true);
@@ -263,8 +275,9 @@ export default function EinvoicingSettingsPage() {
         {
           provider,
           ...(gateway ? { endpointUrl: endpointUrl.trim() } : {}),
+          ...(flick ? { endpointUrl: endpointUrl.trim() || null, accountRef: participantId.trim() } : {}),
           // Write-only: omitted unless the person typed a new one, so "keep" is the default.
-          ...(gateway && credentials.trim() ? { credentials: credentials.trim() } : {}),
+          ...(external && credentials.trim() ? { credentials: credentials.trim() } : {}),
         },
         auth,
       );
@@ -354,6 +367,24 @@ export default function EinvoicingSettingsPage() {
             appoint. Sales to consumers (B2C) are <strong className="text-foreground">not in scope yet</strong> — only invoices and credit notes to
             businesses with a TRN are sent.
           </p>
+          <div className="rounded-xl border border-border bg-secondary/40 p-3 text-xs">
+            <p className="font-medium text-foreground">Built-in provider: Flick Network</p>
+            <p className="mt-0.5">
+              DevsFleet connects directly to <strong className="text-foreground">Flick Network</strong>, an accredited UAE ASP. To use it:
+            </p>
+            <ol className="mt-1.5 list-decimal space-y-0.5 pl-5">
+              <li>Open an account with Flick and appoint Flick as your ASP in EmaraTax.</li>
+              <li>Copy your participant id and an API key from the Flick dashboard (Integrations).</li>
+              <li>
+                Enter them under{" "}
+                <a href="#provider" className="text-primary-text underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text">
+                  Service provider
+                </a>{" "}
+                below, and test the connection.
+              </li>
+            </ol>
+            <p className="mt-1.5">Already appointed a different ASP? Choose Gateway and enter the address and credentials it gave you.</p>
+          </div>
           <ul className="list-disc space-y-1 pl-5 text-xs">
             <li>Businesses with revenue of AED 50 million or more: appoint an ASP by 30 October 2026, e-invoicing mandatory from 1 January 2027.</li>
             <li>All other businesses: appoint an ASP by 31 March 2027, mandatory from 1 July 2027.</li>
@@ -582,7 +613,7 @@ export default function EinvoicingSettingsPage() {
               </div>
               <div>
                 <CardTitle className="text-sm">Service provider</CardTitle>
-                <CardDescription className="text-[11px]">The accredited provider that sends your invoices to the network.</CardDescription>
+                <CardDescription className="text-[11px]">The accredited provider that sends your invoices to the network. Flick Network is built in.</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -600,6 +631,7 @@ export default function EinvoicingSettingsPage() {
                   }}
                   options={[
                     { value: "sandbox", label: "Sandbox — nothing is sent anywhere" },
+                    { value: "flick", label: "Flick Network — built-in accredited ASP" },
                     { value: "gateway", label: "Gateway — your accredited service provider" },
                   ]}
                 />
@@ -610,6 +642,40 @@ export default function EinvoicingSettingsPage() {
                   The sandbox builds and validates every document but sends it nowhere, and pretends to deliver it. Use it to check your data
                   before you appoint a provider.
                 </p>
+              ) : flick ? (
+                <>
+                  <p className="rounded-lg border border-border bg-secondary/40 p-3 text-xs text-muted-foreground">
+                    Appoint Flick as your provider in EmaraTax first. Then copy your participant id and an API key from the Flick dashboard (Integrations).
+                    In sandbox mode documents always go to Flick&rsquo;s sandbox and are never reported to the FTA.
+                  </p>
+                  <div>
+                    <label htmlFor="ei-flick-participant" className="block text-xs font-medium text-foreground mb-1.5">Participant id</label>
+                    <Input
+                      id="ei-flick-participant"
+                      value={participantId}
+                      maxLength={100}
+                      autoComplete="off"
+                      spellCheck={false}
+                      aria-invalid={!!participantProblem && participantId.length > 0}
+                      onChange={(e) => setParticipantId(e.target.value)}
+                      placeholder="3f0c2b1e-8a4d-4c6f-9b2a-1d5e7f9a0b3c"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="ei-flick-url" className="block text-xs font-medium text-foreground mb-1.5">Production API address</label>
+                    <Input
+                      id="ei-flick-url"
+                      type="url"
+                      value={endpointUrl}
+                      maxLength={500}
+                      aria-invalid={!!urlProblem}
+                      aria-describedby="ei-flick-url-hint"
+                      onChange={(e) => setEndpointUrl(e.target.value)}
+                      placeholder="https://…flick.network"
+                    />
+                    <p id="ei-flick-url-hint" className="mt-1 text-[11px] text-muted-foreground">Only needed for live mode. Flick gives it to you when your account goes live.</p>
+                  </div>
+                </>
               ) : (
                 <>
                   <Field label="Provider address (https)">
@@ -622,32 +688,40 @@ export default function EinvoicingSettingsPage() {
                       placeholder="https://api.provider.example/einvoice"
                     />
                   </Field>
-
-                  <div>
-                    <label htmlFor="ei-credentials" className="block text-xs font-medium text-foreground mb-1.5">Credentials</label>
-                    {showCredentialInput ? (
-                      <Input
-                        id="ei-credentials"
-                        type="password"
-                        autoComplete="off"
-                        value={credentials}
-                        onChange={(e) => setCredentials(e.target.value)}
-                        placeholder={providerView?.hasCredentials ? "Enter the new credentials" : "API key or token from your provider"}
-                      />
-                    ) : (
-                      <div className="flex items-center gap-2 text-xs">
-                        <Badge variant="success">Saved</Badge>
-                        <span className="text-muted-foreground">Stored encrypted. They are never shown again.</span>
-                        <Button type="button" size="sm" variant="outline" onClick={() => setReplacingCredentials(true)}>Replace</Button>
-                      </div>
-                    )}
-                    <p className="mt-1 text-[11px] text-muted-foreground">Write-only. Leave blank to keep what is saved.</p>
-                  </div>
                 </>
+              )}
+
+              {external && (
+                <div>
+                  <label htmlFor="ei-credentials" className="block text-xs font-medium text-foreground mb-1.5">{flick ? "API key" : "Credentials"}</label>
+                  {showCredentialInput ? (
+                    <Input
+                      id="ei-credentials"
+                      type="password"
+                      autoComplete="off"
+                      value={credentials}
+                      onChange={(e) => setCredentials(e.target.value)}
+                      placeholder={keyStored ? "Enter the new credentials" : flick ? "API key from the Flick dashboard" : "API key or token from your provider"}
+                    />
+                  ) : (
+                    <div className="flex items-center gap-2 text-xs">
+                      <Badge variant="success">Saved</Badge>
+                      <span className="text-muted-foreground">Stored encrypted. They are never shown again.</span>
+                      <Button type="button" size="sm" variant="outline" onClick={() => setReplacingCredentials(true)}>Replace</Button>
+                    </div>
+                  )}
+                  <p className="mt-1 text-[11px] text-muted-foreground">Write-only. Leave blank to keep what is saved.</p>
+                </div>
               )}
             </fieldset>
 
-            {providerView && (
+            {providerView?.provider === "flick" && flick && (
+              <p className="rounded-xl border border-border p-3 text-xs text-muted-foreground">
+                Flick does not call back. Each submitted document&rsquo;s delivery status is checked with Flick automatically: every minute at first, then less often.
+              </p>
+            )}
+
+            {providerView && !flick && (
               <div className="space-y-1.5 rounded-xl border border-border p-3 text-xs">
                 <p className="font-medium text-foreground">Callback address</p>
                 <p className="text-muted-foreground">Give this to your provider so it can report each document&rsquo;s status back.</p>

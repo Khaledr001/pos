@@ -1,14 +1,10 @@
-import { schema, sql } from "@devsfleet/db";
-import type { EinvoiceIssue } from "@devsfleet/shared-types";
 import { AppError, ERROR_CODES } from "@devsfleet/shared-utils";
 import { Injectable, Logger } from "@nestjs/common";
 import { SecretBoxService } from "../../common/crypto/secret-box.service.js";
 import { TenantDatabase } from "../../database/tenant-database.service.js";
 import { CallbackBodySchema } from "./dto.js";
-import { transitionForCallback } from "./delivery-policy.js";
-import { recordEvent } from "./events.js";
+import { applyProviderReport } from "./apply-report.js";
 import { verifySignature } from "./providers/signature.js";
-import { summary } from "./einvoice-sweep.service.js";
 
 /**
  * A provider reporting what happened to a document after it was accepted:
@@ -61,33 +57,12 @@ export class EinvoiceCallbackService {
       const doc = await tx.query.einvoiceDocuments.findFirst({ where: (t, { eq: e }) => e(t.providerRef, id) });
       if (!doc) throw new AppError(ERROR_CODES.NOT_FOUND, "No document was accepted under that reference.");
 
-      const next = transitionForCallback(doc.status, status);
-      if (!next) return { ok: true as const, applied: false };
-
-      const table = schema.einvoiceDocuments;
-      const issues: EinvoiceIssue[] = (errors ?? []).map((e) => ({ code: String(e.code ?? "PROVIDER_ERROR").slice(0, 60), message: String(e.message ?? "The network reported a problem.").slice(0, 500), severity: "error" }));
-      const now = new Date();
-      const updated = await tx
-        .update(table)
-        .set({
-          status: next,
-          ...(next === "delivered" ? { deliveredAt: now, lastError: null, issues: [] } : {}),
-          ...(next === "submitted" ? { submittedAt: doc.submittedAt ?? now } : {}),
-          ...(next === "rejected" ? { issues, lastError: summary(issues.length ? issues : [{ message: "Rejected by the network." }]) } : {}),
-        })
-        // Guarded on the status we decided from, so two callbacks racing cannot both apply.
-        .where(sql`${table.id} = ${doc.id} AND ${table.status} = ${doc.status}`)
-        .returning({ id: table.id });
-      if (updated.length === 0) return { ok: true as const, applied: false };
-
-      await recordEvent(tx, {
+      const applied = await applyProviderReport(tx, {
         tenantId: account.tenantId,
-        documentId: doc.id,
-        status: next,
-        message: next === "delivered" ? "Delivery confirmed by the provider." : next === "rejected" ? `Rejected by the network: ${summary(issues.length ? issues : [{ message: "no reason given" }])}` : "Accepted by the provider.",
-        detail: { reported: status },
+        doc,
+        report: { id, status, errors: (errors ?? []).map((e) => ({ code: String(e.code ?? "PROVIDER_ERROR"), message: String(e.message ?? "The network reported a problem.") })) },
       });
-      return { ok: true as const, applied: true };
+      return { ok: true as const, applied };
     });
   }
 }

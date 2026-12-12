@@ -162,6 +162,13 @@
       "when": 1797007466652,
       "tag": "0022_wakeful_cyclops",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797080292640,
+      "tag": "0023_glorious_kid_colt",
+      "breakpoints": true
     }
   ]
 }

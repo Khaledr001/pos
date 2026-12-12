@@ -29,10 +29,20 @@ export type AspResult =
   | { ok: false; kind: "permanent"; message: string };
 
 export interface AspProvider {
-  readonly name: "sandbox" | "gateway";
+  readonly name: "sandbox" | "gateway" | "flick";
   submit(submission: AspSubmission): Promise<AspResult>;
   testConnection(): Promise<{ ok: boolean; message: string }>;
+  /**
+   * Asks the provider what became of a document it accepted. Only providers
+   * that cannot call us back implement it; the sweep polls them instead.
+   */
+  fetchStatus?(providerRef: string): Promise<AspStatusPoll>;
 }
+
+export type AspStatusPoll =
+  /** `report` null = nothing has changed yet. `detail` is kept on the event for the record. */
+  | { ok: true; report: AspCallback | null; detail?: Record<string, unknown> }
+  | { ok: false; message: string };
 
 /** A status the provider reports after the fact, to the callback endpoint. */
 export interface AspCallback {

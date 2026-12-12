@@ -18,6 +18,7 @@ import { ProviderResolver } from "./provider-resolver.js";
 import { TRN_PATTERN } from "./pint-ae/constants.js";
 import { assessReadiness } from "./readiness.js";
 import type { UpdateEinvoiceSettingsDto, UpdateProviderDto } from "./dto.js";
+import { isFlickHost, isFlickSandbox } from "./providers/flick.provider.js";
 import { assertSafeUrl, UnsafeUrlError } from "./providers/ssrf.js";
 
 /** The business's e-invoicing configuration: switches, identity, provider, and a readiness report. */
@@ -63,7 +64,8 @@ export class EinvoiceSettingsService {
         if (!a || !a.line1?.trim() || !a.city?.trim() || !(UAE_SUBDIVISIONS as readonly string[]).includes(a.subdivision?.trim() ?? "")) missing.push("a business address with street, city and emirate");
         if (!next.legalRegistration) missing.push("the trade licence");
         const account = await tx.query.einvoiceAccounts.findFirst();
-        if (!account || account.provider === "sandbox" || !account.credentialsEnc || !account.endpointUrl) missing.push("a connected e-invoicing provider");
+        if (!isConnected(account)) missing.push("a connected e-invoicing provider");
+        else if (account!.provider === "flick" && (!account!.endpointUrl || isFlickSandbox(account!.endpointUrl))) missing.push("Flick's production API address");
         if (missing.length > 0) throw new AppError(ERROR_CODES.VALIDATION_FAILED, `Live e-invoicing needs ${missing.join("; ")}.`);
       }
 
@@ -75,11 +77,13 @@ export class EinvoiceSettingsService {
 
   async updateProvider(dto: UpdateProviderDto): Promise<EinvoiceProviderView> {
     const tenantId = RequestContext.requireTenantId();
-    if (dto.provider === "gateway") {
-      if (!dto.endpointUrl) throw new AppError(ERROR_CODES.VALIDATION_FAILED, "A gateway provider needs an endpoint URL.");
+    if (dto.provider === "gateway" && !dto.endpointUrl) throw new AppError(ERROR_CODES.VALIDATION_FAILED, "A gateway provider needs an endpoint URL.");
+    if (dto.provider === "flick" && !dto.accountRef) throw new AppError(ERROR_CODES.VALIDATION_FAILED, "Flick needs the participant id from your Flick dashboard.");
+    if (dto.provider !== "sandbox" && dto.endpointUrl) {
       try {
         // Same rule the connection itself applies; refusing at save time just gives the earlier, clearer message.
-        assertSafeUrl(dto.endpointUrl, this.providers.allowsPrivate);
+        const url = assertSafeUrl(dto.endpointUrl, this.providers.allowsPrivate);
+        if (dto.provider === "flick" && !isFlickHost(url.hostname)) throw new UnsafeUrlError("The Flick API address must be on flick.network");
       } catch (error) {
         if (error instanceof UnsafeUrlError) throw new AppError(ERROR_CODES.VALIDATION_FAILED, `${error.message}.`);
         throw error;
@@ -90,16 +94,19 @@ export class EinvoiceSettingsService {
 
     await this.db.run(async (tx) => {
       const existing = await tx.query.einvoiceAccounts.findFirst();
-      if (dto.provider === "gateway" && !encrypted && !existing?.credentialsEnc) {
-        throw new AppError(ERROR_CODES.VALIDATION_FAILED, "A gateway provider needs credentials.");
+      // A key stored for one provider is never silently reused for another.
+      const keepsKey = existing?.provider === dto.provider && !!existing.credentialsEnc;
+      if (dto.provider !== "sandbox" && !encrypted && !keepsKey) {
+        throw new AppError(ERROR_CODES.VALIDATION_FAILED, dto.provider === "flick" ? "Flick needs the API key from your Flick dashboard." : "A gateway provider needs credentials.");
       }
       const values = {
         provider: dto.provider,
-        endpointUrl: dto.provider === "gateway" ? dto.endpointUrl! : null,
+        endpointUrl: dto.provider === "sandbox" ? null : (dto.endpointUrl ?? null),
+        accountRef: dto.provider === "flick" ? dto.accountRef! : null,
         isActive: true,
         ...(encrypted !== undefined ? { credentialsEnc: encrypted } : {}),
-        // Switching back to sandbox forgets the stored secret: nothing keeps a key it no longer uses.
-        ...(dto.provider === "sandbox" ? { credentialsEnc: null } : {}),
+        // Switching back to sandbox, or to another provider without a new key, forgets the stored secret: nothing keeps a key it no longer uses.
+        ...(dto.provider === "sandbox" || (encrypted === undefined && !keepsKey) ? { credentialsEnc: null } : {}),
         // Credentials or endpoint changed: the last test no longer describes this connection.
         lastTestAt: null,
         lastTestOk: null,
@@ -114,7 +121,8 @@ export class EinvoiceSettingsService {
   async testProvider(): Promise<{ ok: boolean; message: string }> {
     return this.db.run(async (tx) => {
       const { settings } = await this.tenant(tx);
-      const resolved = await this.providers.resolve(tx, { ...settings.einvoice, mode: "sandbox" });
+      // Tested in the mode documents are sent in, so a Flick account in live mode is tested against production.
+      const resolved = await this.providers.resolve(tx, settings.einvoice);
       if (!resolved.ok) return { ok: false, message: resolved.message };
       const result = await resolved.provider.testConnection();
       const account = await tx.query.einvoiceAccounts.findFirst();
@@ -135,6 +143,7 @@ export class EinvoiceSettingsService {
     return {
       provider: account.provider,
       endpointUrl: account.endpointUrl,
+      accountRef: account.accountRef,
       hasCredentials: !!account.credentialsEnc,
       callbackPath: `/api/v1/einvoice/callback/${account.callbackToken}`,
       lastTestAt: account.lastTestAt?.toISOString() ?? null,
@@ -162,10 +171,16 @@ export class EinvoiceSettingsService {
       .limit(1000);
     return assessReadiness({
       settings,
-      provider: account ? { kind: account.provider, hasCredentials: !!account.credentialsEnc, hasEndpoint: !!account.endpointUrl } : null,
+      provider: account ? { kind: account.provider, hasCredentials: !!account.credentialsEnc, hasEndpoint: account.provider === "flick" ? !!account.accountRef : !!account.endpointUrl } : null,
       encryptionAvailable: this.secrets.available,
       customers,
     });
   }
 }
 
+
+/** Whether a stored account can send real documents: a provider other than the built-in sandbox, with its key and its address (or, for Flick, its participant id). */
+function isConnected(account: { provider: string; credentialsEnc: string | null; endpointUrl: string | null; accountRef: string | null } | undefined): boolean {
+  if (!account || account.provider === "sandbox" || !account.credentialsEnc) return false;
+  return account.provider === "flick" ? !!account.accountRef : !!account.endpointUrl;
+}

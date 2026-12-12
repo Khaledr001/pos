@@ -47,5 +47,15 @@ export function transitionForCallback(current: EinvoiceStatus, reported: AspCall
   }
 }
 
+/**
+ * When to next ask a provider that cannot call back what became of a submitted
+ * document: often while delivery is normally minutes away, then less and less.
+ */
+export function nextPollAt(submittedAt: Date, now = new Date()): Date {
+  const age = now.getTime() - submittedAt.getTime();
+  const wait = age < 10 * 60_000 ? 60_000 : age < 60 * 60_000 ? 5 * 60_000 : age < 24 * 60 * 60_000 ? 30 * 60_000 : 6 * 60 * 60_000;
+  return new Date(now.getTime() + wait);
+}
+
 /** Manual actions, and the statuses they apply to. */
 export const RETRYABLE: readonly EinvoiceStatus[] = ["rejected", "failed"];

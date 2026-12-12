@@ -1,4 +1,4 @@
-import { EAS_UAE_TIN, normalizeTrn, tinFromTrn, UAE_SUBDIVISIONS, type EinvoiceReadiness, type EinvoiceReadinessCheck, type TenantSettings } from "@devsfleet/shared-types";
+import { EAS_UAE_TIN, normalizeTrn, tinFromTrn, UAE_SUBDIVISIONS, type EinvoiceProvider, type EinvoiceReadiness, type EinvoiceReadinessCheck, type TenantSettings } from "@devsfleet/shared-types";
 import { LEGAL_REGISTRATION_TYPES, TRN_PATTERN } from "./pint-ae/constants.js";
 
 export interface ReadinessCustomer {
@@ -28,7 +28,7 @@ export function customerProblems(c: ReadinessCustomer): string[] {
 
 export interface ReadinessInput {
   settings: TenantSettings;
-  provider: { kind: "sandbox" | "gateway"; hasCredentials: boolean; hasEndpoint: boolean } | null;
+  provider: { kind: EinvoiceProvider; hasCredentials: boolean; hasEndpoint: boolean } | null;
   encryptionAvailable: boolean;
   /** Customers that quote a TRN (the B2B ones), capped by the caller. */
   customers: ReadinessCustomer[];
@@ -66,10 +66,12 @@ export function assessReadiness(input: ReadinessInput): EinvoiceReadiness {
     providerOk,
     providerOk
       ? undefined
-      : provider?.kind === "gateway" && !input.encryptionAvailable
+      : provider && provider.kind !== "sandbox" && !input.encryptionAvailable
         ? "This server has no APP_ENCRYPTION_KEY, so credentials cannot be stored."
         : e.mode === "live"
-          ? "Live mode needs a connected provider (endpoint and credentials)."
+          ? provider?.kind === "flick"
+            ? "Flick needs its participant id and API key."
+            : "Live mode needs a connected provider (endpoint and credentials)."
           : "No provider is connected; sandbox sending will be used.",
   );
 

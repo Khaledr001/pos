@@ -31,6 +31,8 @@ export type UpdateEinvoiceSettingsDto = z.infer<typeof UpdateEinvoiceSettingsSch
 export const UpdateProviderSchema = z.object({
   provider: z.enum(EINVOICE_PROVIDERS),
   endpointUrl: z.string().trim().url().max(500).nullable().optional(),
+  /** `flick`: the participant id from the Flick dashboard. */
+  accountRef: z.string().trim().uuid("A Flick participant id is a UUID").nullable().optional(),
   credentials: z.string().min(8, "Credentials look too short").max(2000).refine(noControl, "Must be a single line").optional(),
 });
 export type UpdateProviderDto = z.infer<typeof UpdateProviderSchema>;

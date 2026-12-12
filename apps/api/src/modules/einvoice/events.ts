@@ -26,3 +26,9 @@ export const HELD_ISSUE = {
   message: "Held for review: automatic sending is off. Press Send to release it.",
   severity: "warning" as const,
 };
+
+/** The first few problems on one line, for a list view and a log message. */
+export function summary(issues: { message: string }[]): string {
+  const text = issues.slice(0, 3).map((i) => i.message).join(" ");
+  return (issues.length > 3 ? `${text} (and ${issues.length - 3} more)` : text).slice(0, 480);
+}

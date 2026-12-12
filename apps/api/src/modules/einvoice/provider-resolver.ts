@@ -5,6 +5,7 @@ import { ConfigService } from "@nestjs/config";
 import { SecretBoxService } from "../../common/crypto/secret-box.service.js";
 import type { Env } from "../../config/env.js";
 import type { AspProvider } from "./providers/asp-provider.js";
+import { FLICK_SANDBOX_BASE_URL, FlickProvider, isFlickSandbox } from "./providers/flick.provider.js";
 import { GatewayProvider } from "./providers/gateway.provider.js";
 import { SandboxProvider } from "./providers/sandbox.provider.js";
 
@@ -51,6 +52,15 @@ export class ProviderResolver {
         this.logger.error("A stored e-invoicing credential could not be decrypted (was APP_ENCRYPTION_KEY changed?)");
         return { ok: false, message: "The stored provider credentials cannot be read. Enter them again in the e-invoicing settings." };
       }
+    }
+    if (provider === "flick") {
+      const configured = account?.endpointUrl ?? null;
+      // Sandbox mode always talks to Flick's sandbox, whatever address is stored: a rehearsal must never be reported to the FTA.
+      if (settings.mode !== "live") return { ok: true, provider: new FlickProvider({ baseUrl: FLICK_SANDBOX_BASE_URL, participantId: account?.accountRef ?? null, apiKey: credential }) };
+      if (!configured || isFlickSandbox(configured)) {
+        return { ok: false, message: "Live mode needs Flick's production API address. Enter the address Flick gave you in the e-invoicing settings." };
+      }
+      return { ok: true, provider: new FlickProvider({ baseUrl: configured, participantId: account?.accountRef ?? null, apiKey: credential }) };
     }
     return { ok: true, provider: new GatewayProvider({ endpointUrl: account?.endpointUrl ?? null, credential, allowPrivate: this.allowPrivate }) };
   }
