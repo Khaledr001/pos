@@ -40,6 +40,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { DateRangeFilter } from "../_components/date-range-filter";
+import { DatePicker } from "@/components/ui/date-picker";
 
 interface Expense {
   id: string;
@@ -575,12 +576,12 @@ export default function ExpensesPage() {
                 />
               </Field>
               <Field label="Date" htmlFor="ex-date">
-                <Input
+                <DatePicker
                   id="ex-date"
-                  type="date"
                   max={today()}
                   value={form.expenseDate}
-                  onChange={(e) => setForm({ ...form, expenseDate: e.target.value })}
+                  onChange={(v) => setForm({ ...form, expenseDate: v })}
+                  clearable={false}
                 />
               </Field>
             </div>

@@ -19,6 +19,7 @@ import { formatMoney } from "@/lib/format";
 import { useTenantSettings } from "@/lib/tenant-settings";
 import { cn } from "@/lib/utils";
 import { Field, Notice, PageHeader, errorText } from "../shared";
+import { DatePicker } from "@/components/ui/date-picker";
 
 interface Coupon {
   id: string;
@@ -213,7 +214,7 @@ export default function CouponsPage() {
                   <Field label={`Minimum spend (excl. ${settings.tax.label})`}><Input inputMode="decimal" value={form.minSubtotal} onChange={(e) => setForm({ ...form, minSubtotal: e.target.value })} /></Field>
                   <Field label="Total uses allowed"><Input inputMode="numeric" value={form.maxUses} onChange={(e) => setForm({ ...form, maxUses: e.target.value })} placeholder="Unlimited" /></Field>
                 </div>
-                <Field label="Valid until"><Input type="date" value={form.validTo} onChange={(e) => setForm({ ...form, validTo: e.target.value })} /></Field>
+                <Field label="Valid until"><DatePicker value={form.validTo} onChange={(v) => setForm({ ...form, validTo: v })} placeholder="No expiry" /></Field>
                 <DialogFooter>
                   <Button type="button" variant="outline" onClick={() => setForm(null)}>Cancel</Button>
                   <Button type="submit" disabled={saving}>{saving ? "Creating..." : "Create code"}</Button>

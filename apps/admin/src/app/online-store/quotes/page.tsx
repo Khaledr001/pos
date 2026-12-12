@@ -18,6 +18,7 @@ import { useTenantSettings } from "@/lib/tenant-settings";
 import { MobileEmpty, MobileList, MobileRow, MobileSort, listCard } from "@/components/ui/mobile-list";
 import { readListResult, useListData, useListQuery } from "@/lib/use-list-query";
 import { Field, Notice, PageHeader, StatusBadge, errorText, humanize, textareaClass } from "../shared";
+import { DateTimePicker } from "@/components/ui/date-picker";
 
 interface Money { amount: string; formatted: string }
 
@@ -388,7 +389,7 @@ export default function QuotesPage() {
               {editable && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <Field label="Valid until" hint="After this the shopper can no longer accept.">
-                    <Input type="datetime-local" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
+                    <DateTimePicker value={validUntil} onChange={setValidUntil} />
                   </Field>
                   <Field label="Extra discount %" hint="Off the whole quote.">
                     <Input inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} />

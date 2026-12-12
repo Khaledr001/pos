@@ -52,6 +52,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { PLAN_IDS, type PlanId } from "@devsfleet/shared-types";
+import { DatePicker } from "@/components/ui/date-picker";
 
 interface TenantItem {
   id: string;
@@ -798,11 +799,11 @@ export default function PlatformTenantsPage() {
               <label htmlFor="platform-tenants-subscription-end-date-optional" className="block text-xs font-semibold text-foreground mb-1.5">
                 Subscription End Date (Optional)
               </label>
-              <Input id="platform-tenants-subscription-end-date-optional"
-                type="date"
+              <DatePicker
+                id="platform-tenants-subscription-end-date-optional"
                 value={newSubEndsAt}
-                onChange={(e) => setNewSubEndsAt(e.target.value)}
-                className="h-10 text-xs"
+                onChange={setNewSubEndsAt}
+                placeholder="No end date"
               />
             </div>
           </div>

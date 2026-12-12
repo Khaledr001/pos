@@ -31,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { DatePicker } from "@/components/ui/date-picker";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -850,7 +851,7 @@ function CreateQuotationDialog({
             </div>
             <div>
               <label htmlFor="quotations-valid-until" className="block text-xs font-medium text-foreground mb-1.5">Valid until</label>
-              <Input id="quotations-valid-until" type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
+              <DatePicker id="quotations-valid-until" value={validUntil} onChange={setValidUntil} placeholder="No expiry" />
             </div>
           </div>
 

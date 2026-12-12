@@ -21,6 +21,7 @@ import { SelectField } from "@/components/ui/select";
 import { useTenantSettings } from "@/lib/tenant-settings";
 import { Field, Loading, Notice, PageHeader, errorText, humanize, textareaClass } from "./shared";
 import { ShopAddressPicker, type PlatformDomain, type ShopAddress } from "./shop-address";
+import { TimePicker } from "@/components/ui/date-picker";
 
 /** A currency's usual country, to pre-select a region for a new store. */
 const COUNTRY_BY_CURRENCY: Record<string, string> = { AED: "AE", SAR: "SA", PKR: "PK", BDT: "BD" };
@@ -526,8 +527,8 @@ export default function OnlineStorePage() {
               <Field label="Pickup slot (minutes)"><Input type="number" value={draft.pickup.slotMinutes} onChange={(e) => setDraft({ ...draft, pickup: { ...draft.pickup, slotMinutes: Number(e.target.value) } })} /></Field>
               <Field label="Earliest pickup (hours from now)"><Input type="number" value={draft.pickup.leadTimeHours} onChange={(e) => setDraft({ ...draft, pickup: { ...draft.pickup, leadTimeHours: Number(e.target.value) } })} /></Field>
               <Field label="Days offered"><Input type="number" value={draft.pickup.daysAhead} onChange={(e) => setDraft({ ...draft, pickup: { ...draft.pickup, daysAhead: Number(e.target.value) } })} /></Field>
-              <Field label="Opens"><Input type="time" value={draft.pickup.opensAt} onChange={(e) => setDraft({ ...draft, pickup: { ...draft.pickup, opensAt: e.target.value } })} /></Field>
-              <Field label="Closes"><Input type="time" value={draft.pickup.closesAt} onChange={(e) => setDraft({ ...draft, pickup: { ...draft.pickup, closesAt: e.target.value } })} /></Field>
+              <Field label="Opens"><TimePicker value={draft.pickup.opensAt} onChange={(v) => setDraft({ ...draft, pickup: { ...draft.pickup, opensAt: v } })} /></Field>
+              <Field label="Closes"><TimePicker value={draft.pickup.closesAt} onChange={(v) => setDraft({ ...draft, pickup: { ...draft.pickup, closesAt: v } })} /></Field>
             </div>
             <div className="-mx-5 overflow-x-auto px-5">
             <table className="w-full min-w-120 whitespace-nowrap text-left text-xs">

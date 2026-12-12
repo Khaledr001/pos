@@ -22,18 +22,18 @@ export interface DateRange {
 
 // ── Date helpers (local calendar, no timezone arithmetic) ───────────────────
 
-const iso = (d: Date) =>
+export const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-function parse(value: string): Date | null {
+export function parse(value: string): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
 }
 
-const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-const addMonths = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth() + n, 1);
-const startOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
-const sameDay = (a: Date | null, b: Date | null) => !!a && !!b && iso(a) === iso(b);
+export const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+export const addMonths = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth() + n, 1);
+export const startOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
+export const sameDay = (a: Date | null, b: Date | null) => !!a && !!b && iso(a) === iso(b);
 
 const MONTH_FMT = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
 const DAY_FMT = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
@@ -41,10 +41,10 @@ const DAY_YEAR_FMT = new Intl.DateTimeFormat(undefined, { day: "numeric", month:
 const FULL_FMT = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 /** Weeks start on Monday — the working week here, and the screenshot this was drawn from. */
-const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+export const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
 /** Six rows always, so the panel does not change height between months. */
-function monthGrid(month: Date): Date[] {
+export function monthGrid(month: Date): Date[] {
   const first = startOfMonth(month);
   const offset = (first.getDay() + 6) % 7;
   const start = addDays(first, -offset);

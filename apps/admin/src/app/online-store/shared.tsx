@@ -6,6 +6,7 @@ import { REGION_PRESETS } from "@devsfleet/shared-types";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectField, SelectTrigger } from "@/components/ui/select";
+import { DatePicker, DateTimePicker, TimePicker } from "@/components/ui/date-picker";
 
 /** Success / error banners, the same as every other admin screen. */
 export function Notice({ kind, message, onClose }: { kind: "success" | "error"; message: string; onClose: () => void }) {
@@ -47,7 +48,7 @@ export function PageHeader({ title, description, children }: { title: string; de
 function isControl(el: React.ReactElement): boolean {
   const t = el.type;
   if (typeof t === "string") return t === "input" || t === "select" || t === "textarea";
-  return t === Input || t === SelectField || t === SelectTrigger;
+  return t === Input || t === SelectField || t === SelectTrigger || t === DatePicker || t === DateTimePicker || t === TimePicker;
 }
 
 /**

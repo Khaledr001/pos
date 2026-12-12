@@ -40,6 +40,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { SelectField, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DatePicker } from "@/components/ui/date-picker";
 
 interface Branch { id: string; name: string; code: string; }
 interface Supplier { id: string; name: string; company?: string | null; }
@@ -616,7 +617,7 @@ function CreateOrderDialog({
             </div>
             <div>
               <label htmlFor="purchases-expected-date" className="block text-xs font-medium text-foreground mb-1.5">Expected Date</label>
-              <Input id="purchases-expected-date" type="date" value={expectedDate} onChange={(e) => setExpectedDate(e.target.value)} />
+              <DatePicker id="purchases-expected-date" value={expectedDate} onChange={setExpectedDate} placeholder="Not set" />
             </div>
             <div>
               <label htmlFor="purchases-shipping-freight" className="block text-xs font-medium text-foreground mb-1.5">Shipping / Freight</label>

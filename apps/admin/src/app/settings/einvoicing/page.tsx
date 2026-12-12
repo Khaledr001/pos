@@ -32,6 +32,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { SelectField } from "@/components/ui/select";
 import { Field, Loading, Notice, PageHeader, errorText } from "@/app/online-store/shared";
+import { DatePicker } from "@/components/ui/date-picker";
 
 interface TenantResponse {
   name: string;
@@ -785,7 +786,7 @@ export default function EinvoicingSettingsPage() {
                 />
               </Field>
               <Field label="Start date" hint="Documents issued on or after this date (in your timezone). Leave blank to start immediately.">
-                <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                <DatePicker value={startDate} onChange={setStartDate} placeholder="Start immediately" />
               </Field>
             </div>
 
