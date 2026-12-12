@@ -729,7 +729,7 @@ export default function ProductsPage() {
                       loading && "opacity-60",
                     )}
                   >
-                    <td className="px-4 py-3.5 font-mono font-bold text-primary">{product.sku}</td>
+                    <td className="px-4 py-3.5 font-mono font-medium text-foreground">{product.sku}</td>
                     <td className="px-4 py-3.5 font-medium text-foreground max-w-xs">
                       <div className="truncate font-semibold" title={product.name}>{product.name}</div>
                       {product.brandName && (
@@ -738,7 +738,7 @@ export default function ProductsPage() {
                     </td>
                     <td className="px-4 py-3.5">
                       {catName ? (
-                        <Badge variant="secondary" className="text-[10px]">{catName}</Badge>
+                        <Badge variant="secondary">{catName}</Badge>
                       ) : (
                         <span className="text-muted-foreground">—</span>
                       )}
@@ -748,7 +748,7 @@ export default function ProductsPage() {
                       {priceDisplay}
                     </td>
                     <td className="px-4 py-3.5 text-center">
-                      <Badge variant="outline" className="text-[10px] font-medium">
+                      <Badge variant="outline">
                         {product.variantCount ?? 1} {product.variantCount === 1 ? "variant" : "variants"}
                       </Badge>
                     </td>
@@ -817,7 +817,7 @@ export default function ProductsPage() {
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-blue-500 to-indigo-600 text-white">
+              <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                 <Package className="h-4 w-4" />
               </div>
               <div>
@@ -1277,7 +1277,7 @@ function EditProductDialog({
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-blue-500 to-indigo-600 text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
               <Pencil className="h-4 w-4" />
             </div>
             <div>
@@ -1624,7 +1624,7 @@ function ProductDetailDrawer({
                 className="h-11 w-11 shrink-0 rounded-xl border border-border object-cover"
               />
             ) : (
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-blue-500 to-indigo-600 text-white">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                 <Package className="h-5 w-5" />
               </div>
             )}
@@ -1632,11 +1632,11 @@ function ProductDetailDrawer({
               <SheetTitle className="truncate leading-snug">{shown?.name ?? ""}</SheetTitle>
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 <span className="truncate font-mono text-[11px] text-muted-foreground">{shown?.sku}</span>
-                <Badge variant={isActive ? "success" : "secondary"} className="shrink-0 text-[9px]">
+                <Badge variant={isActive ? "success" : "secondary"} className="shrink-0">
                   {isActive ? "Active" : "Inactive"}
                 </Badge>
                 {brandLabel && (
-                  <Badge variant="outline" className="shrink-0 text-[9px]">{brandLabel}</Badge>
+                  <Badge variant="outline" className="shrink-0">{brandLabel}</Badge>
                 )}
               </div>
             </div>
@@ -1736,7 +1736,7 @@ function ProductDetailDrawer({
                                   {v.barcode ? ` · ${v.barcode}` : ""}
                                 </p>
                               </div>
-                              <Badge variant={v.isActive ? "success" : "secondary"} className="shrink-0 text-[9px]">
+                              <Badge variant={v.isActive ? "success" : "secondary"} className="shrink-0">
                                 {v.isActive ? "Active" : "Inactive"}
                               </Badge>
                             </div>
@@ -1988,7 +1988,7 @@ function PackagingsDialog({
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-amber-500 to-orange-600 text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
               <Boxes className="h-4 w-4" />
             </div>
             <div>

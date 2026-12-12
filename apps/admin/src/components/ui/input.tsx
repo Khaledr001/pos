@@ -13,7 +13,7 @@ const Input = React.forwardRef<
       suppressHydrationWarning
       type={type}
       className={cn(
-        "flex h-9 w-full rounded-lg border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-10 w-full rounded-[10px] border border-input bg-raised px-3 py-1 text-sm shadow-[0_1px_2px_rgb(20_22_28/0.04)] transition-[border-color,box-shadow] file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-faint hover:border-faint focus-visible:border-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/20 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:bg-sunken disabled:opacity-60",
         className,
       )}
       ref={ref}

@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/data-table";
 import { MobileEmpty, MobileList, MobileRow, listCard } from "@/components/ui/mobile-list";
 import { cn } from "@/lib/utils";
+import { FolderTabs, folderPanel } from "@/components/ui/folder-tabs";
 import {
   Dialog,
   DialogContent,
@@ -317,7 +318,7 @@ export default function TenantDetailPage() {
               <Badge variant={tenant.isActive ? "default" : "destructive"}>
                 {tenant.isActive ? "Active Business" : "Suspended"}
               </Badge>
-              <Badge variant="outline" className="font-mono text-[11px]">
+              <Badge variant="outline" className="font-mono">
                 t/{tenant.slug}
               </Badge>
             </div>
@@ -443,321 +444,292 @@ export default function TenantDetailPage() {
       </div>
 
       {/* ── Navigation Tabs ── */}
-      <div className="flex border-b border-border text-xs font-semibold gap-2">
-        <button
-          onClick={() => setActiveTab("overview")}
-          className={`pb-3 px-3 border-b-2 transition-colors ${
-            activeTab === "overview"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Plan Quotas & Specs
-        </button>
-        <button
-          onClick={() => setActiveTab("branches")}
-          className={`pb-3 px-3 border-b-2 transition-colors ${
-            activeTab === "branches"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Branches ({tenant.branches.length})
-        </button>
-        <button
-          onClick={() => setActiveTab("users")}
-          className={`pb-3 px-3 border-b-2 transition-colors ${
-            activeTab === "users"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Staff & Roles ({tenant.users.length})
-        </button>
-        <button
-          onClick={() => setActiveTab("audit")}
-          className={`pb-3 px-3 border-b-2 transition-colors ${
-            activeTab === "audit"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Audit History
-        </button>
+      <FolderTabs
+        label="Tenant details"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { value: "overview", label: "Plan Quotas & Specs" },
+          { value: "branches", label: "Branches", count: <Badge variant="secondary">{tenant.branches.length}</Badge> },
+          { value: "users", label: "Staff & Roles", count: <Badge variant="secondary">{tenant.users.length}</Badge> },
+          { value: "audit", label: "Audit History" },
+        ]}
+      />
+
+      {/* ── Tab Contents ── one panel under the tabs; cards inside it are raised tiles. */}
+      <div className={cn("space-y-4 rounded-panel bg-card p-4 sm:p-5", folderPanel(activeTab === "overview"))}>
+              {activeTab === "overview" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Plan Limits Progress */}
+            <Card className="border-border/60 shadow-xs">
+              <CardHeader>
+                <CardTitle className="text-sm font-bold text-foreground">
+                  Plan Limit Allowances
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Real-time resource utilization against commercial quotas
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4 text-xs">
+                <QuotaMeter
+                  label="Physical Branches"
+                  usage={tenant.usage.branches}
+                  barClassName="bg-primary"
+                />
+                <QuotaMeter
+                  label="Authorized Staff Users"
+                  usage={tenant.usage.users}
+                  barClassName="bg-indigo-500"
+                />
+                <QuotaMeter
+                  label="Active POS Hardware Devices"
+                  usage={tenant.usage.devices}
+                  barClassName="bg-violet-500"
+                />
+                <QuotaMeter
+                  label="Catalogue SKUs"
+                  usage={tenant.usage.products}
+                  barClassName="bg-emerald-500"
+                />
+              </CardContent>
+            </Card>
+
+            {/* Business Configuration Details */}
+            <Card className="border-border/60 shadow-xs">
+              <CardHeader>
+                <CardTitle className="text-sm font-bold text-foreground">
+                  Configuration & Metadata
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Tenant parameters and multi-tenant isolation IDs
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-xs">
+                <div className="flex items-center justify-between p-2 rounded-lg bg-muted/30">
+                  <span className="text-muted-foreground">Unique Tenant UUID</span>
+                  <span className="font-mono text-[11px] text-foreground">{tenant.id}</span>
+                </div>
+                <div className="flex items-center justify-between p-2 rounded-lg bg-muted/30">
+                  <span className="text-muted-foreground">Store Currency</span>
+                  <span className="font-bold text-foreground">
+                    {tenant.settings?.currency?.base || "AED"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between p-2 rounded-lg bg-muted/30">
+                  <span className="text-muted-foreground">Default VAT / Tax Rate</span>
+                  <span className="font-bold text-foreground">
+                    {tenant.settings?.tax?.defaultVatPercent || "5"}%
+                  </span>
+                </div>
+                <div className="flex items-center justify-between p-2 rounded-lg bg-muted/30">
+                  <span className="text-muted-foreground">Subscription Term Status</span>
+                  <span className="font-medium text-foreground">
+                    {tenant.subscriptionEndsAt
+                      ? `Paid until ${new Date(tenant.subscriptionEndsAt).toLocaleDateString()}`
+                      : "No fixed period set"}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {activeTab === "branches" && (
+          <MobileList loading={false} empty={<MobileEmpty icon={GitBranch} title="No branches" />}>
+            {tenant.branches.map((b) => (
+              <MobileRow
+                key={b.id}
+                title={b.name}
+                subtitle={<span className="font-mono">{b.code}</span>}
+                badge={
+                  <Badge variant={b.isActive ? "default" : "secondary"}>
+                    {b.isActive ? "Active" : "Inactive"}
+                  </Badge>
+                }
+                fields={[
+                  { label: "Code", value: <span className="font-mono">{b.code}</span> },
+                  { label: "Contact", value: b.phone || b.email || "—" },
+                  { label: "Address", value: b.address || "—" },
+                ]}
+              />
+            ))}
+          </MobileList>
+        )}
+        {activeTab === "branches" && (
+          <Card className={cn("border-border/60 shadow-xs", listCard)}>
+            <TableContainer className="hidden md:block">
+              <Table>
+                <TableHead>
+                  <tr>
+                  <Th>Branch Name</Th>
+                  <Th>Code</Th>
+                  <Th>Contact</Th>
+                  <Th>Address</Th>
+                  <Th>Status</Th>
+                  </tr>
+                </TableHead>
+                <TableBody
+                  columns={5}
+                  loading={false}
+                  empty={<TableEmpty columns={5} icon={GitBranch} title="No branches" />}
+                >
+                  {tenant.branches.map((b) => (
+                    <tr key={b.id} className="hover:bg-muted/20">
+                      <td className="py-3.5 px-4 font-bold text-foreground">
+                        <span className="flex items-center gap-2">
+                          <GitBranch className="h-4 w-4 text-primary" />
+                          {b.name}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 font-mono">{b.code}</td>
+                      <td className="py-3.5 px-4 text-muted-foreground">
+                        {b.phone || b.email || "—"}
+                      </td>
+                      <td className="py-3.5 px-4 text-muted-foreground">
+                        {b.address || "—"}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <Badge variant={b.isActive ? "default" : "secondary"}>
+                          {b.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Card>
+        )}
+
+        {activeTab === "users" && (
+          <MobileList loading={false} empty={<MobileEmpty icon={Users} title="No staff accounts" />}>
+            {tenant.users.map((u) => (
+              <MobileRow
+                key={u.id}
+                title={u.name}
+                subtitle={u.roleName}
+                badge={
+                  <Badge variant={u.isActive ? "default" : "destructive"}>
+                    {u.isActive ? "Active" : "Locked"}
+                  </Badge>
+                }
+                fields={[
+                  { label: "Email", value: <span className="font-mono">{u.email || "—"}</span> },
+                  { label: "Role", value: <span className="capitalize">{u.roleName}</span> },
+                  { label: "Branch", value: u.branchName || "All Branches" },
+                  { label: "Last login", value: u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : "Never" },
+                ]}
+              />
+            ))}
+          </MobileList>
+        )}
+        {activeTab === "users" && (
+          <Card className={cn("border-border/60 shadow-xs", listCard)}>
+            <TableContainer className="hidden md:block">
+              <Table>
+                <TableHead>
+                  <tr>
+                  <Th>Staff Member</Th>
+                  <Th>Email</Th>
+                  <Th>Role</Th>
+                  <Th>Assigned Branch</Th>
+                  <Th>Last Login</Th>
+                  <Th>Status</Th>
+                  </tr>
+                </TableHead>
+                <TableBody
+                  columns={6}
+                  loading={false}
+                  empty={<TableEmpty columns={6} icon={Users} title="No staff accounts" />}
+                >
+                  {tenant.users.map((u) => (
+                    <tr key={u.id} className="hover:bg-muted/20">
+                      <td className="py-3.5 px-4 font-bold text-foreground">
+                        <span className="flex items-center gap-2">
+                          <Users className="h-4 w-4 text-indigo-500" />
+                          {u.name}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-muted-foreground">{u.email || "—"}</td>
+                      <td className="py-3.5 px-4">
+                        <Badge variant="outline" className="capitalize">
+                          {u.roleName}
+                        </Badge>
+                      </td>
+                      <td className="py-3.5 px-4 text-muted-foreground">
+                        {u.branchName || "All Branches"}
+                      </td>
+                      <td className="py-3.5 px-4 text-muted-foreground">
+                        {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : "Never"}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <Badge variant={u.isActive ? "default" : "destructive"}>
+                          {u.isActive ? "Active" : "Locked"}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Card>
+        )}
+
+        {activeTab === "audit" && (
+          <MobileList loading={false} empty={<MobileEmpty icon={ScrollText} title="No audit entries" />}>
+            {tenant.auditLogs.map((a) => (
+              <MobileRow
+                key={a.id}
+                title={<span className="capitalize">{a.action}</span>}
+                subtitle={<span className="font-mono">{a.entityType}</span>}
+                fields={[
+                  { label: "Entity", value: <span className="font-mono">{a.entityType}</span> },
+                  { label: "Reason", value: a.reason || "—" },
+                  { label: "When", value: new Date(a.createdAt).toLocaleString() },
+                ]}
+              />
+            ))}
+          </MobileList>
+        )}
+        {activeTab === "audit" && (
+          <Card className={cn("border-border/60 shadow-xs", listCard)}>
+            <TableContainer className="hidden md:block">
+              <Table>
+                <TableHead>
+                  <tr>
+                  <Th>Action</Th>
+                  <Th>Entity</Th>
+                  <Th>Reason / Notes</Th>
+                  <Th>Timestamp</Th>
+                  </tr>
+                </TableHead>
+                <TableBody
+                  columns={4}
+                  loading={false}
+                  empty={<TableEmpty columns={4} icon={ScrollText} title="No audit entries" />}
+                >
+                  {tenant.auditLogs.map((a) => (
+                    <tr key={a.id} className="hover:bg-muted/20">
+                      <td className="py-3 px-4 font-semibold capitalize text-foreground">
+                        {a.action}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-muted-foreground">
+                        {a.entityType}
+                      </td>
+                      <td className="py-3 px-4 text-muted-foreground">
+                        {a.reason || "—"}
+                      </td>
+                      <td className="py-3 px-4 text-muted-foreground">
+                        {new Date(a.createdAt).toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Card>
+        )}
       </div>
-
-      {/* ── Tab Contents ── */}
-      {activeTab === "overview" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Plan Limits Progress */}
-          <Card className="border-border/60 shadow-xs">
-            <CardHeader>
-              <CardTitle className="text-sm font-bold text-foreground">
-                Plan Limit Allowances
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Real-time resource utilization against commercial quotas
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 text-xs">
-              <QuotaMeter
-                label="Physical Branches"
-                usage={tenant.usage.branches}
-                barClassName="bg-primary"
-              />
-              <QuotaMeter
-                label="Authorized Staff Users"
-                usage={tenant.usage.users}
-                barClassName="bg-indigo-500"
-              />
-              <QuotaMeter
-                label="Active POS Hardware Devices"
-                usage={tenant.usage.devices}
-                barClassName="bg-violet-500"
-              />
-              <QuotaMeter
-                label="Catalogue SKUs"
-                usage={tenant.usage.products}
-                barClassName="bg-emerald-500"
-              />
-            </CardContent>
-          </Card>
-
-          {/* Business Configuration Details */}
-          <Card className="border-border/60 shadow-xs">
-            <CardHeader>
-              <CardTitle className="text-sm font-bold text-foreground">
-                Configuration & Metadata
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Tenant parameters and multi-tenant isolation IDs
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3 text-xs">
-              <div className="flex items-center justify-between p-2 rounded-lg bg-muted/30">
-                <span className="text-muted-foreground">Unique Tenant UUID</span>
-                <span className="font-mono text-[11px] text-foreground">{tenant.id}</span>
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-muted/30">
-                <span className="text-muted-foreground">Store Currency</span>
-                <span className="font-bold text-foreground">
-                  {tenant.settings?.currency?.base || "AED"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-muted/30">
-                <span className="text-muted-foreground">Default VAT / Tax Rate</span>
-                <span className="font-bold text-foreground">
-                  {tenant.settings?.tax?.defaultVatPercent || "5"}%
-                </span>
-              </div>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-muted/30">
-                <span className="text-muted-foreground">Subscription Term Status</span>
-                <span className="font-medium text-foreground">
-                  {tenant.subscriptionEndsAt
-                    ? `Paid until ${new Date(tenant.subscriptionEndsAt).toLocaleDateString()}`
-                    : "No fixed period set"}
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {activeTab === "branches" && (
-        <MobileList loading={false} empty={<MobileEmpty icon={GitBranch} title="No branches" />}>
-          {tenant.branches.map((b) => (
-            <MobileRow
-              key={b.id}
-              title={b.name}
-              subtitle={<span className="font-mono">{b.code}</span>}
-              badge={
-                <Badge variant={b.isActive ? "default" : "secondary"}>
-                  {b.isActive ? "Active" : "Inactive"}
-                </Badge>
-              }
-              fields={[
-                { label: "Code", value: <span className="font-mono">{b.code}</span> },
-                { label: "Contact", value: b.phone || b.email || "—" },
-                { label: "Address", value: b.address || "—" },
-              ]}
-            />
-          ))}
-        </MobileList>
-      )}
-      {activeTab === "branches" && (
-        <Card className={cn("border-border/60 shadow-xs", listCard)}>
-          <TableContainer className="hidden md:block">
-            <Table>
-              <TableHead>
-                <tr>
-                <Th>Branch Name</Th>
-                <Th>Code</Th>
-                <Th>Contact</Th>
-                <Th>Address</Th>
-                <Th>Status</Th>
-                </tr>
-              </TableHead>
-              <TableBody
-                columns={5}
-                loading={false}
-                empty={<TableEmpty columns={5} icon={GitBranch} title="No branches" />}
-              >
-                {tenant.branches.map((b) => (
-                  <tr key={b.id} className="hover:bg-muted/20">
-                    <td className="py-3.5 px-4 font-bold text-foreground">
-                      <span className="flex items-center gap-2">
-                        <GitBranch className="h-4 w-4 text-primary" />
-                        {b.name}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono">{b.code}</td>
-                    <td className="py-3.5 px-4 text-muted-foreground">
-                      {b.phone || b.email || "—"}
-                    </td>
-                    <td className="py-3.5 px-4 text-muted-foreground">
-                      {b.address || "—"}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <Badge variant={b.isActive ? "default" : "secondary"}>
-                        {b.isActive ? "Active" : "Inactive"}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Card>
-      )}
-
-      {activeTab === "users" && (
-        <MobileList loading={false} empty={<MobileEmpty icon={Users} title="No staff accounts" />}>
-          {tenant.users.map((u) => (
-            <MobileRow
-              key={u.id}
-              title={u.name}
-              subtitle={u.roleName}
-              badge={
-                <Badge variant={u.isActive ? "default" : "destructive"}>
-                  {u.isActive ? "Active" : "Locked"}
-                </Badge>
-              }
-              fields={[
-                { label: "Email", value: <span className="font-mono">{u.email || "—"}</span> },
-                { label: "Role", value: <span className="capitalize">{u.roleName}</span> },
-                { label: "Branch", value: u.branchName || "All Branches" },
-                { label: "Last login", value: u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : "Never" },
-              ]}
-            />
-          ))}
-        </MobileList>
-      )}
-      {activeTab === "users" && (
-        <Card className={cn("border-border/60 shadow-xs", listCard)}>
-          <TableContainer className="hidden md:block">
-            <Table>
-              <TableHead>
-                <tr>
-                <Th>Staff Member</Th>
-                <Th>Email</Th>
-                <Th>Role</Th>
-                <Th>Assigned Branch</Th>
-                <Th>Last Login</Th>
-                <Th>Status</Th>
-                </tr>
-              </TableHead>
-              <TableBody
-                columns={6}
-                loading={false}
-                empty={<TableEmpty columns={6} icon={Users} title="No staff accounts" />}
-              >
-                {tenant.users.map((u) => (
-                  <tr key={u.id} className="hover:bg-muted/20">
-                    <td className="py-3.5 px-4 font-bold text-foreground">
-                      <span className="flex items-center gap-2">
-                        <Users className="h-4 w-4 text-indigo-500" />
-                        {u.name}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono text-muted-foreground">{u.email || "—"}</td>
-                    <td className="py-3.5 px-4">
-                      <Badge variant="outline" className="capitalize">
-                        {u.roleName}
-                      </Badge>
-                    </td>
-                    <td className="py-3.5 px-4 text-muted-foreground">
-                      {u.branchName || "All Branches"}
-                    </td>
-                    <td className="py-3.5 px-4 text-muted-foreground">
-                      {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : "Never"}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <Badge variant={u.isActive ? "default" : "destructive"}>
-                        {u.isActive ? "Active" : "Locked"}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Card>
-      )}
-
-      {activeTab === "audit" && (
-        <MobileList loading={false} empty={<MobileEmpty icon={ScrollText} title="No audit entries" />}>
-          {tenant.auditLogs.map((a) => (
-            <MobileRow
-              key={a.id}
-              title={<span className="capitalize">{a.action}</span>}
-              subtitle={<span className="font-mono">{a.entityType}</span>}
-              fields={[
-                { label: "Entity", value: <span className="font-mono">{a.entityType}</span> },
-                { label: "Reason", value: a.reason || "—" },
-                { label: "When", value: new Date(a.createdAt).toLocaleString() },
-              ]}
-            />
-          ))}
-        </MobileList>
-      )}
-      {activeTab === "audit" && (
-        <Card className={cn("border-border/60 shadow-xs", listCard)}>
-          <TableContainer className="hidden md:block">
-            <Table>
-              <TableHead>
-                <tr>
-                <Th>Action</Th>
-                <Th>Entity</Th>
-                <Th>Reason / Notes</Th>
-                <Th>Timestamp</Th>
-                </tr>
-              </TableHead>
-              <TableBody
-                columns={4}
-                loading={false}
-                empty={<TableEmpty columns={4} icon={ScrollText} title="No audit entries" />}
-              >
-                {tenant.auditLogs.map((a) => (
-                  <tr key={a.id} className="hover:bg-muted/20">
-                    <td className="py-3 px-4 font-semibold capitalize text-foreground">
-                      {a.action}
-                    </td>
-                    <td className="py-3 px-4 font-mono text-muted-foreground">
-                      {a.entityType}
-                    </td>
-                    <td className="py-3 px-4 text-muted-foreground">
-                      {a.reason || "—"}
-                    </td>
-                    <td className="py-3 px-4 text-muted-foreground">
-                      {new Date(a.createdAt).toLocaleString()}
-                    </td>
-                  </tr>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Card>
-      )}
 
       {/* ── Dialogs ── */}
       {/* Change Plan Dialog */}

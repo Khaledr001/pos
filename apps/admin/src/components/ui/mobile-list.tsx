@@ -43,7 +43,7 @@ export function MobileList({
     <div className={cn("space-y-2.5 md:hidden", className)} aria-busy={loading || undefined}>
       {loading ? (
         Array.from({ length: 6 }, (_, i) => (
-          <div key={i} aria-hidden="true" className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-4">
+          <div key={i} aria-hidden="true" className="flex items-center gap-3 rounded-[14px] bg-raised px-4 py-4 shadow-raised">
             <div className="h-4 w-24 animate-pulse rounded bg-secondary motion-reduce:animate-none" />
             <div className="h-3 flex-1 animate-pulse rounded bg-secondary motion-reduce:animate-none" />
             <div className="h-5 w-14 animate-pulse rounded-md bg-secondary motion-reduce:animate-none" />
@@ -70,8 +70,8 @@ export function MobileEmpty({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-border px-4 py-12 text-center">
-      <Icon aria-hidden="true" className="mx-auto h-10 w-10 text-muted-foreground/30" />
+    <div className="rounded-panel border border-dashed border-input px-4 py-12 text-center">
+      <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-raised text-faint shadow-raised"><Icon aria-hidden="true" className="h-5 w-5" /></span>
       <p className="mt-3 text-sm font-semibold text-foreground">{title}</p>
       {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
@@ -111,17 +111,17 @@ export function MobileRow({
   const panelId = React.useId();
 
   return (
-    <div className={cn("overflow-hidden rounded-xl border border-border bg-card shadow-xs", className)}>
+    <div className={cn("overflow-hidden rounded-[14px] bg-raised shadow-raised", className)}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         {/* The title may truncate, but only after the subtitle has given way —
             and never so far that it pushes the badge and chevron off the card. */}
-        <span className="min-w-0 max-w-[60%] shrink truncate text-sm font-bold text-primary">{title}</span>
+        <span className="min-w-0 max-w-[60%] shrink truncate text-sm font-semibold text-foreground">{title}</span>
         <span className="min-w-0 flex-1 truncate text-right text-xs text-muted-foreground">{subtitle}</span>
         {badge && <span className="shrink-0">{badge}</span>}
         <ChevronDown
@@ -137,10 +137,10 @@ export function MobileRow({
           aria-controls always points at something. */}
       <div id={panelId} hidden={!open}>
         {fields.length > 0 && (
-          <dl className="divide-y divide-border/60 bg-secondary/60 px-4">
+          <dl className="divide-y divide-border/60 bg-card px-4">
             {fields.map((f) => (
               <div key={f.label} className="flex items-start justify-between gap-4 py-2.5">
-                <dt className="shrink-0 pt-px text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <dt className="data shrink-0 pt-px text-[10.5px] uppercase text-faint">
                   {f.label}
                 </dt>
                 <dd
@@ -199,7 +199,7 @@ export function MobileSort({
           onChange(column, order);
         }}
         label="Sort by"
-        className="bg-secondary/30 pl-9"
+        className="rounded-full border-transparent bg-sunken pl-9 shadow-none focus-visible:bg-raised"
         options={options.flatMap((o) => {
           const first = o.firstOrder ?? "asc";
           const second: SortOrder = first === "asc" ? "desc" : "asc";

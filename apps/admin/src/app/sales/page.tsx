@@ -433,13 +433,13 @@ export default function SalesPage() {
                       loading && "opacity-60",
                     )}
                   >
-                    <td className="px-4 py-3.5 font-mono font-bold text-primary whitespace-nowrap">
+                    <td className="px-4 py-3.5 font-mono font-medium text-foreground whitespace-nowrap">
                       <span className="underline decoration-dotted underline-offset-2">
                         {sale.saleNumber || sale.invoiceNumber || "—"}
                       </span>
                       {(isCreditNote(sale) || sale.einvoice) && (
                         <span className="mt-1 flex flex-wrap items-center gap-1 font-sans">
-                          {isCreditNote(sale) && <Badge variant="warning" className="text-[10px]">Credit note</Badge>}
+                          {isCreditNote(sale) && <Badge variant="warning">Credit note</Badge>}
                           {sale.einvoice && <EinvoiceStatusBadge status={sale.einvoice.status} className="text-[10px]" />}
                         </span>
                       )}
@@ -448,7 +448,7 @@ export default function SalesPage() {
                       {sale.customerName || sale.customer?.name || "Walk-in Customer"}
                     </td>
                     <td className="px-4 py-3.5">
-                      <Badge variant="secondary" className="font-mono text-[10px] font-bold">
+                      <Badge variant="secondary" className="font-mono">
                         {sale.branchCode || sale.branch?.code || sale.branchName || "HQ"}
                       </Badge>
                     </td>
@@ -505,7 +505,7 @@ export default function SalesPage() {
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-blue-500 to-indigo-600 text-white">
+              <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                 <FileText className="h-4 w-4" />
               </div>
               <div>

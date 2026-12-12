@@ -282,7 +282,7 @@ export default function CategoriesPage() {
                   </td>
                   <td className="px-4 py-3.5 font-mono text-muted-foreground">{cat.skuPrefix || "—"}</td>
                   <td className="px-4 py-3.5 text-center">
-                    <Badge variant="outline" className="text-[10px]">{cat.productCount}</Badge>
+                    <Badge variant="outline">{cat.productCount}</Badge>
                   </td>
                   <td className="px-4 py-3.5 text-center">
                     <Badge variant={cat.isActive ? "success" : "secondary"}>
@@ -320,7 +320,7 @@ export default function CategoriesPage() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-blue-500 to-indigo-600 text-white">
+              <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                 <FolderTree className="h-4 w-4" />
               </div>
               <div>

@@ -170,7 +170,7 @@ export default function AuditLogPage() {
             key={e.id}
             title={<span className="font-mono text-xs">{e.entityType}</span>}
             subtitle={e.userName ?? "System"}
-            badge={<Badge variant={ACTION_TONE[e.action] ?? "outline"} className="text-[10px]">{e.action}</Badge>}
+            badge={<Badge variant={ACTION_TONE[e.action] ?? "outline"}>{e.action}</Badge>}
             fields={[
               { label: "When", value: formatWhen(e.createdAt) },
               { label: "By", value: e.userName ?? "System" },
@@ -234,7 +234,7 @@ export default function AuditLogPage() {
                   </td>
                   <td className="px-4 py-3.5 font-mono text-[11px] text-foreground">{e.entityType}</td>
                   <td className="px-4 py-3.5">
-                    <Badge variant={ACTION_TONE[e.action] ?? "outline"} className="text-[10px]">
+                    <Badge variant={ACTION_TONE[e.action] ?? "outline"}>
                       {e.action}
                     </Badge>
                   </td>

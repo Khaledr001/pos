@@ -383,7 +383,7 @@ export default function QuotationsPage() {
                     loading && "opacity-60",
                   )}
                 >
-                  <td className="px-4 py-3.5 font-mono font-bold text-primary whitespace-nowrap">
+                  <td className="px-4 py-3.5 font-mono font-medium text-foreground whitespace-nowrap">
                     <span className="underline decoration-dotted underline-offset-2">
                       {row.quotationNumber}
                     </span>
@@ -401,7 +401,7 @@ export default function QuotationsPage() {
                     {/* Expiry is what makes a quote a promise with an end;
                         worth flagging even when the status has not caught up. */}
                     {row.expired && row.status !== "converted" && (
-                      <Badge variant="destructive" className="ml-2 text-[10px]">expired</Badge>
+                      <Badge variant="destructive" className="ml-2">expired</Badge>
                     )}
                   </td>
                   <td className={cn("px-4 py-3.5 font-bold text-foreground", numericCell)}>
@@ -489,7 +489,7 @@ function QuotationDetailDialog({
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-violet-500 to-indigo-600 text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
               <FileText className="h-4 w-4" />
             </div>
             <div>
@@ -798,7 +798,7 @@ function CreateQuotationDialog({
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-violet-500 to-indigo-600 text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
               <FileText className="h-4 w-4" />
             </div>
             <div>

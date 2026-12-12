@@ -69,9 +69,9 @@ function EinvoiceChip({ customer }: { customer: Customer }) {
   if (!customer.trn || !hasEinvoiceFields(customer)) return null;
   const problems = customerEinvoiceProblems(customer);
   return problems.length === 0 ? (
-    <Badge variant="success" className="text-[10px]">E-invoice ready</Badge>
+    <Badge variant="success">E-invoice ready</Badge>
   ) : (
-    <Badge variant="warning" className="text-[10px]" title={problems.join(" · ")}>Missing details</Badge>
+    <Badge variant="warning" title={problems.join(" · ")}>Missing details</Badge>
   );
 }
 
@@ -287,7 +287,7 @@ export default function CustomersPage() {
               badge={
                 <Badge
                   variant={c.type === "wholesale" ? "default" : c.type === "vip" ? "warning" : "secondary"}
-                  className="text-[10px] capitalize"
+                  className="capitalize"
                 >
                   {c.type}
                 </Badge>
@@ -403,7 +403,7 @@ export default function CustomersPage() {
                     <td className="px-4 py-3.5">
                       <Badge
                         variant={c.type === "wholesale" ? "default" : c.type === "vip" ? "warning" : "secondary"}
-                        className="text-[10px] capitalize"
+                        className="capitalize"
                       >
                         {c.type}
                       </Badge>
@@ -456,7 +456,7 @@ export default function CustomersPage() {
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-emerald-500 to-teal-600 text-white">
+              <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                 <Users className="h-4 w-4" />
               </div>
               <div>

@@ -135,7 +135,7 @@ export default function RestaurantSettingsPage() {
           <Card>
             <CardHeader className="pb-4">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-orange-500 to-rose-600 text-white">
+                <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                   <UtensilsCrossed className="h-4 w-4" />
                 </div>
                 <div>
@@ -232,7 +232,7 @@ export default function RestaurantSettingsPage() {
           <Card>
             <CardHeader className="pb-4">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-amber-500 to-orange-600 text-white">
+                <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                   <Percent className="h-4 w-4" />
                 </div>
                 <div>

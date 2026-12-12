@@ -82,6 +82,7 @@ import { useTenantSettings } from "@/lib/tenant-settings";
 import { SortableTh, TableContainer, TableHead, TablePagination, TableSearch, TableSkeletonRows } from "@/components/ui/data-table";
 import { MobileList, MobileRow } from "@/components/ui/mobile-list";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { FolderTabs, folderPanel } from "@/components/ui/folder-tabs";
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -1056,21 +1057,21 @@ export default function ClientDetailPage() {
                           ? "warning"
                           : "secondary"
                     }
-                    className="capitalize text-xs font-semibold px-2.5 py-0.5"
+                    className="capitalize px-2.5 py-0.5"
                   >
                     {customer.type}
                   </Badge>
                   {customer.isActive ? (
-                    <Badge variant="success" className="text-[11px]">
+                    <Badge variant="success">
                       Active
                     </Badge>
                   ) : (
-                    <Badge variant="destructive" className="text-[11px]">
+                    <Badge variant="destructive">
                       Inactive
                     </Badge>
                   )}
                   {customer.creditOnHold && (
-                    <Badge variant="destructive" className="text-[11px]">
+                    <Badge variant="destructive">
                       Hold
                     </Badge>
                   )}
@@ -1101,9 +1102,9 @@ export default function ClientDetailPage() {
                   {customer.trn && hasEinvoiceFields(customer) && (() => {
                     const problems = customerEinvoiceProblems(customer);
                     return problems.length === 0 ? (
-                      <Badge variant="success" className="text-[10px]">E-invoice ready</Badge>
+                      <Badge variant="success">E-invoice ready</Badge>
                     ) : (
-                      <Badge variant="warning" className="text-[10px]" title={problems.join(" · ")}>Missing e-invoice details</Badge>
+                      <Badge variant="warning" title={problems.join(" · ")}>Missing e-invoice details</Badge>
                     );
                   })()}
                   <span className="font-mono text-[11px] text-muted-foreground">
@@ -1255,7 +1256,7 @@ export default function ClientDetailPage() {
                         ? "warning"
                         : "success"
                   }
-                  className="text-[10px]"
+                 
                 >
                   {customer.creditOnHold
                     ? "On Hold"
@@ -1330,7 +1331,7 @@ export default function ClientDetailPage() {
                 : "No credit facility"}
             </span>
             {creditBalance > 0n && (
-              <Badge variant="warning" className="text-[10px] px-1.5">
+              <Badge variant="warning">
                 Unsettled
               </Badge>
             )}
@@ -1397,95 +1398,38 @@ export default function ClientDetailPage() {
       </div>
 
       {/* ── Tabs Navigation ─────────────────────────────────────────────────── */}
-      <div className="border-b border-border">
-        <div className="flex items-center gap-2 overflow-x-auto pb-px">
-          <button
-            onClick={() => setActiveTab("invoices")}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer",
-              activeTab === "invoices"
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <FileText className="h-4 w-4" />
-            <span>Bills & Invoices</span>
-            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
-              {summary?.invoiceCount ?? 0}
-            </Badge>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("payments")}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer",
-              activeTab === "payments"
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <Banknote className="h-4 w-4" />
-            <span>Payments Received</span>
-            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
-              {payments.length}
-            </Badge>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("statement")}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer",
-              activeTab === "statement"
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <Receipt className="h-4 w-4" />
-            <span>Account Statement</span>
-            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
-              {summary?.entryCount ?? 0}
-            </Badge>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("quotations")}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer",
-              activeTab === "quotations"
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <FileCheck className="h-4 w-4" />
-            <span>Quotations</span>
-            {activeTab === "quotations" && !quotes.initialLoading && (
-              <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
-                {quotes.total}
-              </Badge>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab("loyalty")}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer",
-              activeTab === "loyalty"
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <Coins className="h-4 w-4" />
-            <span>Loyalty Ledger</span>
-            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
-              {loyaltyHistory.length}
-            </Badge>
-          </button>
-        </div>
-      </div>
+      <FolderTabs
+        label="Customer records"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          {
+            value: "invoices",
+            label: "Bills & Invoices",
+            icon: FileText,
+            count: <Badge variant="secondary">{summary?.invoiceCount ?? 0}</Badge>,
+          },
+          { value: "payments", label: "Payments Received", icon: Banknote, count: <Badge variant="secondary">{payments.length}</Badge> },
+          {
+            value: "statement",
+            label: "Account Statement",
+            icon: Receipt,
+            count: <Badge variant="secondary">{summary?.entryCount ?? 0}</Badge>,
+          },
+          {
+            value: "quotations",
+            label: "Quotations",
+            icon: FileCheck,
+            count:
+              activeTab === "quotations" && !quotes.initialLoading ? <Badge variant="secondary">{quotes.total}</Badge> : undefined,
+          },
+          { value: "loyalty", label: "Loyalty Ledger", icon: Coins, count: <Badge variant="secondary">{loyaltyHistory.length}</Badge> },
+        ]}
+      />
 
       {/* ── Tab 1: Bills & Invoices ─────────────────────────────────────────── */}
       {activeTab === "invoices" && (
-        <Card className="overflow-hidden border-border">
+        <Card className={cn("overflow-hidden", folderPanel(true))}>
           <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between border-b border-border bg-secondary/20">
             <TableSearch
               value={invoiceSearch}
@@ -1731,7 +1675,7 @@ export default function ClientDetailPage() {
 
       {/* ── Tab 2: Payments Received ────────────────────────────────────────── */}
       {activeTab === "payments" && (
-        <Card className="overflow-hidden border-border">
+        <Card className={cn("overflow-hidden", folderPanel(false))}>
           <div className="flex items-center justify-between p-4 border-b border-border bg-secondary/20">
             <div>
               <h3 className="text-sm font-semibold text-foreground">Customer Payment History</h3>
@@ -1831,7 +1775,7 @@ export default function ClientDetailPage() {
 
       {/* ── Tab 3: Account Statement / Ledger ───────────────────────────────── */}
       {activeTab === "statement" && (
-        <Card className="overflow-hidden border-border">
+        <Card className={cn("overflow-hidden", folderPanel(false))}>
           <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between border-b border-border bg-secondary/20">
             <div>
               <h3 className="text-sm font-semibold text-foreground">Account Statement & Ledger</h3>
@@ -1986,7 +1930,7 @@ export default function ClientDetailPage() {
 
       {/* ── Tab 4: Quotations ───────────────────────────────────────────────── */}
       {activeTab === "quotations" && (
-        <Card className="overflow-hidden border-border">
+        <Card className={cn("overflow-hidden", folderPanel(false))}>
           <div className="flex items-center justify-between p-4 border-b border-border bg-secondary/20">
             <div>
               <h3 className="text-sm font-semibold text-foreground">Quotations & Price Estimates</h3>
@@ -2108,7 +2052,7 @@ export default function ClientDetailPage() {
 
       {/* ── Tab 5: Loyalty Ledger ───────────────────────────────────────────── */}
       {activeTab === "loyalty" && (
-        <Card className="overflow-hidden border-border">
+        <Card className={cn("overflow-hidden", folderPanel(false))}>
           <div className="flex items-center justify-between p-4 border-b border-border bg-secondary/20">
             <div>
               <h3 className="text-sm font-semibold text-foreground">Loyalty Rewards Points Ledger</h3>
@@ -2176,7 +2120,7 @@ export default function ClientDetailPage() {
                       <td className="px-4 py-3.5 capitalize font-medium text-foreground">
                         <Badge
                           variant={rec.type === "earned" ? "success" : "warning"}
-                          className="text-[10px]"
+                         
                         >
                           {rec.type}
                         </Badge>
@@ -2211,7 +2155,7 @@ export default function ClientDetailPage() {
           <DialogHeader>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-blue-600 to-indigo-700 text-white shadow-xs">
+                <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>
@@ -2232,7 +2176,7 @@ export default function ClientDetailPage() {
                       ? "destructive"
                       : "secondary"
                 }
-                className="text-xs capitalize px-2.5 py-1"
+                className="capitalize px-2.5 py-1"
               >
                 {selectedSale?.status}
               </Badge>
@@ -2436,7 +2380,7 @@ export default function ClientDetailPage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-emerald-600 to-teal-700 text-white shadow-xs">
+              <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                 <Banknote className="h-5 w-5" />
               </div>
               <div>
@@ -2721,7 +2665,7 @@ export default function ClientDetailPage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-amber-500 to-orange-600 text-white shadow-xs">
+              <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                 <Sliders className="h-5 w-5" />
               </div>
               <div>
@@ -2786,7 +2730,7 @@ export default function ClientDetailPage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-amber-500 to-yellow-600 text-white shadow-xs">
+              <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                 <Coins className="h-5 w-5" />
               </div>
               <div>
@@ -2995,7 +2939,7 @@ export default function ClientDetailPage() {
 function SaleStatusBadge({ sale }: { sale: CustomerSale }) {
   if (sale.returnOfSaleId) {
     return (
-      <Badge variant="secondary" className="text-[10px]">
+      <Badge variant="secondary">
         return
       </Badge>
     );
@@ -3003,7 +2947,7 @@ function SaleStatusBadge({ sale }: { sale: CustomerSale }) {
   return (
     <Badge
       variant={sale.status === "completed" ? "success" : sale.status === "voided" ? "destructive" : "secondary"}
-      className="text-[10px] capitalize"
+      className="capitalize"
     >
       {sale.status.replace("_", " ")}
     </Badge>
@@ -3021,7 +2965,7 @@ function QuoteStatusBadge({ quote }: { quote: CustomerQuotation }) {
             ? "destructive"
             : "secondary"
       }
-      className="capitalize text-[10px]"
+      className="capitalize"
     >
       {status}
     </Badge>

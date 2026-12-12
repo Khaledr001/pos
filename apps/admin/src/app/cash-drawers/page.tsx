@@ -390,9 +390,9 @@ export default function CashDrawersPage() {
                     loading && "opacity-60",
                   )}
                 >
-                  <td className="whitespace-nowrap px-4 py-3.5 font-mono font-bold text-primary">{s.sessionNumber}</td>
+                  <td className="whitespace-nowrap px-4 py-3.5 font-mono font-medium text-foreground">{s.sessionNumber}</td>
                   <td className="px-4 py-3.5">
-                    <Badge variant="secondary" className="font-mono text-[10px] font-bold">
+                    <Badge variant="secondary" className="font-mono">
                       {s.branchCode}
                     </Badge>
                   </td>

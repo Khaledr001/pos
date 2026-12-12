@@ -45,7 +45,7 @@ const SheetContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col overflow-hidden border-l border-border bg-card shadow-2xl sm:max-w-lg md:max-w-xl lg:max-w-2xl",
+        "fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col overflow-hidden rounded-l-panel bg-card shadow-pop sm:max-w-lg md:max-w-xl lg:max-w-2xl",
         // drawer-in/out are defined in globals.css at 0.3s ease-in-out, the
         // same curve and duration the sidebar collapses with.
         //
@@ -60,7 +60,7 @@ const SheetContent = React.forwardRef<
       {children}
       {/* z-20 keeps this above the header, which needs its own stacking context
           to sit over the scrolling body. */}
-      <DialogPrimitive.Close className="absolute right-3.5 top-3.5 z-20 rounded-lg p-1 text-muted-foreground opacity-70 ring-offset-background transition-opacity hover:bg-muted hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
+      <DialogPrimitive.Close className="absolute right-3.5 top-3.5 z-20 rounded-full p-1.5 text-muted-foreground opacity-70 ring-offset-background transition-opacity hover:bg-muted hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
         <X className="h-4 w-4" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
@@ -108,7 +108,7 @@ const SheetTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-base font-bold leading-none tracking-tight text-foreground sm:text-lg", className)}
+    className={cn("text-base font-semibold leading-snug text-foreground sm:text-[17px]", className)}
     {...props}
   />
 ));

@@ -367,7 +367,7 @@ export default function UsersPage() {
                     </div>
                   </td>
                   <td className="px-4 py-3.5">
-                    <Badge variant="outline" className="text-[10px] capitalize">{roleName(u.roleId)}</Badge>
+                    <Badge variant="outline" className="capitalize">{roleName(u.roleId)}</Badge>
                   </td>
                   <td className="px-4 py-3.5 text-muted-foreground">
                     {getBranchName(u.branchId)}
@@ -410,7 +410,7 @@ export default function UsersPage() {
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-violet-500 to-purple-600 text-white">
+              <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                 <UserCheck className="h-4 w-4" />
               </div>
               <div>

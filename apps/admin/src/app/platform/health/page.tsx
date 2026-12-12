@@ -102,7 +102,7 @@ export default function PlatformHealthPage() {
             </h1>
             <Badge
               variant={health?.status === "healthy" ? "default" : "destructive"}
-              className="capitalize text-xs font-semibold"
+              className="capitalize"
             >
               {health?.status === "healthy" ? "All Systems Operational" : "Degraded Performance"}
             </Badge>

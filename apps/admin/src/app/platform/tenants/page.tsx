@@ -240,7 +240,7 @@ export default function PlatformTenantsPage() {
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
               Tenants & Organizations
             </h1>
-            <Badge variant="outline" className="text-xs">
+            <Badge variant="outline">
               {total} registered
             </Badge>
           </div>
@@ -330,7 +330,7 @@ export default function PlatformTenantsPage() {
             title={tenant.name}
             subtitle={tenant.plan.name}
             badge={
-              <Badge variant={tenant.isActive ? "default" : "destructive"} className="text-[10px] font-semibold">
+              <Badge variant={tenant.isActive ? "default" : "destructive"}>
                 {tenant.isActive ? "Active" : "Suspended"}
               </Badge>
             }
@@ -467,7 +467,7 @@ export default function PlatformTenantsPage() {
                     <td className="py-3.5 px-4">
                       <Badge
                         variant={tenant.isActive ? "default" : "destructive"}
-                        className="text-[10px] font-semibold"
+                       
                       >
                         {tenant.isActive ? "Active" : "Suspended"}
                       </Badge>

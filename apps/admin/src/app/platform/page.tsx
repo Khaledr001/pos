@@ -338,7 +338,7 @@ export default function PlatformDashboardPage() {
             </div>
             <Badge
               variant={health?.status === "healthy" ? "default" : "destructive"}
-              className="capitalize text-[11px]"
+              className="capitalize"
             >
               {health?.status || "Unknown"}
             </Badge>
@@ -443,7 +443,7 @@ export default function PlatformDashboardPage() {
                           </Link>
                           <Badge
                             variant={t.isActive ? "default" : "destructive"}
-                            className="text-[10px] h-4 px-1.5"
+                            className="h-4"
                           >
                             {t.isActive ? "Active" : "Suspended"}
                           </Badge>

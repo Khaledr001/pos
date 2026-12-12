@@ -59,14 +59,14 @@ export function TableSearch({
         }}
         placeholder={placeholder}
         aria-label={label}
-        className="h-10 bg-secondary/30 pl-10 pr-9 [&::-webkit-search-cancel-button]:hidden"
+        className="h-10 rounded-full border-transparent bg-sunken pl-10 pr-9 shadow-none hover:border-transparent focus-visible:bg-raised [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button
           type="button"
           onClick={() => onChange("")}
           aria-label="Clear search"
-          className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -97,7 +97,7 @@ export function TableContainer({
 }
 
 export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTableElement>) {
-  return <table className={cn("w-full text-left text-xs", className)} {...props} />;
+  return <table className={cn("w-full text-left text-[12.5px]", className)} {...props} />;
 }
 
 export function TableHead({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
@@ -106,7 +106,7 @@ export function TableHead({ className, ...props }: React.HTMLAttributes<HTMLTabl
       className={cn(
         // Opaque, not the translucent tint the rows show through elsewhere —
         // rows scrolling underneath a see-through header read as overlapping text.
-        "sticky top-0 z-10 border-b border-border bg-secondary text-muted-foreground",
+        "sticky top-0 z-10 border-b border-border bg-card text-faint [&_th]:data [&_th]:text-[10.5px] [&_th]:font-normal [&_th]:uppercase",
         className,
       )}
       {...props}
@@ -129,7 +129,7 @@ export function Th({
   return (
     <th
       scope="col"
-      className={cn("whitespace-nowrap px-4 py-3.5 font-medium", alignClass[align], className)}
+      className={cn("whitespace-nowrap px-4 py-3", alignClass[align], className)}
       {...props}
     />
   );
@@ -165,13 +165,13 @@ export function SortableTh({
     <th
       scope="col"
       aria-sort={active ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}
-      className={cn("whitespace-nowrap px-2 py-2 font-medium", alignClass[align], className)}
+      className={cn("whitespace-nowrap px-2 py-1.5", alignClass[align], className)}
     >
       <button
         type="button"
         onClick={() => onSort(column, firstOrder)}
         className={cn(
-          "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 transition-colors hover:bg-background/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 uppercase transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           align === "right" && "flex-row-reverse",
           active && "text-foreground",
         )}
@@ -227,7 +227,7 @@ export function TableEmpty({
   return (
     <tr>
       <td colSpan={columns} className="px-4 py-16 text-center">
-        <Icon aria-hidden="true" className="mx-auto h-12 w-12 text-muted-foreground/30" />
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-raised text-faint shadow-raised"><Icon aria-hidden="true" className="h-5 w-5" /></span>
         <p className="mt-4 text-sm font-semibold text-foreground">{title}</p>
         {description && <p className="mt-1.5 text-xs text-muted-foreground">{description}</p>}
         {action && <div className="mt-4 flex justify-center">{action}</div>}
@@ -254,7 +254,7 @@ export function TableBody({
 }) {
   const hasRows = React.Children.toArray(children).length > 0;
   return (
-    <tbody className="divide-y divide-border" aria-busy={loading || undefined}>
+    <tbody className="divide-y divide-border [&>tr]:transition-colors [&>tr:hover]:bg-muted/40" aria-busy={loading || undefined}>
       {loading ? <TableSkeletonRows columns={columns} /> : hasRows ? children : empty}
     </tbody>
   );
@@ -327,9 +327,9 @@ export function TablePagination({
             ) : (
               <Button
                 key={p}
-                variant={p === page ? "default" : "outline"}
+                variant={p === page ? "outline" : "ghost"}
                 size="sm"
-                className="min-w-8 px-0 font-mono tabular-nums"
+                className={cn("min-w-8 px-0 font-mono tabular-nums", p === page && "font-semibold text-foreground shadow-raised")}
                 onClick={() => onPageChange(p)}
                 aria-label={`Page ${p}`}
                 aria-current={p === page ? "page" : undefined}

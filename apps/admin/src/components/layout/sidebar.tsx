@@ -425,10 +425,10 @@ export function Sidebar({
    * loses children does not change height, indent or hit area.
    */
   const ROW =
-    "group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 text-[14px] transition-colors " +
+    "group relative flex w-full items-center gap-3 rounded-[14px] px-3 text-[14px] transition-[background-color,color,box-shadow] " +
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
-  /** 36px — still well past the 24×24 CSS px pointer-target minimum. */
-  const ROW_H = "h-9";
+  /** 40px — well past the 24×24 CSS px pointer-target minimum. */
+  const ROW_H = "h-10";
 
   /**
    * A rail tile — icon over a VISIBLE label.
@@ -444,28 +444,26 @@ export function Sidebar({
    * scrolling, which 56px did not.
    */
   const RAIL_TILE =
-    "group relative flex h-12 w-full flex-col items-center justify-center gap-0.5 rounded-lg " +
+    "group relative flex h-13 w-full flex-col items-center justify-center gap-1 rounded-[14px] " +
     "px-1 transition-colors focus-visible:outline-none focus-visible:ring-2 " +
     "focus-visible:ring-ring focus-visible:ring-inset";
 
   const railLabel = (item: NavItem) => item.short ?? item.label;
 
   /**
-   * Active is signalled three ways — accent bar, tinted ground, and weight —
-   * because colour alone is not a signal for everyone. `aria-current` carries
-   * it to assistive tech, which none of the three visual cues do.
+   * Active is a white pill lifted off the canvas, in a heavier weight and the
+   * full ink colour — shape and weight as well as colour, because colour alone
+   * is not a signal for everyone. `aria-current` carries it to assistive tech,
+   * which none of the visual cues do.
    */
   const rowTone = (active: boolean) =>
     active
-      ? "bg-primary/10 font-semibold text-primary"
-      : "font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
+      ? "bg-raised font-medium text-foreground shadow-raised"
+      : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground";
 
-  const ActiveBar = () => (
-    <span
-      aria-hidden="true"
-      className="absolute left-0 top-1/2 h-5 w-0.75 -translate-y-1/2 rounded-r-full gradient-brand"
-    />
-  );
+  /** A parent whose child is the current page: named, not lifted — the child carries the pill. */
+  const parentTone = (active: boolean) =>
+    active ? "font-medium text-foreground hover:bg-sidebar-accent" : rowTone(false);
 
   // ── An item with children ──────────────────────────────────────────────────
   const renderExpandableItem = (item: NavItem) => {
@@ -500,7 +498,6 @@ export function Sidebar({
                 "data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground",
               )}
             >
-              {isParentActive && <ActiveBar />}
               <Icon className="size-4 shrink-0" aria-hidden="true" />
               <span aria-hidden="true" className="w-full truncate text-center text-[12px] leading-none">
                 {railLabel(item)}
@@ -518,7 +515,7 @@ export function Sidebar({
                   <Link
                     href={child.href}
                     aria-current={isChildActive ? "page" : undefined}
-                    className={cn("cursor-pointer", isChildActive && "font-semibold text-primary")}
+                    className={cn("cursor-pointer", isChildActive && "font-medium text-primary-text")}
                   >
                     {child.label}
                   </Link>
@@ -544,15 +541,14 @@ export function Sidebar({
           onClick={() => toggleParent(item.label)}
           aria-expanded={isOpen}
           aria-controls={panelId}
-          className={cn(ROW, ROW_H, "text-left", rowTone(isParentActive))}
+          className={cn(ROW, ROW_H, "text-left", parentTone(isParentActive))}
         >
-          {isParentActive && <ActiveBar />}
           <Icon className="size-4 shrink-0" aria-hidden="true" />
           <span className="flex-1 truncate">{item.label}</span>
           <ChevronDown
             aria-hidden="true"
             className={cn(
-              "size-3.5 shrink-0 text-muted-foreground/70 transition-transform duration-200 motion-reduce:transition-none",
+              "size-4 shrink-0 text-faint transition-transform duration-200 motion-reduce:transition-none",
               isOpen && "rotate-180",
             )}
           />
@@ -571,7 +567,7 @@ export function Sidebar({
           )}
         >
           <div className="min-h-0">
-            <ul className="ml-[1.15rem] space-y-0.5 border-l border-sidebar-border py-1 pl-2">
+            <ul className="nav-tree ml-[1.3rem] space-y-0.5 py-1">
               {item.children?.map((child) => {
                 const isChildActive = child.href === activeChildHref(item.children, pathname);
                 return (
@@ -582,11 +578,11 @@ export function Sidebar({
                       aria-current={isChildActive ? "page" : undefined}
                       tabIndex={isOpen ? undefined : -1}
                       className={cn(
-                        "flex h-7.5 items-center rounded-md px-2.5 text-xs transition-colors",
+                        "flex h-8.5 items-center rounded-[10px] px-2.5 text-[13.5px] transition-[background-color,color,box-shadow]",
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                         isChildActive
-                          ? "bg-primary/10 font-semibold text-primary"
-                          : "font-medium text-muted-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground",
+                          ? "bg-raised font-medium text-foreground shadow-raised"
+                          : "text-muted-foreground hover:text-foreground",
                       )}
                     >
                       <span className="truncate">{child.label}</span>
@@ -618,7 +614,6 @@ export function Sidebar({
           rowTone(isActive),
         )}
       >
-        {isActive && <ActiveBar />}
         <Icon className="size-4 shrink-0" aria-hidden="true" />
         {showLabel ? (
           <span className="truncate">{item.label}</span>
@@ -662,14 +657,14 @@ export function Sidebar({
 
       <aside
         className={cn(
-          "fixed bottom-0 left-0 z-50 lg:z-40 flex flex-col border-r border-sidebar-border bg-sidebar transition-all duration-300 ease-in-out",
+          "fixed bottom-0 left-0 z-50 lg:z-40 flex flex-col bg-sidebar transition-all duration-300 ease-in-out",
           isImpersonating ? "top-10.5" : "top-0",
           // Mobile: slide-out drawer
           mobileOpen
-            ? "translate-x-0 w-64 max-w-[85vw] shadow-2xl"
+            ? "translate-x-0 w-64 max-w-[85vw] shadow-pop"
             : "-translate-x-full lg:translate-x-0",
           // Desktop: collapsed vs expanded
-          collapsed ? "lg:w-18" : "lg:w-56",
+          collapsed ? "lg:w-20" : "lg:w-60",
         )}
       >
         {/*
@@ -685,8 +680,8 @@ export function Sidebar({
         */}
         <div
           className={cn(
-            "flex shrink-0 flex-col border-b border-sidebar-border",
-            isRail ? "gap-1.5 px-2 py-2.5" : "h-16 justify-center px-3",
+            "flex shrink-0 flex-col",
+            isRail ? "gap-1.5 px-2 py-3" : "h-[72px] justify-center px-4",
           )}
         >
           <div className="flex min-w-0 items-center justify-between gap-3">
@@ -694,19 +689,23 @@ export function Sidebar({
               <div
                 aria-hidden="true"
                 className={cn(
-                  "flex size-9 shrink-0 items-center justify-center rounded-xl gradient-brand text-white shadow-md shadow-primary/25",
+                  "flex size-10 shrink-0 items-center justify-center rounded-full bg-raised text-foreground shadow-raised",
                   isRail && "mx-auto",
                 )}
               >
-                <Store className="size-5" />
+                <svg viewBox="0 0 24 24" className="size-5">
+                  <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                  <path d="M12 3v18M3 12h18M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.1" opacity=".45" />
+                  <circle cx="12" cy="12" r="2.6" fill="var(--color-primary)" />
+                </svg>
               </div>
 
               {(!collapsed || mobileOpen) && (
                 <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-                  <span className="text-sm font-bold tracking-tight text-sidebar-foreground">
+                  <span className="text-sm font-semibold text-sidebar-foreground">
                     DevsFleet
                   </span>
-                  <span className="truncate text-[11px] font-medium text-muted-foreground">
+                  <span className="truncate text-[11.5px] text-faint">
                     Retail &amp; Enterprise POS
                   </span>
                 </div>
@@ -773,7 +772,7 @@ export function Sidebar({
         <nav
           aria-label="Main navigation"
           className={cn(
-            "flex flex-1 flex-col overflow-y-auto px-2.5 scrollbar-thin",
+            "no-scrollbar flex flex-1 flex-col overflow-y-auto px-3",
             /*
              * `gap`, not `space-y`.
              *
@@ -805,7 +804,7 @@ export function Sidebar({
                   <Separator className="mx-auto my-0.5 w-8 opacity-60" aria-hidden="true" />
                 )
               ) : (
-                <h2 className="px-2.5 pb-1 text-[12px] font-bold uppercase tracking-wider text-muted-foreground/70">
+                <h2 className="px-3 pb-1 text-[11.5px] font-medium text-faint">
                   {section.label}
                 </h2>
               )}
@@ -831,21 +830,21 @@ export function Sidebar({
           destructive action adjacent to navigation is one mis-click away from
           ending someone's shift. It still opens the confirmation dialog.
         */}
-        <div className="border-t border-sidebar-border px-2 py-1">
+        <div className="px-3 pb-3 pt-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
                 aria-label={`Account menu for ${user?.name ?? "current user"}`}
                 className={cn(
-                  "flex w-full cursor-pointer items-center gap-3 rounded-xl bg-sidebar-accent/40 p-2.5 text-left transition-colors",
-                  "hover:bg-sidebar-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  "data-[state=open]:bg-sidebar-accent/70",
+                  "flex w-full cursor-pointer items-center gap-3 rounded-[14px] bg-raised p-2.5 text-left shadow-raised transition-colors",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "data-[state=open]:ring-2 data-[state=open]:ring-primary/20",
                   collapsed && "justify-center p-2",
                 )}
               >
-                <Avatar className="h-8 w-8 shrink-0 border-2 border-primary/20">
-                  <AvatarFallback className="bg-primary/10 text-[11px] font-bold text-primary">
+                <Avatar className="h-8 w-8 shrink-0">
+                  <AvatarFallback className="bg-primary-tint text-[11px] font-semibold text-primary-text">
                     {user?.name ? user.name.slice(0, 2).toUpperCase() : "AD"}
                   </AvatarFallback>
                 </Avatar>
@@ -853,7 +852,7 @@ export function Sidebar({
                 {!collapsed && (
                   <>
                     <div className="min-w-0 flex-1 animate-slide-in-right">
-                      <p className="truncate text-xs font-semibold text-sidebar-foreground">
+                      <p className="truncate text-[13px] font-medium text-sidebar-foreground">
                         {user?.name || "Admin User"}
                       </p>
                       <p className="truncate text-[12px] text-muted-foreground">

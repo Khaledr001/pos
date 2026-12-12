@@ -412,7 +412,7 @@ export default function DayClosePage() {
                 <tr key={row.id} className={cn(history.loading && "opacity-60")}>
                   <td className="px-4 py-2.5 tabular-nums whitespace-nowrap">{row.closingDate}</td>
                   <td className="px-4 py-2.5">
-                    <Badge variant={row.status === "closed" ? "secondary" : "success"} className="text-[10px]">
+                    <Badge variant={row.status === "closed" ? "secondary" : "success"}>
                       {row.status}
                     </Badge>
                   </td>

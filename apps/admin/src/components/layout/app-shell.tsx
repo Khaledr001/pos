@@ -72,8 +72,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setMobileOpen(false);
   }, [pathname]);
 
-  // If we are on /login, render without shell
-  if (pathname === "/login") {
+  // /login, and the design preview, which draws its own shell from sample data.
+  if (pathname === "/login" || pathname.startsWith("/design-preview")) {
     return <>{children}</>;
   }
 
@@ -98,13 +98,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div
           className={cn(
             "flex flex-1 flex-col min-w-0 w-full transition-all duration-300 ease-in-out",
-            collapsed ? "lg:pl-18" : "lg:pl-56",
+            collapsed ? "lg:pl-20" : "lg:pl-60",
             "pl-0",
           )}
         >
           <Header onOpenMobileMenu={() => setMobileOpen(true)} />
 
-          <main className="flex-1 p-3 sm:p-4 md:p-6 min-w-0 max-w-full">
+          <main className="flex-1 px-3 pb-6 pt-1 sm:px-4 md:px-6 min-w-0 max-w-full">
             <RequireAuth
               platformOnly={isPlatformRoute}
               {...(permission ? { permission } : {})}

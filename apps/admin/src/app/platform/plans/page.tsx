@@ -71,7 +71,7 @@ export default function PlatformPlansPage() {
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
               Commercial Subscription Plans
             </h1>
-            <Badge variant="outline" className="text-xs">
+            <Badge variant="outline">
               {allPlans.length} Active Tiers
             </Badge>
           </div>
@@ -170,7 +170,7 @@ export default function PlatformPlansPage() {
                     </div>
                   </div>
                   <div className="pt-2">
-                    <Badge variant="secondary" className="text-[11px] font-medium">
+                    <Badge variant="secondary">
                       {tenantCount} active {tenantCount === 1 ? "tenant" : "tenants"}
                     </Badge>
                   </div>

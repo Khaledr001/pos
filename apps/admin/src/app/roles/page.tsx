@@ -126,7 +126,7 @@ export default function RolesPage() {
                   <div className="flex items-center gap-2">
                     <h3 className="font-semibold text-foreground capitalize truncate">{role.name}</h3>
                     {role.isSystem && (
-                      <Badge variant="secondary" className="text-[10px] gap-1">
+                      <Badge variant="secondary" className="gap-1">
                         <Lock className="h-2.5 w-2.5" /> Seeded
                       </Badge>
                     )}
@@ -273,7 +273,7 @@ function RoleEditorDialog({
       <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-violet-500 to-purple-600 text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
               <ShieldCheck className="h-4 w-4" />
             </div>
             <div>

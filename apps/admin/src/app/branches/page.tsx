@@ -138,7 +138,7 @@ export default function BranchesPage() {
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
               Branches & Warehouses
             </h1>
-            <Badge variant="secondary" className="text-xs">
+            <Badge variant="secondary">
               {branches.length} Locations
             </Badge>
           </div>
@@ -238,14 +238,14 @@ export default function BranchesPage() {
             <Card
               key={branch.id}
               className={cn(
-                "group hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 hover:border-primary/30 animate-fade-in-up",
+                "animate-fade-in-up",
                 `stagger-${(i % 4) + 1}`,
               )}
             >
               <CardContent className="p-5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 font-mono text-xs font-bold text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                    <span className="data flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-sunken text-xs font-medium text-foreground">
                       {branch.code}
                     </span>
                     <div>
@@ -260,16 +260,9 @@ export default function BranchesPage() {
 
                   <Badge
                     variant={branch.isActive ? "success" : "secondary"}
-                    className="gap-1.5 shrink-0"
+                    className="shrink-0"
                   >
-                    <span
-                      className={cn(
-                        "h-1.5 w-1.5 rounded-full",
-                        branch.isActive
-                          ? "bg-emerald-500 animate-pulse"
-                          : "bg-muted-foreground",
-                      )}
-                    />
+                    <span className="h-1.5 w-1.5 rounded-full bg-current" />
                     {branch.isActive ? "Active" : "Inactive"}
                   </Badge>
                 </div>
@@ -302,8 +295,8 @@ export default function BranchesPage() {
                       {branch.code}
                     </strong>
                   </span>
-                  <Badge variant="outline" className="text-[10px]">
-                    POS Ready
+                  <Badge variant="outline">
+                    POS ready
                   </Badge>
                 </div>
               </CardContent>
@@ -317,7 +310,7 @@ export default function BranchesPage() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-blue-500 to-indigo-600 text-white">
+              <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                 <Building2 className="h-4 w-4" />
               </div>
               <div>

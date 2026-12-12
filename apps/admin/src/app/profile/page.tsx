@@ -295,7 +295,7 @@ export default function ProfilePage() {
                 </span>
                 <div className="flex flex-1 flex-wrap gap-1">
                   {actions.sort().map((action) => (
-                    <Badge key={action} variant="outline" className="font-mono text-[10px]">
+                    <Badge key={action} variant="outline" className="font-mono">
                       {action}
                     </Badge>
                   ))}

@@ -359,7 +359,7 @@ export default function InventoryPage() {
       <Card className={listCard}>
         <CardHeader className={listCardHeader}>
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-emerald-500 to-teal-600 text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
               <Boxes className="h-4 w-4" />
             </div>
             <div>
@@ -507,7 +507,7 @@ export default function InventoryPage() {
                     key={`${row.variantId}-${row.branchId}`}
                     className={cn("hover:bg-secondary/30 transition-colors", stockList.loading && "opacity-60")}
                   >
-                    <td className="px-4 py-3.5 font-mono font-bold text-primary whitespace-nowrap">{row.sku}</td>
+                    <td className="px-4 py-3.5 font-mono font-medium text-foreground whitespace-nowrap">{row.sku}</td>
                     <td className="px-4 py-3.5 font-medium text-foreground max-w-xs">
                       <div className="truncate" title={row.productName}>{row.productName}</div>
                       {row.variantName && row.variantName !== "Default" && (
@@ -529,7 +529,7 @@ export default function InventoryPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3.5">
-                      <Badge variant="secondary" className="text-[10px] font-semibold max-w-48 truncate" title={row.branchName}>
+                      <Badge variant="secondary" className="max-w-48 truncate" title={row.branchName}>
                         {row.branchName}
                       </Badge>
                     </td>
@@ -563,7 +563,7 @@ export default function InventoryPage() {
         <CardHeader className={listCardHeader}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-violet-500 to-purple-600 text-white">
+              <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                 <History className="h-4 w-4" />
               </div>
               <div>
@@ -654,7 +654,7 @@ export default function InventoryPage() {
                   <tr key={tx.id} className={cn("hover:bg-secondary/30 transition-colors", txList.loading && "opacity-60")}>
                     <td className="px-4 py-3.5 text-muted-foreground whitespace-nowrap tabular-nums">{formatTime(tx.createdAt)}</td>
                     <td className="px-4 py-3.5">
-                      <Badge variant="secondary" className="text-[10px] font-bold max-w-40 truncate" title={tx.branchName}>
+                      <Badge variant="secondary" className="max-w-40 truncate" title={tx.branchName}>
                         {tx.branchName}
                       </Badge>
                     </td>
@@ -694,7 +694,7 @@ export default function InventoryPage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-amber-500 to-orange-600 text-white">
+              <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                 <SlidersHorizontal className="h-4 w-4" />
               </div>
               <div>

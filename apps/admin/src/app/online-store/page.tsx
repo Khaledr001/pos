@@ -428,7 +428,7 @@ export default function OnlineStorePage() {
                   href={`https://${d.domain}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex min-w-0 items-center gap-1 font-mono text-primary hover:underline [overflow-wrap:anywhere]"
+                  className="inline-flex min-w-0 items-center gap-1 font-mono text-foreground hover:underline [overflow-wrap:anywhere]"
                 >
                   {d.domain}
                   <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />

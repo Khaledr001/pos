@@ -239,7 +239,7 @@ export default function StockTakePage() {
                     loading && "opacity-60",
                   )}
                 >
-                  <td className="whitespace-nowrap px-4 py-3.5 font-mono font-bold text-primary">
+                  <td className="whitespace-nowrap px-4 py-3.5 font-mono font-medium text-foreground">
                     <Link href={`/stock-take/${c.id}`} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
                       {c.countNumber}
                     </Link>

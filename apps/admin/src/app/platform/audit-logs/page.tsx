@@ -92,7 +92,7 @@ export default function PlatformAuditLogsPage() {
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
               Platform Audit Trail
             </h1>
-            <Badge variant="outline" className="text-xs">
+            <Badge variant="outline">
               {total.toLocaleString()} Events Logged
             </Badge>
           </div>
@@ -162,7 +162,7 @@ export default function PlatformAuditLogsPage() {
             key={log.id}
             title={<span className="text-xs">{log.tenantName ?? `${log.tenantId.slice(0, 8)}…`}</span>}
             badge={
-              <Badge variant={getActionBadgeVariant(log.action)} className="font-mono text-[10px] uppercase">
+              <Badge variant={getActionBadgeVariant(log.action)} className="font-mono">
                 {log.action}
               </Badge>
             }
@@ -258,7 +258,7 @@ export default function PlatformAuditLogsPage() {
                       <td className="py-3 px-4">
                         <Badge
                           variant={getActionBadgeVariant(log.action)}
-                          className="font-mono text-[10px] uppercase"
+                          className="font-mono"
                         >
                           {log.action}
                         </Badge>

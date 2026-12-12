@@ -512,7 +512,7 @@ export default function ExpensesPage() {
                   </td>
                   <td className="px-4 py-3.5 text-muted-foreground">{e.category ? titleCase(e.category) : "—"}</td>
                   <td className="px-4 py-3.5">
-                    <Badge variant="secondary" className="font-mono text-[10px] font-bold">{e.branchCode}</Badge>
+                    <Badge variant="secondary" className="font-mono">{e.branchCode}</Badge>
                   </td>
                   <td className="px-4 py-3.5 text-muted-foreground">{methodLabel(e.paymentMethod)}</td>
                   <td className="px-4 py-3.5 text-muted-foreground">{e.userName}</td>

@@ -263,9 +263,9 @@ function Row({ d, onOpen }: { d: EinvoiceDocumentRow; onOpen: () => void }) {
         }
       }}
     >
-      <td className="whitespace-nowrap px-4 py-3.5 font-mono font-semibold text-primary">{d.documentNumber}</td>
+      <td className="whitespace-nowrap px-4 py-3.5 font-mono font-semibold text-foreground">{d.documentNumber}</td>
       <td className="px-4 py-3.5">
-        {d.docType === "credit_note" ? <Badge variant="warning" className="text-[10px]">Credit note</Badge> : <span className="text-muted-foreground">Invoice</span>}
+        {d.docType === "credit_note" ? <Badge variant="warning">Credit note</Badge> : <span className="text-muted-foreground">Invoice</span>}
       </td>
       <td className="max-w-48 truncate px-4 py-3.5 text-foreground" title={d.buyerName ?? undefined}>{d.buyerName ?? "—"}</td>
       <td className="whitespace-nowrap px-4 py-3.5 text-right font-mono tabular-nums">{formatMoney(d.total, { currency: d.currency })}</td>

@@ -417,7 +417,7 @@ export default function SerialsPage() {
                   {
                     label: "Sale",
                     value: row.saleNumber ? (
-                      <Link className="font-mono text-primary underline-offset-2 hover:underline" href={`/sales?q=${encodeURIComponent(row.saleNumber)}`}>
+                      <Link className="font-mono text-foreground underline-offset-2 hover:underline" href={`/sales?q=${encodeURIComponent(row.saleNumber)}`}>
                         {row.saleNumber}
                       </Link>
                     ) : "—",
@@ -495,7 +495,7 @@ export default function SerialsPage() {
                         <span className="font-mono text-[11px] text-muted-foreground">{row.sku}</span>
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">
-                        {row.branchCode ? <Badge variant="secondary" className="font-mono text-[10px]">{row.branchCode}</Badge> : "—"}
+                        {row.branchCode ? <Badge variant="secondary" className="font-mono">{row.branchCode}</Badge> : "—"}
                       </td>
                       <td className="px-4 py-3"><StatusBadge status={row.status} /></td>
                       <td className="px-4 py-3 whitespace-nowrap tabular-nums text-muted-foreground">{formatDate(row.createdAt)}</td>
@@ -504,7 +504,7 @@ export default function SerialsPage() {
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         {row.saleNumber ? (
-                          <Link className="font-mono text-primary underline-offset-2 hover:underline" href={`/sales?q=${encodeURIComponent(row.saleNumber)}`}>
+                          <Link className="font-mono text-foreground underline-offset-2 hover:underline" href={`/sales?q=${encodeURIComponent(row.saleNumber)}`}>
                             {row.saleNumber}
                           </Link>
                         ) : (
@@ -614,7 +614,7 @@ function HistoryCard({
       label: "Sold",
       value: history.saleNumber ? (
         <>
-          <Link className="font-mono text-primary underline-offset-2 hover:underline" href={`/sales?q=${encodeURIComponent(history.saleNumber)}`}>
+          <Link className="font-mono text-foreground underline-offset-2 hover:underline" href={`/sales?q=${encodeURIComponent(history.saleNumber)}`}>
             {history.saleNumber}
           </Link>
           <span className="text-muted-foreground"> · {formatDate(history.soldAt)}</span>

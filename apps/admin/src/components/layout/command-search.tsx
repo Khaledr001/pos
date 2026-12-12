@@ -382,7 +382,7 @@ export function CommandSearchDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="sm:max-w-2xl p-0 gap-0 overflow-hidden rounded-2xl border border-border shadow-2xl bg-popover/95 backdrop-blur-2xl"
+        className="sm:max-w-2xl p-0 gap-0 overflow-hidden rounded-panel bg-popover shadow-pop"
         onKeyDown={handleKeyDown}
       >
         <DialogTitle className="sr-only">Global Search & Command Palette</DialogTitle>
@@ -402,7 +402,7 @@ export function CommandSearchDialog({
             className="flex-1 bg-transparent text-sm font-medium placeholder:text-muted-foreground/60 focus:outline-none text-foreground"
           />
           {loading && <Loader2 className="h-4 w-4 animate-spin text-primary mr-2" />}
-          <kbd className="hidden sm:inline-flex items-center gap-1 rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+          <kbd className="data hidden sm:inline-flex h-6 items-center gap-1 rounded-full bg-sunken px-2.5 text-[11px] text-faint">
             ESC
           </kbd>
         </div>
@@ -421,7 +421,7 @@ export function CommandSearchDialog({
           ) : (
             groupedCategories.map((group) => (
               <div key={group.name} className="space-y-1">
-                <p className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60">
+                <p className="px-3 pt-2 pb-1 text-[11.5px] font-medium text-faint">
                   {group.name}
                 </p>
                 <div className="space-y-0.5">
@@ -436,25 +436,25 @@ export function CommandSearchDialog({
                         onClick={item.onSelect}
                         onMouseEnter={() => setSelectedIndex(currentIndex)}
                         className={cn(
-                          "group relative flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-medium cursor-pointer transition-all duration-150 select-none",
+                          "group relative flex items-center justify-between rounded-xl px-3 py-2 text-[13px] cursor-pointer transition-colors duration-150 select-none",
                           isSelected
-                            ? "bg-primary/10 text-primary shadow-xs"
+                            ? "bg-muted text-foreground"
                             : "text-foreground hover:bg-muted/60",
                         )}
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           <div
                             className={cn(
-                              "flex h-7 w-7 items-center justify-center rounded-lg transition-colors shrink-0",
+                              "flex h-8 w-8 items-center justify-center rounded-[10px] transition-colors shrink-0",
                               isSelected
-                                ? "bg-primary text-primary-foreground shadow-xs"
-                                : "bg-muted text-muted-foreground group-hover:text-foreground",
+                                ? "bg-raised text-primary-text shadow-raised"
+                                : "bg-card text-muted-foreground group-hover:text-foreground",
                             )}
                           >
                             <Icon className="h-4 w-4" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate font-semibold text-foreground">
+                            <p className="truncate font-medium text-foreground">
                               {item.title}
                             </p>
                             {item.subtitle && (
@@ -467,12 +467,12 @@ export function CommandSearchDialog({
 
                         <div className="flex items-center gap-2 shrink-0 ml-3">
                           {item.badge && (
-                            <Badge variant="outline" className="font-mono text-[10px] font-bold">
+                            <Badge variant="outline" className="font-mono">
                               {item.badge}
                             </Badge>
                           )}
                           {isSelected && (
-                            <ArrowRight className="h-3.5 w-3.5 text-primary animate-pulse" />
+                            <ArrowRight className="h-3.5 w-3.5 text-faint" />
                           )}
                         </div>
                       </div>
@@ -485,15 +485,15 @@ export function CommandSearchDialog({
         </div>
 
         {/* ── Footer Keyboard Tips ── */}
-        <div className="flex items-center justify-between border-t border-border bg-muted/30 px-4 py-2 text-[11px] text-muted-foreground">
+        <div className="data flex items-center justify-between border-t border-border px-4 py-2 text-[10.5px] text-faint">
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1">
-              <kbd className="rounded bg-muted px-1 py-0.5 text-[10px] border border-border">↑</kbd>
-              <kbd className="rounded bg-muted px-1 py-0.5 text-[10px] border border-border">↓</kbd>
+              <kbd className="rounded-[5px] bg-sunken px-1 py-0.5 text-[10px]">↑</kbd>
+              <kbd className="rounded-[5px] bg-sunken px-1 py-0.5 text-[10px]">↓</kbd>
               Navigate
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="rounded bg-muted px-1 py-0.5 text-[10px] border border-border">↵</kbd>
+              <kbd className="rounded-[5px] bg-sunken px-1 py-0.5 text-[10px]">↵</kbd>
               Select
             </span>
           </div>

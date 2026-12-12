@@ -29,64 +29,98 @@
  * them, which is what lets `.dark` override anything at runtime.
  */
 @theme {
-  /* ── Typography ── */
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas,
+  /* ── Typography ──
+     DM Sans for reading, DM Mono for the data face: column headers, states,
+     codes and figures that must line up. Both are loaded by next/font in the
+     root layout, which defines the two variables. */
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, "SF Mono", Menlo, Consolas,
     monospace;
 
-  /* ── Radius ── */
-  --radius: 0.625rem;
+  /* ── Radius ──
+     Controls 10–12px, raised tiles 14px, panels 20px (rounded-panel). */
+  --radius: 0.75rem;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 2px);
+  --radius-2xl: 1rem;
+  --radius-panel: 1.25rem;
 
-  /* ── Light-Mode Colors ── */
-  --color-background: hsl(0 0% 100%);
-  --color-foreground: hsl(224 71% 4%);
-  --color-card: hsl(0 0% 100%);
-  --color-card-foreground: hsl(224 71% 4%);
-  --color-popover: hsl(0 0% 100%);
-  --color-popover-foreground: hsl(224 71% 4%);
-  --color-primary: hsl(220 91% 54%);
-  --color-primary-foreground: hsl(0 0% 100%);
-  --color-secondary: hsl(220 14% 96%);
-  --color-secondary-foreground: hsl(220 9% 46%);
-  --color-muted: hsl(220 14% 96%);
-  --color-muted-foreground: hsl(220 9% 46%);
-  --color-accent: hsl(220 14% 96%);
-  --color-accent-foreground: hsl(224 71% 4%);
-  --color-destructive: hsl(0 84% 60%);
-  --color-destructive-foreground: hsl(0 0% 98%);
-  --color-border: hsl(220 13% 91%);
-  --color-input: hsl(220 13% 91%);
-  --color-ring: hsl(220 91% 54%);
+  /* ── Surfaces ──
+       background — the grey canvas everything sits on (and the sidebar),
+       card       — white cards and panels on the canvas,
+       raised     — fields, tiles and controls; white too in light mode, a
+                    step lighter than a card in dark mode,
+       sunken     — wells inside a card: search pills, quiet chips. */
+  --color-background: #e7e8eb;
+  --color-foreground: #1b1c20;
+  --color-card: #ffffff;
+  --color-card-foreground: #1b1c20;
+  --color-raised: #ffffff;
+  --color-sunken: #ecedf0;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #1b1c20;
 
-  /* ── Brand Gradient ── */
-  --color-brand-start: hsl(217 91% 60%);
-  --color-brand-end: hsl(263 70% 57%);
+  /* ── Accent: vermilion ── */
+  --color-primary: #d6452a;
+  --color-primary-foreground: #ffffff;
+  --color-primary-hover: #c13a21;
+  --color-primary-tint: #fbe5df;
+  --color-primary-text: #b8361d;
+
+  --color-secondary: #e9eaed;
+  --color-secondary-foreground: #3d4047;
+  --color-muted: #e9eaed;
+  --color-muted-foreground: #5d6068;
+  --color-faint: #989aa2;
+  --color-accent: #e6e7eb;
+  --color-accent-foreground: #1b1c20;
+  --color-destructive: #b42318;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #e0e1e5;
+  --color-input: #d6d8dd;
+  --color-ring: #d6452a;
+
+  /* ── Brand Gradient ── (the accent, deepening) */
+  --color-brand-start: #e2583c;
+  --color-brand-end: #b8361d;
 
   /* ── Semantic ── */
-  --color-success: hsl(142 71% 45%);
-  --color-warning: hsl(38 92% 50%);
-  --color-danger: hsl(0 84% 60%);
+  --color-success: #18874b;
+  --color-success-tint: #dcf1e4;
+  --color-warning: #9a6512;
+  --color-warning-tint: #f8ecd2;
+  --color-danger: #b42318;
+  --color-danger-tint: #fde4e0;
+  --color-info: #3f6fa8;
+  --color-info-tint: #e2ebf6;
 
-  /* ── Sidebar ── */
-  --color-sidebar: hsl(0 0% 98%);
-  --color-sidebar-foreground: hsl(224 71% 4%);
-  --color-sidebar-border: hsl(220 13% 91%);
-  --color-sidebar-accent: hsl(220 14% 96%);
-  --color-sidebar-accent-foreground: hsl(224 71% 4%);
-  --color-sidebar-primary: hsl(220 91% 54%);
-  --color-sidebar-primary-foreground: hsl(0 0% 100%);
+  /* ── Sidebar ── sits on the canvas itself */
+  --color-sidebar: #e7e8eb;
+  --color-sidebar-foreground: #1b1c20;
+  --color-sidebar-border: #d6d8dd;
+  --color-sidebar-accent: #dfe0e4;
+  --color-sidebar-accent-foreground: #1b1c20;
+  --color-sidebar-primary: #d6452a;
+  --color-sidebar-primary-foreground: #ffffff;
 
-  /* ── Chart ── */
-  --color-chart-1: hsl(220 91% 54%);
-  --color-chart-2: hsl(263 70% 57%);
-  --color-chart-3: hsl(142 71% 45%);
-  --color-chart-4: hsl(38 92% 50%);
-  --color-chart-5: hsl(0 84% 60%);
+  /* ── Chart ── accent, steel blue, then quieter series */
+  --color-chart-1: #d6452a;
+  --color-chart-2: #5b8bc4;
+  --color-chart-3: #a3a6ad;
+  --color-chart-4: #18874b;
+  --color-chart-5: #c98a2b;
+
+  /* ── Elevation ── panel < raised < pop. `.dark` swaps them for rims. */
+  --shadow-panel: 0 0 0 1px rgb(20 22 28 / 0.045), 0 1px 2px rgb(20 22 28 / 0.04), 0 12px 32px -16px rgb(20 22 28 / 0.16);
+  --shadow-panel-flat: 0 1px 2px rgb(20 22 28 / 0.04), 0 12px 32px -16px rgb(20 22 28 / 0.16);
+  /* A card inside a panel: white on white, so an outline does the separating. */
+  --shadow-nested: 0 0 0 1px var(--color-border), 0 1px 2px rgb(20 22 28 / 0.04);
+  --shadow-raised: 0 1px 0 rgb(255 255 255 / 1) inset, 0 1px 2px rgb(20 22 28 / 0.05), 0 6px 18px -8px rgb(20 22 28 / 0.14);
+  --shadow-pop: 0 1px 2px rgb(20 22 28 / 0.06), 0 18px 40px -12px rgb(20 22 28 / 0.22);
+  --shadow-accent: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 4px 10px -4px var(--color-primary);
 
   /* ── Animations ── */
   --animate-fade-in-up: fade-in-up 0.5s ease-out both;
@@ -137,33 +171,64 @@
   --scrollbar-thumb: hsl(217 10% 64% / 0.4);
   --scrollbar-thumb-hover: hsl(217 10% 64% / 0.6);
 
-  --color-background: hsl(224 71% 4%);
-  --color-foreground: hsl(210 20% 98%);
-  --color-card: hsl(224 50% 8%);
-  --color-card-foreground: hsl(210 20% 98%);
-  --color-popover: hsl(224 50% 8%);
-  --color-popover-foreground: hsl(210 20% 98%);
-  --color-primary: hsl(217 91% 60%);
-  --color-primary-foreground: hsl(0 0% 100%);
-  --color-secondary: hsl(215 28% 17%);
-  --color-secondary-foreground: hsl(210 20% 98%);
-  --color-muted: hsl(215 28% 17%);
-  --color-muted-foreground: hsl(217 10% 64%);
-  --color-accent: hsl(215 28% 17%);
-  --color-accent-foreground: hsl(210 20% 98%);
-  --color-destructive: hsl(0 84% 60%);
-  --color-destructive-foreground: hsl(0 0% 98%);
-  --color-border: hsl(215 28% 17%);
-  --color-input: hsl(215 28% 17%);
-  --color-ring: hsl(217 91% 60%);
+  --color-background: #09090b;
+  --color-foreground: #ecedf0;
+  --color-card: #16171b;
+  --color-card-foreground: #ecedf0;
+  --color-raised: #222429;
+  --color-sunken: #101114;
+  --color-popover: #222429;
+  --color-popover-foreground: #ecedf0;
 
-  --color-sidebar: hsl(224 50% 6%);
-  --color-sidebar-foreground: hsl(210 20% 98%);
-  --color-sidebar-border: hsl(215 28% 17%);
-  --color-sidebar-accent: hsl(215 28% 17%);
-  --color-sidebar-accent-foreground: hsl(210 20% 98%);
-  --color-sidebar-primary: hsl(217 91% 60%);
-  --color-sidebar-primary-foreground: hsl(0 0% 100%);
+  --color-primary: #e8603f;
+  --color-primary-foreground: #ffffff;
+  --color-primary-hover: #f0714f;
+  --color-primary-tint: rgb(232 96 63 / 0.14);
+  --color-primary-text: #f2876b;
+
+  --color-secondary: #23252a;
+  --color-secondary-foreground: #d4d6db;
+  --color-muted: #1f2125;
+  --color-muted-foreground: #a4a7ae;
+  --color-faint: #6c6f77;
+  --color-accent: #25272c;
+  --color-accent-foreground: #ecedf0;
+  --color-destructive: #e5484d;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #2a2c32;
+  --color-input: #3a3d44;
+  --color-ring: #e8603f;
+
+  --color-success: #4cc483;
+  --color-success-tint: rgb(76 196 131 / 0.13);
+  --color-warning: #e3b25a;
+  --color-warning-tint: rgb(227 178 90 / 0.13);
+  --color-danger: #f2806f;
+  --color-danger-tint: rgb(242 128 111 / 0.13);
+  --color-info: #8db4e0;
+  --color-info-tint: rgb(141 180 224 / 0.13);
+
+  --color-sidebar: #09090b;
+  --color-sidebar-foreground: #ecedf0;
+  --color-sidebar-border: #26282d;
+  --color-sidebar-accent: #17181c;
+  --color-sidebar-accent-foreground: #ecedf0;
+  --color-sidebar-primary: #e8603f;
+  --color-sidebar-primary-foreground: #ffffff;
+
+  --color-chart-1: #e8603f;
+  --color-chart-2: #7fa8d6;
+  --color-chart-3: #6c6f77;
+  --color-chart-4: #4cc483;
+  --color-chart-5: #e3b25a;
+
+  /* On a near-black canvas a shadow reads as nothing, so every surface
+     carries a faint light rim instead — that is what separates sections. */
+  --shadow-panel: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 0 0 1px rgb(255 255 255 / 0.05), 0 16px 36px -18px rgb(0 0 0 / 0.9);
+  --shadow-panel-flat: 0 16px 36px -18px rgb(0 0 0 / 0.9);
+  --shadow-nested: 0 1px 0 rgb(255 255 255 / 0.07) inset, 0 0 0 1px rgb(255 255 255 / 0.06), 0 8px 20px -10px rgb(0 0 0 / 0.8);
+  --shadow-raised: 0 1px 0 rgb(255 255 255 / 0.07) inset, 0 0 0 1px rgb(255 255 255 / 0.06), 0 8px 20px -10px rgb(0 0 0 / 0.8);
+  --shadow-pop: 0 1px 0 rgb(255 255 255 / 0.07) inset, 0 0 0 1px rgb(255 255 255 / 0.08), 0 22px 48px -14px rgb(0 0 0 / 0.85);
 }
 
 /* ── Keyframes ── */
@@ -270,33 +335,25 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Both were a blue-to-violet gradient. In this design the accent is flat and
+   used sparingly, and a figure is ink, so they resolve to exactly that. */
 .gradient-text {
-  background: linear-gradient(
-    135deg,
-    var(--color-brand-start),
-    var(--color-brand-end)
-  );
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--color-foreground);
 }
 
 .gradient-brand {
-  background: linear-gradient(
-    135deg,
-    var(--color-brand-start),
-    var(--color-brand-end)
-  );
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
 }
 
 .glass {
-  background: hsl(0 0% 100% / 0.7);
+  background: rgb(255 255 255 / 0.7);
   backdrop-filter: blur(16px) saturate(180%);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
 }
 
 .dark .glass {
-  background: hsl(224 50% 8% / 0.7);
+  background: rgb(22 23 27 / 0.7);
 }
 
 /* ── Scrollbar ── */
@@ -334,9 +391,21 @@
   background: var(--scrollbar-thumb-hover);
 }
 
-/* ── Base ── */
-* {
-  border-color: var(--color-border);
+/* ── Base ──
+   In the base layer, not unlayered. An unlayered rule beats every Tailwind
+   utility whatever its specificity, so `* { border-color }` here used to
+   override every border-colour class in the panel: border-primary,
+   border-destructive and the rest all drew the default grey. */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
+  /* Native checkboxes, radios and ranges take the accent. */
+  :root {
+    accent-color: var(--color-primary);
+  }
 }
 
 body {
@@ -350,3 +419,176 @@ body {
 .stagger-2 { animation-delay: 80ms; }
 .stagger-3 { animation-delay: 160ms; }
 .stagger-4 { animation-delay: 240ms; }
+
+/* ── Design system pieces ── */
+
+/* The data face: uppercase column headers, states, codes. Tabular figures so
+   amounts line up down a column. */
+@utility data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* Scrolls, without a visible bar: the sidebar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Sub-navigation drawn as a tree: a rounded elbow into each child. */
+@layer components {
+  .nav-tree {
+    position: relative;
+  }
+  .nav-tree > li {
+    position: relative;
+    padding-left: 18px;
+  }
+  .nav-tree > li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 12px;
+    height: 50%;
+    border-left: 1px solid var(--color-sidebar-border);
+    border-bottom: 1px solid var(--color-sidebar-border);
+    border-bottom-left-radius: 8px;
+  }
+  .nav-tree > li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    bottom: 0;
+    border-left: 1px solid var(--color-sidebar-border);
+  }
+}
+
+/* ── Folder tabs (components/ui/folder-tabs.tsx) ──
+   One background slides between tabs and flares into the panel below with
+   inverted corners, so the selected tab and its panel read as one shape. */
+@layer components {
+  .folder-tabs {
+    --tab-r: 14px;
+    position: relative;
+    z-index: 1; /* over the panel's top edge, where the two meet */
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    margin-bottom: -1px;
+    padding-right: var(--tab-r);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .folder-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .folder-tab {
+    position: relative;
+    display: grid;
+    flex-shrink: 0;
+    padding: 10px 18px 12px;
+    font-size: 13px;
+    color: var(--color-muted-foreground);
+    border-radius: var(--tab-r) var(--tab-r) 0 0;
+    cursor: pointer;
+    white-space: nowrap;
+    outline: none;
+    transition: color 180ms ease;
+  }
+  .folder-tab > span {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .folder-tab > span[aria-hidden] {
+    visibility: hidden;
+    font-weight: 500;
+  }
+  .folder-tab[data-selected] {
+    color: var(--color-foreground);
+    font-weight: 500;
+  }
+  .folder-tab:hover {
+    color: var(--color-foreground);
+  }
+  .folder-tab:focus-visible > span:last-child {
+    border-radius: 6px;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 30%, transparent);
+  }
+  .folder-tab + .folder-tab::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 13px;
+    bottom: 15px;
+    width: 1px;
+    background: var(--color-input);
+    transition: opacity 180ms ease;
+  }
+  .folder-tab[data-selected]::before,
+  .folder-tab[data-selected] + .folder-tab::before {
+    opacity: 0;
+  }
+  /* First paint, before the slider has measured: no flash of an unselected strip. */
+  .folder-tabs:not([data-ready]) .folder-tab[data-selected] {
+    background: var(--color-card);
+  }
+  .folder-tab-slider {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: -1;
+    background: var(--color-card);
+    border-radius: var(--tab-r) var(--tab-r) 0 0;
+  }
+  .folder-tab-slider[data-animate] {
+    transition:
+      transform 340ms cubic-bezier(0.22, 0.8, 0.24, 1),
+      width 340ms cubic-bezier(0.22, 0.8, 0.24, 1);
+  }
+  .folder-tab-flare {
+    position: absolute;
+    bottom: 0;
+    width: var(--tab-r);
+    height: var(--tab-r);
+    fill: var(--color-card);
+    transition: opacity 200ms ease;
+  }
+  .folder-tab-flare[data-side="left"] {
+    left: calc(var(--tab-r) * -1);
+  }
+  .folder-tab-flare[data-side="right"] {
+    right: calc(var(--tab-r) * -1);
+  }
+  /* Under the first tab the panel's own corner is square: no left flare. */
+  .folder-tab-slider[data-first] .folder-tab-flare[data-side="left"] {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .folder-tab-slider[data-animate],
+    .folder-tab-flare,
+    .folder-tab::before {
+      transition: none;
+    }
+  }
+}
+
+/* A card inside a tabbed panel steps up to a raised tile, as tiles do on any
+   panel. Only cards still on the default `bg-card`: one a page tinted on
+   purpose keeps its colour. Utilities layer and higher specificity, so it
+   beats the card's own bg-card / shadow-panel. */
+@layer utilities {
+  .folder-body [data-slot="card"].bg-card {
+    background-color: var(--color-raised);
+    box-shadow: var(--shadow-nested);
+    border-radius: var(--radius-2xl);
+  }
+}

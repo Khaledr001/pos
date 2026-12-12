@@ -1517,7 +1517,7 @@ export default function SellPage() {
                 aria-label={`Held carts, ${held.length} on hold`}
               >
                 <span className="hidden sm:inline">Held</span>
-                <Badge variant={held.length > 0 ? "default" : "secondary"} className="px-1.5 py-0">
+                <Badge variant={held.length > 0 ? "default" : "secondary"}>
                   {held.length}
                 </Badge>
               </Button>
@@ -2071,7 +2071,7 @@ function CustomerBar({
               <span className="hidden truncate font-normal text-muted-foreground sm:inline">· {customer.company}</span>
             )}
             {customer.creditOnHold && (
-              <Badge variant="destructive" className="shrink-0 px-1.5 py-0 text-[10px]">
+              <Badge variant="destructive" className="shrink-0">
                 Credit on hold
               </Badge>
             )}

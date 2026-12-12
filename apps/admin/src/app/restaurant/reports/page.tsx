@@ -445,7 +445,7 @@ export default function RestaurantReportsPage() {
                     <td className="whitespace-nowrap py-2.5 tabular-nums">{TIME_FMT.format(new Date(e.at))}</td>
                     <td className="py-2.5">
                       <div className="flex flex-wrap items-center gap-1">
-                        <Badge variant={e.kind === "comp" ? "secondary" : "outline"} className="text-[10px]">
+                        <Badge variant={e.kind === "comp" ? "secondary" : "outline"}>
                           {ENTRY_LABEL[e.kind]}
                         </Badge>
                         {e.kind === "void" && !e.sent && <span className="text-[11px]">before sending</span>}

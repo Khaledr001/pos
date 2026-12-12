@@ -284,7 +284,7 @@ export default function PurchasesPage() {
               key={o.id}
               title={<span className="font-mono">{o.poNumber}</span>}
               subtitle={o.supplierName}
-              badge={<Badge variant={STATUS_TONE[o.status]} className="text-[10px] capitalize">{o.status}</Badge>}
+              badge={<Badge variant={STATUS_TONE[o.status]} className="capitalize">{o.status}</Badge>}
               fields={[
                 { label: "Supplier", value: o.supplierName },
                 { label: "Total", value: formatMoney(o.total ?? "0", { currency }), numeric: true },
@@ -354,7 +354,7 @@ export default function PurchasesPage() {
             >
               {orders.map((o) => (
                 <tr key={o.id} className={cn("hover:bg-secondary/30 transition-colors", loading && "opacity-60")}>
-                  <td className="px-4 py-3.5 font-mono font-bold text-primary whitespace-nowrap">{o.poNumber}</td>
+                  <td className="px-4 py-3.5 font-mono font-medium text-foreground whitespace-nowrap">{o.poNumber}</td>
                   <td className="px-4 py-3.5 text-foreground">{o.supplierName}</td>
                   <td className="px-4 py-3.5 text-muted-foreground whitespace-nowrap tabular-nums">
                     {new Date(o.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
@@ -364,7 +364,7 @@ export default function PurchasesPage() {
                   </td>
                   <td className={cn("px-4 py-3.5 font-semibold", numericCell)}>{money(o.total)}</td>
                   <td className="px-4 py-3.5 text-center">
-                    <Badge variant={STATUS_TONE[o.status]} className="text-[10px] capitalize">{o.status}</Badge>
+                    <Badge variant={STATUS_TONE[o.status]} className="capitalize">{o.status}</Badge>
                   </td>
                   <td className="px-4 py-3.5 text-right">
                     <div className="flex items-center justify-end gap-1.5">
@@ -566,7 +566,7 @@ function CreateOrderDialog({
       <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-blue-500 to-indigo-600 text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
               <Package className="h-4 w-4" />
             </div>
             <div>
@@ -837,7 +837,7 @@ function ReceiveDialog({
       <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-emerald-500 to-teal-600 text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
               <PackageCheck className="h-4 w-4" />
             </div>
             <div>

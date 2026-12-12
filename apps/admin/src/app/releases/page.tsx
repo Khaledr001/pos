@@ -133,12 +133,12 @@ export default function ReleasesPage() {
           {state.releases.map((r) => (
             <Card key={r.platform} className="p-5 flex flex-col gap-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-linear-to-br from-blue-500 to-indigo-600 text-white">
+                <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                   <r.icon className="h-5 w-5" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-foreground">{r.platform}</p>
-                  <Badge variant="secondary" className="mt-0.5 font-mono text-[10px]">
+                  <Badge variant="secondary" className="mt-0.5 font-mono">
                     v{r.version}
                   </Badge>
                 </div>

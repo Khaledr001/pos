@@ -3,21 +3,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[11.5px] font-medium capitalize leading-none ring-1 ring-inset transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
   {
     variants: {
       variant: {
-        default:
-          "border-transparent bg-primary text-primary-foreground shadow",
-        secondary:
-          "border-transparent bg-secondary text-secondary-foreground",
-        destructive:
-          "border-transparent bg-destructive text-destructive-foreground shadow",
-        outline: "text-foreground",
-        success:
-          "border-transparent bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
-        warning:
-          "border-transparent bg-amber-500/15 text-amber-600 dark:text-amber-400",
+        /* States are tinted, never solid, so a column of them stays calm. */
+        default: "bg-primary-tint text-primary-text ring-primary/20",
+        secondary: "bg-muted text-muted-foreground ring-input/70",
+        destructive: "bg-danger-tint text-danger ring-danger/20",
+        outline: "bg-raised text-muted-foreground ring-input",
+        success: "bg-success-tint text-success ring-success/20",
+        warning: "bg-warning-tint text-warning ring-warning/25",
       },
     },
     defaultVariants: {

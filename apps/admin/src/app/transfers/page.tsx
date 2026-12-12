@@ -243,7 +243,7 @@ export default function TransfersPage() {
               key={t.id}
               title={<span className="font-mono">{t.transferNumber}</span>}
               subtitle={`${branchLabel(t.fromBranchId)} → ${branchLabel(t.toBranchId)}`}
-              badge={<Badge variant={STATUS_TONE[t.status]} className="text-[10px] capitalize">{t.status}</Badge>}
+              badge={<Badge variant={STATUS_TONE[t.status]} className="capitalize">{t.status}</Badge>}
               fields={[
                 { label: "From", value: branchLabel(t.fromBranchId) },
                 { label: "To", value: branchLabel(t.toBranchId) },
@@ -289,7 +289,7 @@ export default function TransfersPage() {
             >
               {transfers.map((t) => (
                 <tr key={t.id} className={cn("hover:bg-secondary/30 transition-colors", loading && "opacity-60")}>
-                  <td className="px-4 py-3.5 font-mono font-bold text-primary whitespace-nowrap">{t.transferNumber}</td>
+                  <td className="px-4 py-3.5 font-mono font-medium text-foreground whitespace-nowrap">{t.transferNumber}</td>
                   <td className="px-4 py-3.5">
                     <span className="inline-flex items-center gap-1.5 text-foreground">
                       {branchLabel(t.fromBranchId)}
@@ -304,7 +304,7 @@ export default function TransfersPage() {
                     {new Date(t.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
                   </td>
                   <td className="px-4 py-3.5 text-center">
-                    <Badge variant={STATUS_TONE[t.status]} className="text-[10px] capitalize">{t.status}</Badge>
+                    <Badge variant={STATUS_TONE[t.status]} className="capitalize">{t.status}</Badge>
                   </td>
                   <td className="px-4 py-3.5 text-right">
                     {t.status === "requested" && (
@@ -447,7 +447,7 @@ function RequestTransferDialog({
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-blue-500 to-indigo-600 text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
               <Truck className="h-4 w-4" />
             </div>
             <div>

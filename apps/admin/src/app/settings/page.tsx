@@ -155,7 +155,7 @@ export default function SettingsPage() {
           <Card>
             <CardHeader className="pb-4">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-blue-500 to-indigo-600 text-white">
+                <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                   <ShieldCheck className="h-4 w-4" />
                 </div>
                 <div>
@@ -212,7 +212,7 @@ export default function SettingsPage() {
           <Card>
             <CardHeader className="pb-4">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-amber-500 to-orange-600 text-white">
+                <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                   <Coins className="h-4 w-4" />
                 </div>
                 <div>
@@ -270,7 +270,7 @@ export default function SettingsPage() {
           <Card>
             <CardHeader className="pb-4">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-violet-500 to-purple-600 text-white">
+                <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                   <Receipt className="h-4 w-4" />
                 </div>
                 <div>

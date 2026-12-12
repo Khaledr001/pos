@@ -43,7 +43,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-input bg-transparent px-3 py-2 text-xs shadow-xs transition-colors placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 dark:border-zinc-800 dark:bg-zinc-900/50",
+      "flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-input bg-raised px-3 py-2 text-[13px] shadow-[0_1px_2px_rgb(20_22_28/0.04)] transition-[border-color,box-shadow] placeholder:text-faint hover:border-faint focus:outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/20 data-[state=open]:border-primary data-[state=open]:ring-[3px] data-[state=open]:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50 data-placeholder:text-faint [&>span]:line-clamp-1 [&[data-state=open]>svg]:rotate-180",
       className,
     )}
     {...props}
@@ -120,7 +120,7 @@ function SelectBody({
   return (
     <SearchableContext.Provider value={searchable}>
       {searchable && (
-        <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+        <div className="m-1.5 mb-0 flex items-center gap-2 rounded-full bg-sunken px-3 py-1.5">
           <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
           <input
             ref={inputRef}
@@ -151,7 +151,7 @@ function SelectBody({
       <SelectPrimitive.Viewport
         ref={listRef}
         className={cn(
-          "p-1",
+          "p-1.5",
           position === "popper" &&
             "h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width)",
         )}
@@ -181,7 +181,7 @@ const SelectContent = React.forwardRef<
       <SelectPrimitive.Content
         ref={ref}
         className={cn(
-          "relative z-50 max-h-80 min-w-32 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg backdrop-blur-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 dark:border-zinc-800 dark:bg-zinc-900",
+          "relative z-50 max-h-80 min-w-32 overflow-hidden rounded-[14px] bg-popover text-popover-foreground shadow-pop data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
           position === "popper" &&
             "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
           className,
@@ -206,7 +206,7 @@ const SelectLabel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SelectPrimitive.Label
     ref={ref}
-    className={cn("px-2 py-1.5 text-xs font-semibold text-muted-foreground", className)}
+    className={cn("px-2.5 pb-1 pt-2 text-[11.5px] font-medium text-faint", className)}
     {...props}
   />
 ));
@@ -221,8 +221,8 @@ const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex w-full cursor-pointer select-none items-center rounded-lg py-1.5 pl-2 pr-8 text-xs outline-none focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 transition-colors",
-      searchable && "hover:bg-accent hover:text-accent-foreground",
+      "relative flex w-full cursor-pointer select-none items-center rounded-[9px] py-2 pl-2.5 pr-8 text-[13px] outline-none focus:bg-muted focus:text-foreground data-[state=checked]:font-medium data-disabled:pointer-events-none data-disabled:opacity-50 transition-colors",
+      searchable && "hover:bg-muted hover:text-foreground",
       className,
     )}
     onPointerMove={(event) => {
@@ -234,7 +234,7 @@ const SelectItem = React.forwardRef<
   >
     <span className="absolute right-2 flex size-3.5 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
-        <Check className="size-3.5 text-primary" />
+        <Check className="size-3.5 text-primary-text" />
       </SelectPrimitive.ItemIndicator>
     </span>
     <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
@@ -249,7 +249,7 @@ const SelectSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SelectPrimitive.Separator
     ref={ref}
-    className={cn("-mx-1 my-1 h-px bg-muted", className)}
+    className={cn("-mx-1.5 my-1.5 h-px bg-border", className)}
     {...props}
   />
 ));

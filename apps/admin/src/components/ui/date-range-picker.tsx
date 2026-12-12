@@ -362,7 +362,7 @@ export function DateRangePicker({
     // min-w-0: inside a grid or flex parent (a dialog is one) the chip row's
     // natural width would otherwise widen the parent instead of scrolling.
     <div ref={rootRef} className={cn("relative min-w-0", className)}>
-      <div className="flex h-10 items-stretch rounded-lg border border-input bg-secondary/30 shadow-xs focus-within:ring-2 focus-within:ring-ring">
+      <div className="flex h-10 items-stretch rounded-[10px] border border-input bg-raised shadow-[0_1px_2px_rgb(20_22_28/0.04)] transition-[border-color,box-shadow] hover:border-faint focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/20">
         <button
           ref={triggerRef}
           type="button"
@@ -393,7 +393,7 @@ export function DateRangePicker({
       {open && (
         <>
           {layout.mode === "sheet" && (
-            <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/30" onClick={() => close()} />
+            <div aria-hidden="true" className="fixed inset-0 z-40 bg-[rgb(20_22_28/0.25)]" onClick={() => close()} />
           )}
           <div
             ref={panelRef}
@@ -414,17 +414,17 @@ export function DateRangePicker({
                 : undefined
             }
             className={cn(
-              "flex border border-border bg-card text-card-foreground",
+              "flex bg-popover text-popover-foreground shadow-pop",
               layout.mode === "inline" && "mt-2 w-full min-w-0 flex-col overflow-hidden rounded-xl",
               layout.mode === "sheet" &&
-                "fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] flex-col overflow-hidden rounded-t-2xl shadow-2xl",
-              layout.mode === "popover" && "z-50 overflow-y-auto rounded-2xl shadow-2xl",
+                "fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] flex-col overflow-hidden rounded-t-panel",
+              layout.mode === "popover" && "z-50 overflow-y-auto rounded-panel",
             )}
           >
             {/* Quick select — a column beside the calendar, or a row of chips above it. */}
             <div
               className={cn(
-                "shrink-0 border-border bg-secondary/40",
+                "shrink-0 border-border bg-card",
                 layout.mode === "popover" ? "w-40 border-r py-4" : "border-b",
               )}
             >

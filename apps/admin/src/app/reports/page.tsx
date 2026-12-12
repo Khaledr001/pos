@@ -249,7 +249,7 @@ export default function ReportsPage() {
                 <CardTitle className="text-base">Top Performing Products</CardTitle>
                 <CardDescription className="text-xs mt-1">Highest revenue in the selected range</CardDescription>
               </div>
-              <Badge variant="secondary" className="text-[10px]">Ranked by Revenue</Badge>
+              <Badge variant="secondary">Ranked by Revenue</Badge>
             </div>
           </CardHeader>
           <CardContent>
@@ -292,7 +292,7 @@ export default function ReportsPage() {
                 <CardTitle className="text-base">Inventory Health & Cost Analysis</CardTitle>
                 <CardDescription className="text-xs mt-1">Real-time valuation vs stock risk metrics</CardDescription>
               </div>
-              <Badge variant="outline" className="text-[10px]">Real-time DB</Badge>
+              <Badge variant="outline">Real-time DB</Badge>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -305,7 +305,7 @@ export default function ReportsPage() {
               </div>
               <div className="flex justify-between items-center text-xs">
                 <span className="text-muted-foreground">Low Stock Warnings</span>
-                <Badge variant="warning" className="text-[10px]">
+                <Badge variant="warning">
                   {loading ? "—" : `${invSummary?.lowStock.length ?? 0} Products below reorder level`}
                 </Badge>
               </div>

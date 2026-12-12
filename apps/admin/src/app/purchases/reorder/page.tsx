@@ -390,7 +390,7 @@ export default function ReorderPage() {
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
                   <span>
                     Draft{" "}
-                    <Link href={`/purchases?q=${encodeURIComponent(r.poNumber ?? "")}`} className="font-mono font-semibold text-primary underline underline-offset-2">
+                    <Link href={`/purchases?q=${encodeURIComponent(r.poNumber ?? "")}`} className="font-mono font-semibold text-foreground underline underline-offset-2">
                       {r.poNumber}
                     </Link>{" "}
                     raised for {supplierName(r.supplierId)}.

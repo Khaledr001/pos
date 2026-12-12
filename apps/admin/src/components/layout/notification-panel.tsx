@@ -107,18 +107,18 @@ export function NotificationPanel() {
         <Button
           variant="ghost"
           size="icon"
-          className="relative h-9 w-9 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors shrink-0"
+          className="relative h-10 w-10 rounded-full bg-raised text-muted-foreground shadow-raised hover:bg-raised hover:text-foreground transition-colors shrink-0 [&_svg]:size-[18px]"
           aria-label={total > 0 ? `Notifications, ${total} unread` : "Notifications"}
         >
           <Bell className="h-4 w-4" />
           {total > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full gradient-brand px-1 text-[9px] font-bold text-white ring-2 ring-background">
+            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-white ring-2 ring-raised">
               {badgeLabel}
             </span>
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80 p-2 shadow-xl rounded-xl border border-border">
+      <DropdownMenuContent align="end" className="w-80 p-2">
         <div className="flex items-center justify-between px-1 py-1">
           <span className="text-xs font-semibold text-foreground">Notifications</span>
           {total > 0 && (

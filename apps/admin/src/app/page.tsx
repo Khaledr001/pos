@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   CheckCircle2,
   Cpu,
-  Sparkles,
 } from "lucide-react";
 import { Money, calculateDocument } from "@devsfleet/shared-utils";
 import { DEFAULT_TENANT_SETTINGS } from "@devsfleet/shared-types";
@@ -159,52 +158,33 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      {/* ═══ Welcome Banner ═══ */}
-      <div className="relative overflow-hidden rounded-2xl gradient-brand p-8 text-white shadow-xl shadow-primary/20">
-        {/* Decorative elements */}
-        <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white/10 -translate-y-1/2 translate-x-1/3 blur-2xl" />
-        <div className="absolute bottom-0 left-1/3 w-48 h-48 rounded-full bg-white/5 translate-y-1/2 blur-xl" />
+      {/* ═══ Welcome ═══
+          A title on the canvas like every other screen, not a coloured banner:
+          the figures below are what the page is for. */}
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div>
+          <p className="text-[13px] text-muted-foreground">Business overview</p>
+          <h1 className="mt-1 text-2xl font-semibold">
+            Welcome back, {user?.name || "Store Owner"}
+          </h1>
+          <p className="mt-1 max-w-lg text-sm text-muted-foreground">
+            Here's what's happening across your branches today.
+          </p>
+        </div>
 
-        <div className="relative flex flex-col justify-between gap-4 md:flex-row md:items-center">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <Sparkles className="h-5 w-5 text-white/80" />
-              <span className="text-xs font-medium text-white/70 uppercase tracking-wider">
-                Business Overview
-              </span>
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight">
-              Welcome back, {user?.name || "Store Owner"}
-            </h1>
-            <p className="mt-1 text-sm text-white/70 max-w-lg">
-              Here's what's happening across your branches in the UAE today.
-              Everything is running smoothly.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Button
-              variant="secondary"
-              size="sm"
-              asChild
-              className="bg-white/15 text-white border-white/20 hover:bg-white/25 backdrop-blur-sm"
-            >
-              <Link href="/branches">
-                <GitBranch className="h-4 w-4" />
-                Manage Branches
-              </Link>
-            </Button>
-            <Button
-              size="sm"
-              asChild
-              className="bg-white text-primary hover:bg-white/90 shadow-lg"
-            >
-              <Link href="/products">
-                <Plus className="h-4 w-4" />
-                New Product
-              </Link>
-            </Button>
-          </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" asChild>
+            <Link href="/branches">
+              <GitBranch className="h-4 w-4" />
+              Manage branches
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link href="/products">
+              <Plus className="h-4 w-4" />
+              New product
+            </Link>
+          </Button>
         </div>
       </div>
 
@@ -218,19 +198,18 @@ export default function DashboardPage() {
             <Card
               key={kpi.label}
               className={cn(
-                "group hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 animate-fade-in-up border-border/50",
+                "group animate-fade-in-up",
                 `stagger-${i + 1}`,
               )}
             >
               <CardContent className="p-5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground">
+                  <span className="text-[13px] text-muted-foreground">
                     {kpi.label}
                   </span>
                   <div
                     className={cn(
-                      "flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br text-white shadow-sm transition-transform duration-300 group-hover:scale-110",
-                      kpi.gradient,
+                      "flex h-9 w-9 items-center justify-center rounded-[10px] bg-raised text-muted-foreground shadow-raised",
                     )}
                   >
                     <Icon className="h-4 w-4" />
@@ -240,13 +219,12 @@ export default function DashboardPage() {
                   {isLoading ? (
                     <div className="h-8 w-16 rounded-lg bg-muted animate-pulse" />
                   ) : (
-                    <span className="tabular text-2xl font-bold text-foreground">
+                    <span className="tabular text-[28px] font-semibold leading-none text-foreground">
                       {value.toLocaleString()}
                     </span>
                   )}
                   <Badge
                     variant={kpi.changeType === "positive" ? "success" : "secondary"}
-                    className="text-[10px] px-1.5 py-0"
                   >
                     {kpi.change}
                   </Badge>
@@ -368,7 +346,7 @@ export default function DashboardPage() {
           <Card className="overflow-hidden">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-blue-500 to-indigo-600 text-white">
+                <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                   <Cpu className="h-4 w-4" />
                 </div>
                 <div>
@@ -389,13 +367,13 @@ export default function DashboardPage() {
                       Sample Subtotal (3 Lines)
                     </dt>
                     <dd className="font-mono font-semibold text-foreground">
-                      AED {calcDemo.subtotal}
+                      AED {Money.toDecimalString(calcDemo.subtotal, 2)}
                     </dd>
                   </div>
                   <div className="flex justify-between">
                     <dt className="text-muted-foreground">UAE VAT (5%)</dt>
                     <dd className="font-mono font-semibold text-foreground">
-                      AED {calcDemo.taxAmount}
+                      AED {Money.toDecimalString(calcDemo.taxAmount, 2)}
                     </dd>
                   </div>
                   <Separator />
@@ -403,8 +381,8 @@ export default function DashboardPage() {
                     <dt className="font-semibold text-foreground">
                       Total Document
                     </dt>
-                    <dd className="font-mono font-bold gradient-text text-base">
-                      AED {calcDemo.total}
+                    <dd className="data text-base font-semibold text-foreground">
+                      AED {Money.toDecimalString(calcDemo.total, 2)}
                     </dd>
                   </div>
                 </dl>
@@ -422,7 +400,7 @@ export default function DashboardPage() {
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-emerald-500 to-teal-600 text-white">
+                <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
                   <ShieldCheck className="h-4 w-4" />
                 </div>
                 <CardTitle className="text-sm">
