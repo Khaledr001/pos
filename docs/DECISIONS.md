@@ -677,8 +677,8 @@ defaults-free base — keep them that way.
   a table, not one merged into another. Food cost is the cost each sale
   snapshotted; a dish returned and scrapped keeps its cost (it was cooked), a
   restocked one gives it back. It needs `report:financial`, the rest
-  `report:read`. Days are the tenant's (`locale.timezone`); the older retail
-  reports still group by UTC date.
+  `report:read`. Days are the tenant's (`locale.timezone`), in these and in
+  the retail reports alike (`common/db/report-window.ts`).
 
 ---
 

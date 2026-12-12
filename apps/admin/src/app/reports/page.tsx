@@ -10,6 +10,7 @@ import {
   Layers,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { useTenantSettings } from "@/lib/tenant-settings";
 import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -49,9 +50,16 @@ interface InventorySummary {
 const RANGES = { "7d": 6, "30d": 29, "90d": 89 } as const;
 type RangeKey = keyof typeof RANGES;
 
-function isoDaysAgo(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - days);
+/**
+ * A calendar date `days` before today at the business. Not `toISOString()`,
+ * which is UTC: in Dubai that is still yesterday until 04:00, and "the last
+ * 7 days" would leave out this morning's trading.
+ */
+function isoDaysAgo(days: number, timeZone: string): string {
+  // en-CA formats as YYYY-MM-DD.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - days);
   return d.toISOString().slice(0, 10);
 }
 
@@ -61,6 +69,7 @@ function money(value: string | undefined): string {
 
 export default function ReportsPage() {
   const { tokens } = useAuth();
+  const timeZone = useTenantSettings().locale.timezone;
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -74,8 +83,8 @@ export default function ReportsPage() {
     setLoading(true);
     setError(null);
 
-    const to = isoDaysAgo(0);
-    const from = isoDaysAgo(RANGES[dateRange]);
+    const to = isoDaysAgo(0, timeZone);
+    const from = isoDaysAgo(RANGES[dateRange], timeZone);
 
     try {
       const [finRes, topRes, invRes] = await Promise.allSettled([
@@ -98,7 +107,7 @@ export default function ReportsPage() {
     } finally {
       setLoading(false);
     }
-  }, [tokens, dateRange]);
+  }, [tokens, dateRange, timeZone]);
 
   useEffect(() => {
     fetchReports();

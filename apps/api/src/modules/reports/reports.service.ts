@@ -2,6 +2,8 @@ import { and, eq, schema, sql } from "@devsfleet/db";
 import { Money } from "@devsfleet/shared-utils";
 import { Injectable } from "@nestjs/common";
 import { assertBranchInScope, branchFilter } from "../../common/context/branch-scope.js";
+import { localDateRange } from "../../common/db/list-query.js";
+import { reportWindow, tenantTimeZone } from "../../common/db/report-window.js";
 import { TenantDatabase } from "../../database/tenant-database.service.js";
 import type { InventoryReportDto, ReportRangeDto, TopProductsDto } from "./dto.js";
 
@@ -47,10 +49,11 @@ export class ReportsService {
   /** Sales, day by day, with the tender split beneath. */
   async sales(query: ReportRangeDto): Promise<unknown> {
     if (query.branchId) assertBranchInScope(query.branchId);
-    const { from, to } = window(query);
 
     return this.db.run(async (tx) => {
-      const scope = this.saleScope(query.branchId, from, to);
+      const timeZone = await tenantTimeZone(tx);
+      const { from, to } = reportWindow(query, timeZone);
+      const scope = this.saleScope(query.branchId, from, to, timeZone);
 
       const [summary] = await tx
         .select({
@@ -68,14 +71,17 @@ export class ReportsService {
 
       const daily = await tx
         .select({
-          date: sql<string>`(${schema.sales.occurredAt} AT TIME ZONE 'UTC')::date::text`,
+          // The business's day, so a sale at 01:00 in Dubai is not filed under the day before.
+          date: sql<string>`(${schema.sales.occurredAt} AT TIME ZONE ${timeZone})::date::text`,
           saleCount: sql<number>`count(*)::int`,
           total: sql<string>`coalesce(sum(${schema.sales.total}), 0)::text`,
         })
         .from(schema.sales)
         .where(scope)
-        .groupBy(sql`(${schema.sales.occurredAt} AT TIME ZONE 'UTC')::date`)
-        .orderBy(sql`(${schema.sales.occurredAt} AT TIME ZONE 'UTC')::date`);
+        // By position: the zone is a bound parameter, and Postgres won't match
+        // a GROUP BY expression to a SELECT one whose parameters are numbered differently.
+        .groupBy(sql`1`)
+        .orderBy(sql`1`);
 
       const tender = await tx
         .select({
@@ -89,7 +95,7 @@ export class ReportsService {
         .where(
           and(
             branchFilter(schema.payments.branchId, query.branchId),
-            sql`(${schema.payments.occurredAt} AT TIME ZONE 'UTC')::date BETWEEN ${from}::date AND ${to}::date`,
+            localDateRange(schema.payments.occurredAt, { from, to }, timeZone),
           ),
         )
         .groupBy(schema.payments.method);
@@ -106,9 +112,10 @@ export class ReportsService {
    */
   async topProducts(query: TopProductsDto): Promise<unknown> {
     if (query.branchId) assertBranchInScope(query.branchId);
-    const { from, to } = window(query);
 
     return this.db.run(async (tx) => {
+      const timeZone = await tenantTimeZone(tx);
+      const { from, to } = reportWindow(query, timeZone);
       const orderBy =
         query.by === "quantity"
           ? sql`sum(${BASE_QUANTITY}) DESC`
@@ -129,7 +136,7 @@ export class ReportsService {
         })
         .from(schema.saleItems)
         .innerJoin(schema.sales, eq(schema.saleItems.saleId, schema.sales.id))
-        .where(this.saleScope(query.branchId, from, to))
+        .where(this.saleScope(query.branchId, from, to, timeZone))
         .groupBy(
           schema.saleItems.variantId,
           schema.saleItems.productSku,
@@ -209,9 +216,10 @@ export class ReportsService {
    */
   async financial(query: ReportRangeDto): Promise<unknown> {
     if (query.branchId) assertBranchInScope(query.branchId);
-    const { from, to } = window(query);
 
     return this.db.run(async (tx) => {
+      const timeZone = await tenantTimeZone(tx);
+      const { from, to } = reportWindow(query, timeZone);
       const [trading] = await tx
         .select({
           revenue: sql<string>`coalesce(sum(${schema.saleItems.lineSubtotal}), 0)::text`,
@@ -232,7 +240,7 @@ export class ReportsService {
         })
         .from(schema.saleItems)
         .innerJoin(schema.sales, eq(schema.saleItems.saleId, schema.sales.id))
-        .where(this.saleScope(query.branchId, from, to));
+        .where(this.saleScope(query.branchId, from, to, timeZone));
 
       const [expenses] = await tx
         .select({
@@ -277,39 +285,19 @@ export class ReportsService {
    * The window every sales figure shares.
    *
    * `occurredAt`, not `createdAt`: a sale rung up offline at 11pm and synced at
-   * 7am belongs to the day it was made. Voided sales are excluded everywhere —
+   * 7am belongs to the day it was made — the business's day, in its own time
+   * zone, so Dubai's trading after local midnight isn't filed under the day
+   * before as it would be in UTC. Voided sales are excluded everywhere —
    * they stay in the table for the audit trail, and counting them would inflate
    * whichever day they were voided from.
    */
-  private saleScope(branchId: string | undefined, from: string, to: string) {
+  private saleScope(branchId: string | undefined, from: string, to: string, timeZone: string) {
     return and(
       branchFilter(schema.sales.branchId, branchId),
-      sql`(${schema.sales.occurredAt} AT TIME ZONE 'UTC')::date BETWEEN ${from}::date AND ${to}::date`,
+      localDateRange(schema.sales.occurredAt, { from, to }, timeZone),
       sql`${schema.sales.status} <> 'voided'`,
     );
   }
-}
-
-/** Defaults to the last 30 days — the range a manager means by "recently". */
-function window(query: { from?: string; to?: string }): { from: string; to: string } {
-  const to = query.to ?? isoToday();
-  const from = query.from ?? shiftDays(to, -29);
-  return { from, to };
-}
-
-function isoToday(): string {
-  const now = new Date();
-  return [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0"),
-  ].join("-");
-}
-
-function shiftDays(date: string, days: number): string {
-  const shifted = new Date(`${date}T00:00:00Z`);
-  shifted.setUTCDate(shifted.getUTCDate() + days);
-  return shifted.toISOString().slice(0, 10);
 }
 
 /**

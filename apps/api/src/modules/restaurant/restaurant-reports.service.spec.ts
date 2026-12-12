@@ -1,24 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { perEach, reportWindow, shareOf, turnsPerTablePerDay } from "./restaurant-reports.service.js";
-
-describe("the days a restaurant report covers", () => {
-  it("defaults to the last 30 days ending today at the business, not on the server", () => {
-    // 22:30 UTC on the 10th is already 02:30 on the 11th in Dubai.
-    const now = new Date("2026-12-10T22:30:00Z");
-    expect(reportWindow({}, "Asia/Dubai", now)).toEqual({ from: "2026-11-12", to: "2026-12-11", days: 30 });
-    expect(reportWindow({}, "UTC", now).to).toBe("2026-12-10");
-  });
-
-  it("counts both ends", () => {
-    expect(reportWindow({ from: "2026-12-01", to: "2026-12-01" }, "Asia/Dubai").days).toBe(1);
-    expect(reportWindow({ from: "2026-02-01", to: "2026-03-01" }, "Asia/Dubai").days).toBe(29);
-  });
-
-  it("refuses a window that runs backwards or past a year", () => {
-    expect(() => reportWindow({ from: "2026-12-02", to: "2026-12-01" }, "UTC")).toThrow(/start date/);
-    expect(() => reportWindow({ from: "2025-01-01", to: "2026-12-31" }, "UTC")).toThrow(/366 days/);
-  });
-});
+import { perEach, shareOf, turnsPerTablePerDay } from "./restaurant-reports.service.js";
 
 describe("table turns", () => {
   it("is seatings per table per day", () => {
