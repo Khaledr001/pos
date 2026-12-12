@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { ShieldCheck, Coins, Save, CheckCircle2, AlertCircle, Receipt } from "lucide-react";
-import type { TenantSettings } from "@devsfleet/shared-types";
+import { hasPermission, type Permission, type TenantSettings } from "@devsfleet/shared-types";
 import { DEFAULT_TENANT_SETTINGS } from "@devsfleet/shared-types";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api-client";
@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import Link from "next/link";
 import { isValidTrn } from "@/lib/einvoice";
+import { BusinessTypeCard } from "./business-type";
 
 interface TenantResponse {
   id: string;
@@ -21,7 +22,8 @@ interface TenantResponse {
 }
 
 export default function SettingsPage() {
-  const { tokens } = useAuth();
+  const { tokens, user } = useAuth();
+  const canWrite = hasPermission((user?.permissions ?? []) as Permission[], "settings:write");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -126,11 +128,13 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">Tenant Settings</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">Business &amp; tax</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Configure your business profile, taxation, and sales policy.
+          What kind of business you run, your profile, tax and sales policy.
         </p>
       </div>
+
+      <BusinessTypeCard canWrite={canWrite} />
 
       {saved && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-600 dark:text-emerald-400 animate-fade-in-up">

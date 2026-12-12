@@ -74,12 +74,10 @@ export default function RestaurantSettingsPage() {
     setError(null);
     try {
       const next = await api.patch<RestaurantSettingsView>("/restaurant/settings", {
-        enabled: form.enabled,
         orderTypes: form.orderTypes,
         defaultOrderType: form.defaultOrderType,
         serviceCharge: { ...form.serviceCharge, percent },
         tipsEnabled: form.tipsEnabled,
-        retailTools: form.retailTools,
       });
       apply(next);
       setSaved(true);
@@ -106,8 +104,8 @@ export default function RestaurantSettingsPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground">Restaurant</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Order types, dish options, a service charge and tips at the till. Switching it off hides it again and keeps
-          everything you set up.
+          Order types, the service charge and tips at the till. Whether this business is a restaurant is chosen
+          under Business type, on the Business &amp; tax tab.
         </p>
       </div>
 
@@ -126,8 +124,19 @@ export default function RestaurantSettingsPage() {
 
       {view && !view.planIncludes ? (
         <Card>
-          <CardContent className="py-6 text-sm text-muted-foreground">
+          <CardContent className="pt-6 text-sm text-muted-foreground">
             Your plan doesn&rsquo;t include the restaurant module. Upgrade to Pro to switch it on.
+          </CardContent>
+        </Card>
+      ) : view && !view.active ? (
+        // Switched on from one place only: the business type in Settings.
+        <Card>
+          <CardContent className="pt-6 text-sm text-muted-foreground">
+            This business is set up as a shop.{" "}
+            <Link href="/settings" className="font-medium text-primary-text hover:underline">
+              Choose a restaurant business type on the Business &amp; tax tab
+            </Link>{" "}
+            to use these options.
           </CardContent>
         </Card>
       ) : form ? (
@@ -139,25 +148,12 @@ export default function RestaurantSettingsPage() {
                   <UtensilsCrossed className="h-4 w-4" />
                 </div>
                 <div>
-                  <CardTitle className="text-sm">Restaurant mode</CardTitle>
-                  <CardDescription className="text-[11px]">
-                    {view?.active ? "On. The tills show order types, options and the service charge." : "Off. The tills work as a shop."}
-                  </CardDescription>
+                  <CardTitle className="text-sm">At the till</CardTitle>
+                  <CardDescription className="text-[11px]">Order types and tips every till offers.</CardDescription>
                 </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-5">
-              <label className="flex items-center gap-2.5 text-sm font-medium">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4"
-                  checked={form.enabled}
-                  disabled={disabled}
-                  onChange={(e) => patch({ enabled: e.target.checked })}
-                />
-                Use restaurant mode
-              </label>
-
               <fieldset disabled={disabled} className="space-y-2">
                 <legend className="mb-1.5 text-xs font-medium text-foreground">Order types the till offers</legend>
                 <div className="flex flex-wrap gap-4">
@@ -211,21 +207,6 @@ export default function RestaurantSettingsPage() {
                 A tip is paid on top of the bill, carries no VAT and isn&rsquo;t counted as sales. Cash tips are counted in the drawer.
               </p>
 
-              <label className="flex items-center gap-2.5 text-sm">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4"
-                  checked={form.retailTools}
-                  disabled={disabled}
-                  onChange={(e) => patch({ retailTools: e.target.checked })}
-                />
-                We also run a shop: keep the retail tools
-              </label>
-              <p className="-mt-3 pl-6.5 text-[11px] text-muted-foreground">
-                Off: quotations, serial numbers, brands, image review, trade accounts, website quotes and stock alerts, and parcel
-                couriers are hidden from the menus and the tills, and products are called menu items. Nothing is deleted;
-                tick this to bring them back.
-              </p>
             </CardContent>
           </Card>
 

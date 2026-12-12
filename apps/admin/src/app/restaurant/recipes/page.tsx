@@ -1,5 +1,6 @@
 "use client";
 
+import { Segmented } from "@/components/ui/segmented";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertCircle, CheckCircle2, CookingPot, Plus, Save, Search, Trash2, X } from "lucide-react";
 import { Money } from "@devsfleet/shared-utils";
@@ -194,20 +195,16 @@ export default function RecipesPage() {
 
       <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
         <Card className="flex max-h-[calc(100vh-14rem)] flex-col gap-3 p-4">
-          <div role="tablist" aria-label="Recipe for" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-            {(["dish", "option"] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={kind === k}
-                onClick={() => setKind(k)}
-                className={cn("cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium", kind === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
-              >
-                {k === "dish" ? "Dishes" : "Options"}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Recipe for"
+            value={kind}
+            onChange={setKind}
+            className="grid grid-cols-2"
+            options={[
+              { value: "dish", label: "Dishes" },
+              { value: "option", label: "Options" },
+            ]}
+          />
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input aria-label="Find a dish or option" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={kind === "dish" ? "Find a dish" : "Find an option"} className="pl-8" />

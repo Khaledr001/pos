@@ -2,12 +2,11 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Store, Lock, Mail, ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { LoginShowcase } from "./showcase";
 
 /**
  * Where to land after signing in.
@@ -26,6 +25,13 @@ function nextPath(): string {
   return next?.startsWith("/") && !next.startsWith("//") ? next : "/";
 }
 
+/**
+ * Sign-in: the form on a white panel, and what the platform does beside it.
+ *
+ * No "Sign in with Google", no "Sign up" and no reset link: staff accounts
+ * are created by an administrator, and there is no self-service reset — a
+ * button that leads nowhere is worse than none.
+ */
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
@@ -41,6 +47,7 @@ export default function LoginPage() {
    */
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,97 +60,106 @@ export default function LoginPage() {
       await login(email, password);
       router.push(nextPath());
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to authenticate. Please check your credentials.",
-      );
+      setError(err instanceof Error ? err.message : "Couldn't sign you in. Check your email and password.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center px-4 py-12 overflow-hidden bg-background">
-      {/* ── Animated Background ── */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -top-1/2 -left-1/4 w-[800px] h-[800px] rounded-full bg-primary/5 blur-3xl animate-float" />
-        <div className="absolute -bottom-1/3 -right-1/4 w-[600px] h-[600px] rounded-full bg-violet-500/5 blur-3xl animate-float" style={{ animationDelay: "3s" }} />
-        <div className="absolute top-1/4 right-1/3 w-[400px] h-[400px] rounded-full bg-emerald-500/5 blur-3xl animate-float" style={{ animationDelay: "1.5s" }} />
-      </div>
+    <div className="min-h-dvh bg-background p-3 sm:p-4 lg:grid lg:grid-cols-[minmax(440px,5fr)_7fr] lg:gap-4">
+      <main className="flex min-h-[calc(100dvh-1.5rem)] flex-col rounded-panel bg-card px-6 py-8 shadow-panel sm:min-h-[calc(100dvh-2rem)] sm:px-10">
+        <div className="mx-auto flex w-full max-w-[360px] flex-1 flex-col justify-center animate-fade-in-up">
+          <div className="text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-raised text-foreground shadow-raised">
+              <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
+                <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                <path d="M12 3v18M3 12h18M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.1" opacity=".45" />
+                <circle cx="12" cy="12" r="2.6" fill="var(--color-primary)" />
+              </svg>
+            </span>
+            <h1 className="mt-5 text-balance text-[26px] font-semibold leading-tight tracking-tight text-foreground">
+              Welcome back to DevsFleet
+            </h1>
+            <p className="mt-2 text-balance text-sm text-muted-foreground">Sign in to manage your branches, stock and sales.</p>
+          </div>
 
-      <div className="relative w-full max-w-md animate-fade-in-up">
-        <Card className="border-border/50 shadow-2xl shadow-primary/5 backdrop-blur-sm">
-          <CardContent className="p-8 space-y-6">
-            {/* ── Header ── */}
-            <div className="text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl gradient-brand text-white shadow-lg shadow-primary/30">
-                <Store className="h-7 w-7" />
-              </div>
-              <h2 className="mt-5 text-2xl font-bold tracking-tight text-foreground">
-                Sign in to DevsFleet
-              </h2>
-              <p className="mt-1.5 text-sm text-muted-foreground">
-                Multi-Tenant Business Platform · Admin Console
-              </p>
-            </div>
-
-            {/* ── Error ── */}
+          <form onSubmit={handleSubmit} className="mt-9 space-y-4">
             {error && (
-              <div className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
-                <AlertCircle className="h-4 w-4 shrink-0" />
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl bg-danger-tint px-3 py-2.5 text-[13px] text-danger ring-1 ring-inset ring-danger/20"
+              >
+                <AlertCircle className="mt-px h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
 
-            {/* ── Form ── */}
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@devsfleet.com"
-                    className="pl-10 h-10"
-                  />
-                </div>
-              </div>
+            <div>
+              <label htmlFor="login-email" className="mb-1.5 block text-[13px] font-medium text-foreground">
+                Email
+              </label>
+              <Input
+                id="login-email"
+                type="email"
+                autoComplete="username"
+                autoFocus
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@company.com"
+                aria-invalid={error ? true : undefined}
+                className="h-11"
+              />
+            </div>
 
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1.5">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••••••"
-                    className="pl-10 h-10"
-                  />
-                </div>
+            <div>
+              <label htmlFor="login-password" className="mb-1.5 block text-[13px] font-medium text-foreground">
+                Password
+              </label>
+              <div className="relative">
+                <Input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  aria-invalid={error ? true : undefined}
+                  className="h-11 pr-11"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  aria-controls="login-password"
+                  className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
+              <p className="mt-2 text-right text-[12px] text-muted-foreground">
+                Forgot it? Ask an administrator to set a new one.
+              </p>
+            </div>
 
-              <Button
-                type="submit"
-                disabled={loading}
-                className="w-full h-11 text-sm font-semibold gradient-brand border-0 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 transition-all duration-300"
-              >
-                <span>{loading ? "Authenticating..." : "Sign In to Admin"}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
+            <Button type="submit" disabled={loading} className="mt-2 h-11 w-full rounded-full text-sm font-semibold">
+              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {loading ? "Signing in…" : "Sign in"}
+            </Button>
+          </form>
+        </div>
+
+        <p className="mt-8 text-center text-[12px] text-faint">
+          Cashiers sign in at the till with their PIN, not here.
+        </p>
+      </main>
+
+      <aside className="hidden lg:block">
+        <LoginShowcase />
+      </aside>
     </div>
   );
 }

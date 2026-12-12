@@ -592,3 +592,78 @@ body {
     border-radius: var(--radius-2xl);
   }
 }
+
+/* ── Sign-in showcase (app/login/showcase.tsx) ──
+   One looping motion per scene, all transform/opacity/dash offsets, and all of
+   it stopped for anyone who asks for less motion. */
+@layer components {
+  .login-stage { isolation: isolate; }
+  .login-stage::before {
+    /* A faint layout grid behind the scenes, fading out to the edges. */
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, color-mix(in oklab, var(--color-foreground) 5%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in oklab, var(--color-foreground) 5%, transparent) 1px, transparent 1px);
+    background-size: 56px 56px;
+    background-position: center;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 45%, transparent 100%);
+  }
+  .login-enter { animation: login-enter 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+  /* Dashes flowing toward the hub: the paths are drawn from node to hub. */
+  .login-wire {
+    stroke: color-mix(in oklab, var(--color-foreground) 22%, transparent);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-dasharray: 2 6;
+    animation: login-flow 1.2s linear infinite;
+  }
+  .login-node { animation: login-node 6.6s ease-in-out infinite; }
+
+  .login-orb {
+    background: radial-gradient(circle at 35% 30%, #fff 0 6%, color-mix(in oklab, var(--color-primary) 55%, #ff7ab8) 40%, var(--color-primary) 100%);
+    box-shadow: 0 10px 30px -6px color-mix(in oklab, var(--color-primary) 60%, transparent);
+    animation: login-breathe 3.2s ease-in-out infinite;
+  }
+  .login-orb-halo {
+    background: radial-gradient(circle, color-mix(in oklab, var(--color-primary) 18%, transparent) 0 55%, transparent 72%);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-primary) 18%, transparent);
+    animation: login-breathe 3.2s ease-in-out infinite reverse;
+  }
+  .login-pill-track {
+    mask-image: linear-gradient(to right, transparent 2%, #000 30%, #000 70%, transparent 98%);
+  }
+  .login-spin { animation: login-spin 1.4s linear infinite; }
+  .login-progress { animation: login-progress 2.8s ease-in-out infinite; }
+  .login-line { animation: login-enter 0.5s ease-out both; }
+}
+
+@keyframes login-enter {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+/* One node at a time takes the accent ring: the place a change is going to. */
+@keyframes login-node {
+  0%, 12%, 100% { box-shadow: var(--shadow-raised); color: var(--color-muted-foreground); }
+  4%, 9% { box-shadow: var(--shadow-raised), 0 0 0 2px var(--color-raised), 0 0 0 4px var(--color-primary); color: var(--color-primary); }
+}
+@keyframes login-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes login-spin { to { transform: rotate(360deg); } }
+@keyframes login-flow { to { stroke-dashoffset: -16; } }
+@keyframes login-progress {
+  0% { width: 0; opacity: 1; }
+  80% { width: calc(100% - 3rem); opacity: 1; }
+  100% { width: calc(100% - 3rem); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-enter, .login-line, .login-node, .login-wire, .login-orb, .login-orb-halo, .login-spin, .login-progress { animation: none; }
+  .login-progress { width: 60%; }
+}

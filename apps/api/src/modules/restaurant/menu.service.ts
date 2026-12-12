@@ -216,7 +216,7 @@ export class MenuService {
 export async function assertActive(tx: Transaction): Promise<void> {
   const tenant = await tx.query.tenants.findFirst({ columns: { settings: true } });
   if (!restaurantActive(resolveTenantSettings(tenant?.settings), RequestContext.requireUser().planId)) {
-    throw new AppError(ERROR_CODES.RESTAURANT_NOT_ENABLED, "Switch on the restaurant module in Settings first.");
+    throw new AppError(ERROR_CODES.RESTAURANT_NOT_ENABLED, "This business is set up as a shop. Choose a restaurant business type in Settings first.");
   }
 }
 

@@ -13,6 +13,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useTenantSettings } from "@/lib/tenant-settings";
 import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
+import { Segmented } from "@/components/ui/segmented";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -127,20 +128,15 @@ export default function ReportsPage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1 bg-secondary/50 p-1 rounded-lg border border-border">
-            {(Object.keys(RANGES) as RangeKey[]).map((r) => (
-              <button
-                key={r}
-                onClick={() => setDateRange(r)}
-                className={cn(
-                  "px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
-                  dateRange === r ? "bg-background shadow-xs text-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {r === "7d" ? "Last 7 Days" : r === "30d" ? "Last 30 Days" : "Last 90 Days"}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Report period"
+            value={dateRange}
+            onChange={setDateRange}
+            options={(Object.keys(RANGES) as RangeKey[]).map((r) => ({
+              value: r,
+              label: r === "7d" ? "Last 7 days" : r === "30d" ? "Last 30 days" : "Last 90 days",
+            }))}
+          />
           <Button variant="outline" size="sm" onClick={fetchReports} disabled={loading}>
             <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
             Refresh

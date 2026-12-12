@@ -50,8 +50,6 @@ import {
   Percent,
   ListRestart,
   FileCheck2,
-  ReceiptText,
-  UtensilsCrossed,
   ListChecks,
   ChefHat,
   CookingPot,
@@ -107,6 +105,7 @@ type SubItem = {
   permission?: Permission;
   /** See NavItem. */
   retail?: true;
+  feature?: NavItem["feature"];
   restaurantLabel?: string;
 };
 
@@ -131,11 +130,10 @@ type NavItem = {
    */
   exact?: boolean;
   /**
-   * Shown only for a tenant with the restaurant module: `restaurant` once it is
-   * switched on, `restaurant-plan` whenever the plan includes it (the switch
-   * itself). A retail business sees neither.
+   * Shown only once the business type includes a restaurant (Settings →
+   * Business type). A shop never sees it.
    */
-  feature?: "restaurant" | "restaurant-plan";
+  feature?: "restaurant";
   /**
    * A retail-only tool, hidden from a business that runs as a restaurant only
    * (`isRestaurantOnly`). Presentation, not a control: the screen still works
@@ -289,15 +287,32 @@ const NAV_SECTIONS: NavSection[] = [
   {
     label: "Administration",
     items: [
-      { label: "Staff & Users", short: "Staff", href: "/users", icon: UserCheck, permission: "user:read" },
-      { label: "Roles & Permissions", short: "Roles", href: "/roles", icon: ShieldCheck, permission: "role:write" },
-      { label: "Terminals & POS", short: "Devices", href: "/devices", icon: Tablet, permission: "branch:read" },
-      { label: "Releases", href: "/releases", icon: Download, permission: "device:manage" },
-      { label: "Audit Trail", short: "Audit", href: "/audit-log", icon: ScrollText, permission: "audit:read" },
-      { label: "Settings", href: "/settings", icon: Settings, permission: "settings:read", exact: true },
-      { label: "E-invoicing", href: "/settings/einvoicing", icon: ReceiptText, permission: "settings:read" },
-      { label: "Couriers", href: "/settings/couriers", icon: Truck, permission: "settings:read", retail: true },
-      { label: "Restaurant", href: "/settings/restaurant", icon: UtensilsCrossed, permission: "settings:read", feature: "restaurant-plan" },
+      // Grouped by who looks for it: the people, the tills, the business rules.
+      // No permission on the parents: each one shows while any child does.
+      {
+        label: "Team & Access",
+        short: "Team",
+        href: "/users",
+        icon: UserCheck,
+        children: [
+          { label: "Staff & Users", href: "/users", icon: UserCheck, permission: "user:read" },
+          { label: "Roles & Permissions", href: "/roles", icon: ShieldCheck, permission: "role:write" },
+          { label: "Audit Trail", href: "/audit-log", icon: ScrollText, permission: "audit:read" },
+        ],
+      },
+      {
+        label: "Terminals & POS",
+        short: "Devices",
+        href: "/devices",
+        icon: Tablet,
+        children: [
+          { label: "Terminals", href: "/devices", icon: Tablet, permission: "branch:read" },
+          { label: "POS Releases", href: "/releases", icon: Download, permission: "device:manage" },
+        ],
+      },
+      // One entry: business, e-invoicing, couriers and restaurant are folder
+      // tabs inside it (app/settings/settings-frame.tsx).
+      { label: "Settings", href: "/settings", icon: Settings, permission: "settings:read" },
     ],
   },
 ];
@@ -394,7 +409,6 @@ export function Sidebar({
             return null;
           }
           if (item.feature === "restaurant" && !restaurant?.active) return null;
-          if (item.feature === "restaurant-plan" && !restaurant?.planIncludes) return null;
           if (item.retail && restaurantMode) return null;
           const named = restaurantMode && item.restaurantLabel
             ? { ...item, label: item.restaurantLabel, short: item.restaurantShort ?? item.restaurantLabel }
@@ -407,7 +421,8 @@ export function Sidebar({
                 (c) =>
                   (!c.permission || hasPermission(permissions, c.permission)) &&
                   (!c.href.startsWith("/online-store/") || isStoreScreenVisible(c.href, siteMode)) &&
-                  !(c.retail && restaurantMode),
+                  !(c.retail && restaurantMode) &&
+                  !(c.feature === "restaurant" && !restaurant?.active),
               )
               .map((c) => (restaurantMode && c.restaurantLabel ? { ...c, label: c.restaurantLabel } : c));
             if (visibleChildren.length === 0) return null;
