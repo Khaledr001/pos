@@ -72,8 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setMobileOpen(false);
   }, [pathname]);
 
-  // /login, and the design preview, which draws its own shell from sample data.
-  if (pathname === "/login" || pathname.startsWith("/design-preview")) {
+  if (pathname === "/login") {
     return <>{children}</>;
   }
 
