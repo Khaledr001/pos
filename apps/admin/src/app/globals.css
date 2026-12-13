@@ -158,8 +158,9 @@
  */
 :root {
   color-scheme: light;
-  --scrollbar-thumb: hsl(220 9% 46% / 0.35);
+  --scrollbar-thumb: hsl(220 9% 46% / 0.32);
   --scrollbar-thumb-hover: hsl(220 9% 46% / 0.55);
+  --scrollbar-thumb-active: hsl(220 9% 40% / 0.7);
 }
 
 /* ── Dark Mode ── */
@@ -168,8 +169,9 @@
   /* Lighter and slightly more opaque than the light-mode thumb: the same
      mid-grey that reads fine on white is nearly invisible on the sidebar's
      hsl(224 50% 6%). */
-  --scrollbar-thumb: hsl(217 10% 64% / 0.4);
-  --scrollbar-thumb-hover: hsl(217 10% 64% / 0.6);
+  --scrollbar-thumb: hsl(217 10% 64% / 0.32);
+  --scrollbar-thumb-hover: hsl(217 10% 70% / 0.55);
+  --scrollbar-thumb-active: hsl(217 10% 76% / 0.7);
 
   --color-background: #09090b;
   --color-foreground: #ecedf0;
@@ -231,6 +233,39 @@
   --shadow-nested: 0 1px 0 rgb(255 255 255 / 0.07) inset, 0 0 0 1px rgb(255 255 255 / 0.06), 0 8px 20px -10px rgb(0 0 0 / 0.8);
   --shadow-raised: 0 1px 0 rgb(255 255 255 / 0.07) inset, 0 0 0 1px rgb(255 255 255 / 0.06), 0 8px 20px -10px rgb(0 0 0 / 0.8);
   --shadow-pop: 0 1px 0 rgb(255 255 255 / 0.07) inset, 0 0 0 1px rgb(255 255 255 / 0.08), 0 22px 48px -14px rgb(0 0 0 / 0.85);
+}
+
+/*
+ * The assistant's own accent: blue, not the dashboard's vermilion.
+ *
+ * Inside the assistant a vermilion mark — a ticked row, the reply cursor, a
+ * result chip — sits next to answers about stock running out and money owed,
+ * and reads as a warning. Scoped by re-pointing the accent variables, so every
+ * `bg-primary` / `text-primary-text` underneath turns blue with no change to
+ * the components. Anything portalled out of the page (menus, dialogs, the
+ * phone sheet) carries the class itself.
+ * White on the fill is 5.3:1; the text shade 6.9:1 on white.
+ */
+.assistant-accent {
+  --color-primary: #3563d9;
+  --color-primary-foreground: #ffffff;
+  --color-primary-hover: #2b55c4;
+  --color-primary-tint: #e5ecfb;
+  --color-primary-text: #2a52bd;
+  --color-ring: #3563d9;
+  /* Both are resolved where they are declared (:root), so they would keep the
+     vermilion here unless declared again against the new accent. */
+  --shadow-accent: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 4px 10px -4px var(--color-primary);
+  accent-color: var(--color-primary);
+}
+/* Ink on the fill, as for the dark vermilion: 7.1:1; the text shade 10:1 on a card. */
+.dark .assistant-accent {
+  --color-primary: #7ea2f5;
+  --color-primary-foreground: #16171b;
+  --color-primary-hover: #93b2f7;
+  --color-primary-tint: rgb(126 162 245 / 0.16);
+  --color-primary-text: #a9c1f9;
+  --color-ring: #7ea2f5;
 }
 
 /* ── Keyframes ── */
@@ -361,36 +396,60 @@
 /* ── Scrollbar ── */
 
 /*
- * Firefox honours neither ::-webkit-scrollbar nor its hover state — these two
- * properties are the whole of what it supports. Set on :root so every
- * scrolling descendant inherits them.
+ * Chrome 121+ honours the standard `scrollbar-color` / `scrollbar-width` AND
+ * drops every ::-webkit-scrollbar rule on any element where either is set —
+ * and `scrollbar-color` inherits. Declared on :root, as it used to be, it
+ * switched the styled bar below off everywhere in Chrome and left the wide
+ * default one. So the standard properties are given only to engines without
+ * the WebKit pseudo-elements, which today means Firefox.
  */
-:root {
-  scrollbar-color: var(--scrollbar-thumb) transparent;
+@supports not selector(::-webkit-scrollbar) {
+  :root {
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+    scrollbar-width: thin;
+  }
 }
 
+/*
+ * A 10px gutter holding a 4px pill. The transparent border, clipped out of
+ * the background, is what makes the pill narrower than its hit area: easy to
+ * grab, quiet to look at. It thickens on hover so the grab is visible.
+ */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 10px;
+  height: 10px;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-/* The corner where a vertical and horizontal bar meet renders opaque white
-   by default, which is the one patch `color-scheme` does not cover. */
+::-webkit-scrollbar-track,
 ::-webkit-scrollbar-corner {
+  /* The corner where a vertical and horizontal bar meet renders opaque white
+     by default, which is the one patch `color-scheme` does not cover. */
   background: transparent;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb);
-  border-radius: 3px;
+  min-height: 36px;
+  min-width: 36px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-color: var(--scrollbar-thumb);
+  background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover);
+  border-width: 2px;
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-thumb:active {
+  border-width: 2px;
+  background-color: var(--scrollbar-thumb-active);
 }
 
 /* ── Base ──
@@ -433,6 +492,19 @@ body {
 }
 
 /* Scrolls, without a visible bar: the sidebar. */
+/* A slimmer bar for small scrolling boxes — dialogs, sheets, menus — where
+   a full gutter would crowd the content. */
+@utility scrollbar-thin {
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  &::-webkit-scrollbar-thumb {
+    min-height: 28px;
+    border-width: 2px;
+  }
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {

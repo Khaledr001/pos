@@ -199,6 +199,12 @@ export const auditLog = pgTable(
      * you can filter a compliance query on.
      */
     impersonatedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    /**
+     * The assistant card this change was confirmed from: "suggested by the
+     * assistant, confirmed by <userId>". Null for everything done by hand.
+     * No foreign key: the assistant tables import this file.
+     */
+    assistantActionId: uuid(),
     createdAt: timestamps().createdAt,
   },
   (t) => [

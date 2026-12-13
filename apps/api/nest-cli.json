@@ -11,6 +11,12 @@
           "introspectComments": true
         }
       }
+    ],
+    "assets": [
+      {
+        "include": "modules/assistant/prompt/*.md",
+        "watchAssets": true
+      }
     ]
   }
 }

@@ -18,6 +18,14 @@ export interface LlmMessage {
   toolCallId?: string;
   /** Set only on a `role: "tool"` message: the function name that was invoked. */
   name?: string;
+  /**
+   * Set only on a `role: "assistant"` message that called tools. A tool loop
+   * must send these back, or the provider rejects the `tool` messages that
+   * answer them.
+   */
+  toolCalls?: LlmToolCall[];
+  /** A thinking model's reasoning for that turn, which it expects back within the same tool loop. */
+  reasoningContent?: string;
 }
 
 /** A function the model may call. `parameters` is a JSON Schema object. */
@@ -65,7 +73,16 @@ export interface LlmUsage {
 export interface LlmChatResult {
   /** Null when the model's entire turn was tool calls. */
   content: string | null;
+  /** A thinking model's reasoning, when it sent any. */
+  reasoningContent?: string;
   toolCalls: LlmToolCall[];
   finishReason: string;
   usage: LlmUsage;
+}
+
+export interface LlmStreamOptions extends LlmChatOptions {
+  /** Aborts the request; the call then rejects with an AbortError. */
+  signal?: AbortSignal;
+  /** Called with each piece of reply text as it arrives. */
+  onText?: (delta: string) => void;
 }

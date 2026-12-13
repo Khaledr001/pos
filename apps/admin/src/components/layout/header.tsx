@@ -11,9 +11,11 @@ import {
   Menu,
   Crown,
   Calculator,
+  Sparkles,
 } from "lucide-react";
 import { hasPermission, type Permission } from "@devsfleet/shared-types";
 import { useAuth } from "@/lib/auth-context";
+import { useAssistantUsage } from "@/lib/assistant";
 import { useTheme } from "@/lib/theme-context";
 import { Button } from "@/components/ui/button";
 import { CommandSearchDialog } from "./command-search";
@@ -33,6 +35,8 @@ export function Header({
     "sale:create",
   );
   const onTerminal = pathname === "/sell" || pathname.startsWith("/sell/");
+  const assistant = useAssistantUsage(hasPermission((user?.permissions ?? []) as Permission[], "assistant:use"));
+  const onAssistant = pathname === "/assistant";
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isMac, setIsMac] = useState(false);
@@ -93,6 +97,23 @@ export function Header({
 
         {/* ── Right Controls ── */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {assistant?.available && (
+            <Link
+              href="/assistant"
+              aria-current={onAssistant ? "page" : undefined}
+              aria-label="Assistant"
+              title="Assistant"
+              className={cn(
+                // The assistant's own blue, so its door looks like what it opens.
+                "assistant-accent inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors shrink-0",
+                onAssistant
+                  ? "bg-primary text-primary-foreground shadow-accent hover:bg-primary-hover"
+                  : "bg-raised text-primary-text shadow-raised hover:text-foreground",
+              )}
+            >
+              <Sparkles className="h-4 w-4" aria-hidden />
+            </Link>
+          )}
           {canSell && (
             <Link
               href="/sell"

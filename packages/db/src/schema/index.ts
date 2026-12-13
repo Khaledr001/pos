@@ -35,3 +35,4 @@ export * from "./couriers.js";
 export * from "./storefront.js";
 export * from "./einvoice.js";
 export * from "./restaurant.js";
+export * from "./assistant.js";

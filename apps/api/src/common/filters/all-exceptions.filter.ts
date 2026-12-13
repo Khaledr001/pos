@@ -229,9 +229,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       case ERROR_CODES.ACCOUNT_DISABLED:
       case ERROR_CODES.DEVICE_NOT_REGISTERED:
       case ERROR_CODES.RESTAURANT_NOT_ENABLED:
+      case ERROR_CODES.ASSISTANT_DISABLED:
         return HttpStatus.FORBIDDEN;
       case ERROR_CODES.ACCOUNT_LOCKED:
       case ERROR_CODES.TOO_MANY_REQUESTS:
+      case ERROR_CODES.ASSISTANT_ALLOWANCE_USED:
         // 429: the credentials may well be right; the caller is rate-limited.
         return HttpStatus.TOO_MANY_REQUESTS;
       case ERROR_CODES.DUPLICATE_SLUG:
@@ -260,7 +262,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       case ERROR_CODES.COURIER_NOT_CONFIGURED:
       case ERROR_CODES.SHIPMENT_ALREADY_BOOKED:
       case ERROR_CODES.SHIPMENT_NOT_CANCELLABLE:
+      case ERROR_CODES.ASSISTANT_ACTION_DECIDED:
+      case ERROR_CODES.ASSISTANT_BUSY:
         return HttpStatus.CONFLICT;
+      case ERROR_CODES.ASSISTANT_ACTION_EXPIRED:
+        return HttpStatus.GONE;
       case ERROR_CODES.LINK_EXPIRED:
         return HttpStatus.GONE;
       case ERROR_CODES.VALIDATION_FAILED:

@@ -56,11 +56,13 @@ import {
   LayoutGrid,
   Trash,
   ChartColumn,
+  Sparkles,
 } from "lucide-react";
 import { hasPermission, type Permission } from "@devsfleet/shared-types";
 import { useAuth } from "@/lib/auth-context";
 import { isStoreScreenVisible, useSiteMode } from "@/app/online-store/site-mode";
 import { isRestaurantOnly, useRestaurantState } from "@/app/restaurant/restaurant-state";
+import { useAssistantUsage } from "@/lib/assistant";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -131,9 +133,10 @@ type NavItem = {
   exact?: boolean;
   /**
    * Shown only once the business type includes a restaurant (Settings →
-   * Business type). A shop never sees it.
+   * Business type). A shop never sees it. `assistant`: shown once the plan
+   * includes the assistant and the business hasn't switched it off.
    */
-  feature?: "restaurant";
+  feature?: "restaurant" | "assistant";
   /**
    * A retail-only tool, hidden from a business that runs as a restaurant only
    * (`isRestaurantOnly`). Presentation, not a control: the screen still works
@@ -175,6 +178,7 @@ const NAV_SECTIONS: NavSection[] = [
     label: "Analytics & Comms",
     items: [
       { label: "Reports & KPIs", short: "Reports", href: "/reports", icon: BarChart3, permission: "report:read" },
+      { label: "Assistant", href: "/assistant", icon: Sparkles, permission: "assistant:use", feature: "assistant" },
       { label: "WhatsApp AI", short: "WhatsApp", href: "/whatsapp", icon: MessageSquare, permission: "whatsapp:read" },
     ],
   },
@@ -395,6 +399,7 @@ export function Sidebar({
   const siteMode = useSiteMode(hasPermission(permissions, "storefront:read"));
   const restaurant = useRestaurantState(Boolean(user));
   const restaurantMode = isRestaurantOnly(restaurant);
+  const assistant = useAssistantUsage(hasPermission(permissions, "assistant:use"));
 
   // Filter items by user permissions and platform operator status
   const visibleSections = NAV_SECTIONS.filter(
@@ -409,6 +414,7 @@ export function Sidebar({
             return null;
           }
           if (item.feature === "restaurant" && !restaurant?.active) return null;
+          if (item.feature === "assistant" && !assistant?.available) return null;
           if (item.retail && restaurantMode) return null;
           const named = restaurantMode && item.restaurantLabel
             ? { ...item, label: item.restaurantLabel, short: item.restaurantShort ?? item.restaurantLabel }

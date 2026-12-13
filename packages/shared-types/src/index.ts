@@ -26,3 +26,4 @@ export * from "./payment-gateways.js";
 export * from "./site-templates.js";
 export * from "./einvoice.js";
 export * from "./restaurant.js";
+export * from "./assistant.js";

@@ -81,6 +81,9 @@ export const PERMISSIONS = [
   "settings:write",
   "device:manage",
   "audit:read",
+  // The back-office assistant. Its tools still need the permission each one
+  // reads with, so this opens the chat, not the data.
+  "assistant:use",
 
   // financial operations
   "day_close:read",
@@ -159,6 +162,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, readonly PermissionGrant[]
     "branch:read",
     "user:read",
     "settings:read",
+    "assistant:use",
     "day_close:read",
     "day_close:manage",
     "expense:read",

@@ -364,6 +364,73 @@ export function printBlob(blob: Blob, title = "Print Document"): void {
   document.body.appendChild(iframe);
 }
 
+/**
+ * Read a server-sent event stream, with the session's bearer token.
+ *
+ * `EventSource` can't send an Authorization header, so this is `fetch` and a
+ * stream reader. Each `data:` payload is parsed as JSON and handed to
+ * `onEvent`. Resolves when the server ends the stream; rejects on a network
+ * error or a non-2xx answer, so the caller can reconnect from the last event.
+ */
+export async function apiEventStream<E>(
+  path: string,
+  options: { signal?: AbortSignal; query?: Record<string, string | number | undefined>; onEvent: (event: E) => void },
+): Promise<void> {
+  const target = new URL(`${getBaseUrl()}${path.startsWith("/") ? path : `/${path}`}`);
+  for (const [key, value] of Object.entries(options.query ?? {})) {
+    if (value !== undefined) target.searchParams.set(key, String(value));
+  }
+  const send = (bearer: string | undefined) =>
+    fetch(target, {
+      headers: { accept: "text/event-stream", ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) },
+      signal: options.signal,
+    });
+
+  let response = await send(readTokens()?.accessToken);
+  if (response.status === 401 && typeof window !== "undefined") {
+    refreshing ??= refreshAccessToken().finally(() => {
+      refreshing = null;
+    });
+    const fresh = await refreshing;
+    if (fresh) response = await send(fresh);
+  }
+  if (!response.ok || !response.body) {
+    const message = `The server answered ${response.status}`;
+    try {
+      const payload = (await response.json()) as ApiResponse<unknown>;
+      if (!payload.success) throw new AppError(payload.error.code, payload.error.message);
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+    }
+    throw new AppError(ERROR_CODES.INTERNAL_ERROR, message);
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let boundary: number;
+    while ((boundary = buffer.indexOf("\n\n")) >= 0) {
+      const block = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary + 2);
+      const data = block
+        .split("\n")
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).trimStart())
+        .join("\n");
+      if (!data) continue;
+      try {
+        options.onEvent(JSON.parse(data) as E);
+      } catch {
+        // One unreadable event must not end the stream.
+      }
+    }
+  }
+}
+
 export const api = {
   get: <T>(path: string, options?: RequestOptions) =>
     apiFetch<T>(path, { ...options, method: "GET" }),

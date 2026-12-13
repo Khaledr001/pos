@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import Link from "next/link";
-import { CREDIT_NOTE_REASON_LABELS, type CreditNoteReason } from "@devsfleet/shared-types";
+import { CREDIT_NOTE_REASON_LABELS, type CreditNoteReason, type SaleStatus } from "@devsfleet/shared-types";
 import {
   RefreshCw, CreditCard, Banknote, Receipt, ShoppingCart,
   Printer, AlertCircle, FileText, Ban, Undo2, X,
@@ -16,6 +16,7 @@ import { readListResult, useListData, useListQuery } from "@/lib/use-list-query"
 import { DateRangeFilter } from "../_components/date-range-filter";
 import { ExportMenu } from "../_components/export-menu";
 import { Button } from "@/components/ui/button";
+import { SelectField } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
 import {
   SortableTh, Table, TableBody, TableContainer, TableEmpty, TableHead,
@@ -110,6 +111,13 @@ const PAYMENT_ICONS: Record<string, React.ReactNode> = {
   split: <CreditCard className="h-3.5 w-3.5 text-violet-500" />,
 };
 
+const SALE_STATUS_OPTIONS: { value: SaleStatus; label: string }[] = [
+  { value: "completed", label: "Completed" },
+  { value: "partially_returned", label: "Partly returned" },
+  { value: "returned", label: "Returned" },
+  { value: "voided", label: "Voided" },
+];
+
 // ── Component ─────────────────────────────────────────────────────────────
 
 export default function SalesPage() {
@@ -123,11 +131,11 @@ export default function SalesPage() {
   const list = useListQuery({
     sortBy: "occurredAt",
     sortOrder: "desc",
-    filters: { cashSessionId: "", drawer: "", from: "", to: "" },
+    filters: { cashSessionId: "", drawer: "", from: "", to: "", branch: "", status: "" },
   });
   const drawerFilter = list.filters.cashSessionId;
   const { q, page, sortBy, sortOrder } = list;
-  const { from, to } = list.filters;
+  const { from, to, branch, status } = list.filters;
 
   /** What the list shows, minus paging — the export downloads exactly this. */
   const filterQuery = {
@@ -135,6 +143,8 @@ export default function SalesPage() {
     cashSessionId: drawerFilter || undefined,
     from: from || undefined,
     to: to || undefined,
+    branchId: branch || undefined,
+    status: status || undefined,
     sortBy,
     sortOrder,
   };
@@ -149,12 +159,23 @@ export default function SalesPage() {
         }),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tokens?.accessToken, q, page, sortBy, sortOrder, drawerFilter, from, to],
+    [tokens?.accessToken, q, page, sortBy, sortOrder, drawerFilter, from, to, branch, status],
   );
   const { items: sales, total, loading, initialLoading, error: loadError, reload: fetchSales } =
     useListData(loadSales, list.ready);
   const [actionError, setError] = useState<string | null>(null);
   const error = actionError ?? loadError;
+
+  // Only the branches this person can see come back, so a single-branch
+  // cashier never gets a picker with one choice in it.
+  const [branches, setBranches] = useState<{ id: string; name: string; code: string }[]>([]);
+  useEffect(() => {
+    if (!tokens?.accessToken) return;
+    api
+      .get<{ items: { id: string; name: string; code: string }[] }>("/branches", { accessToken: tokens.accessToken, query: { limit: 200 } })
+      .then((res) => setBranches(res.items ?? []))
+      .catch(() => undefined);
+  }, [tokens?.accessToken]);
 
   // Row click → the full invoice. Fetched fresh rather than reusing the list
   // row, which carries no lines at all.
@@ -297,14 +318,32 @@ export default function SalesPage() {
         />
       </div>
 
-      <DateRangeFilter
-        from={from}
-        to={to}
-        onChange={(range) => {
-          list.setFilter("from", range.from);
-          list.setFilter("to", range.to);
-        }}
-      />
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <DateRangeFilter
+          from={from}
+          to={to}
+          onChange={(range) => {
+            list.setFilter("from", range.from);
+            list.setFilter("to", range.to);
+          }}
+        />
+        {(branches.length > 1 || branch) && (
+          <SelectField
+            value={branch}
+            onValueChange={(v) => list.setFilter("branch", v)}
+            label="Branch"
+            className="w-full sm:w-56"
+            options={[{ value: "", label: "All branches" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]}
+          />
+        )}
+        <SelectField
+          value={status}
+          onValueChange={(v) => list.setFilter("status", v)}
+          label="Status"
+          className="w-full sm:w-48"
+          options={[{ value: "", label: "Any status" }, ...SALE_STATUS_OPTIONS]}
+        />
+      </div>
 
       {drawerFilter && (
         <div className="flex items-center gap-2 text-xs">

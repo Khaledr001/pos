@@ -226,4 +226,85 @@ describe("LlmService", () => {
       { code: ERROR_CODES.LLM_REQUEST_FAILED, message: expect.stringContaining("5ms") },
     );
   });
+
+  describe("stream", () => {
+    const sse = (chunks: unknown[]) => {
+      const text = chunks.map((c) => `data: ${typeof c === "string" ? c : JSON.stringify(c)}\n\n`).join("");
+      const bytes = new TextEncoder().encode(text);
+      // Split mid-line, as a real network read would.
+      const cut = Math.floor(bytes.length / 2);
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(bytes.slice(0, cut));
+            controller.enqueue(bytes.slice(cut));
+            controller.close();
+          },
+        }),
+        { status: 200, headers: { "content-type": "text/event-stream" } },
+      );
+    };
+
+    it("streams text, assembles tool calls from pieces, and prices the usage", async () => {
+      fetchMock.mockResolvedValueOnce(
+        sse([
+          { model: "deepseek-v4-flash", choices: [{ delta: { content: "Let me " } }] },
+          { choices: [{ delta: { content: "check." } }] },
+          { choices: [{ delta: { tool_calls: [{ index: 0, id: "call_1", function: { name: "low_stock", arguments: '{"bra' } }] } }] },
+          { choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: 'nch":"Sharjah"}' } }] }, finish_reason: "tool_calls" }] },
+          { choices: [], usage: { prompt_tokens: 1000, completion_tokens: 50, total_tokens: 1050, prompt_cache_hit_tokens: 800, prompt_cache_miss_tokens: 200 } },
+          "[DONE]",
+        ]),
+      );
+      const service = await buildService();
+      const deltas: string[] = [];
+
+      const result = await service.stream({ messages: [{ role: "user", content: "hi" }], onText: (d) => deltas.push(d) });
+
+      expect(deltas.join("")).toBe("Let me check.");
+      expect(result.content).toBe("Let me check.");
+      expect(result.toolCalls).toEqual([{ id: "call_1", name: "low_stock", arguments: { branch: "Sharjah" } }]);
+      expect(result.finishReason).toBe("tool_calls");
+      expect(result.usage).toMatchObject({ promptTokens: 1000, completionTokens: 50, cacheHitTokens: 800 });
+      expect(Number(result.usage.estimatedCostUsd)).toBeGreaterThan(0);
+
+      const body = JSON.parse(fetchMock.mock.calls[0]![1].body as string);
+      expect(body).toMatchObject({ stream: true, stream_options: { include_usage: true } });
+    });
+
+    it("sends an assistant turn's tool calls back in the wire format", async () => {
+      fetchMock.mockResolvedValueOnce(sse([{ choices: [{ delta: { content: "ok" } }] }, "[DONE]"]));
+      const service = await buildService();
+      await service.stream({
+        messages: [
+          { role: "user", content: "hi" },
+          { role: "assistant", content: null, toolCalls: [{ id: "c1", name: "low_stock", arguments: { branch: "X" } }] },
+          { role: "tool", toolCallId: "c1", name: "low_stock", content: "<data>3 items</data>" },
+        ],
+      });
+      const body = JSON.parse(fetchMock.mock.calls[0]![1].body as string);
+      expect(body.messages[1]).toEqual({
+        role: "assistant",
+        content: null,
+        tool_calls: [{ id: "c1", type: "function", function: { name: "low_stock", arguments: '{"branch":"X"}' } }],
+      });
+      expect(body.messages[2]).toMatchObject({ role: "tool", tool_call_id: "c1" });
+    });
+
+    it("passes the caller's own abort through, rather than calling it a provider failure", async () => {
+      const controller = new AbortController();
+      fetchMock.mockImplementationOnce((_url: string, init: RequestInit) => {
+        controller.abort();
+        return Promise.reject(Object.assign(new Error("aborted"), { name: "AbortError", signal: init.signal }));
+      });
+      const service = await buildService();
+      await expect(service.stream({ messages: [{ role: "user", content: "hi" }], signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });
+    });
+
+    it("reports a provider error as LLM_REQUEST_FAILED", async () => {
+      fetchMock.mockResolvedValueOnce(new Response("overloaded", { status: 503 }));
+      const service = await buildService();
+      await expect(service.stream({ messages: [{ role: "user", content: "hi" }] })).rejects.toMatchObject({ code: ERROR_CODES.LLM_REQUEST_FAILED });
+    });
+  });
 });

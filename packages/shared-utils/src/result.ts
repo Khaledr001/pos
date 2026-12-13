@@ -135,6 +135,18 @@ export const ERROR_CODES = {
   /** The provider was reachable and configured but the call itself failed. */
   LLM_REQUEST_FAILED: "LLM_REQUEST_FAILED",
 
+  // assistant
+  /** The plan has no assistant, or the tenant switched it off. */
+  ASSISTANT_DISABLED: "ASSISTANT_DISABLED",
+  /** The tenant's assistant allowance for this month is spent. Renews on the 1st. */
+  ASSISTANT_ALLOWANCE_USED: "ASSISTANT_ALLOWANCE_USED",
+  /** The suggested action was already confirmed or cancelled. */
+  ASSISTANT_ACTION_DECIDED: "ASSISTANT_ACTION_DECIDED",
+  /** The suggested action is too old to confirm; ask the assistant again. */
+  ASSISTANT_ACTION_EXPIRED: "ASSISTANT_ACTION_EXPIRED",
+  /** A reply is still being written in this chat. */
+  ASSISTANT_BUSY: "ASSISTANT_BUSY",
+
   // online store
   /** No active storefront answers on this host, or the tenant's plan has none. */
   STOREFRONT_NOT_FOUND: "STOREFRONT_NOT_FOUND",

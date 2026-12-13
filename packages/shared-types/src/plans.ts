@@ -47,7 +47,15 @@ export interface Plan {
     premiumThemes: boolean;
     /** Restaurant module: order types, modifiers, service charge, kitchen tickets, tables. */
     restaurant: boolean;
+    /** The back-office assistant in the admin panel. */
+    assistant: boolean;
   };
+  /**
+   * What the assistant may spend for the whole tenant in a calendar month, in
+   * USD of model usage. Never shown in dollars: the admin sees a percentage.
+   * 0 with `features.assistant` false; UNLIMITED for no ceiling.
+   */
+  assistantMonthlyUsd: number;
 }
 
 export const PLANS: Record<PlanId, Plan> = {
@@ -68,7 +76,9 @@ export const PLANS: Record<PlanId, Plan> = {
       onlineStore: false,
       premiumThemes: false,
       restaurant: false,
+      assistant: false,
     },
+    assistantMonthlyUsd: 0,
   },
   trial: {
     id: "trial",
@@ -89,7 +99,9 @@ export const PLANS: Record<PlanId, Plan> = {
       onlineStore: true,
       premiumThemes: true,
       restaurant: true,
+      assistant: true,
     },
+    assistantMonthlyUsd: 2,
   },
   starter: {
     id: "starter",
@@ -108,7 +120,9 @@ export const PLANS: Record<PlanId, Plan> = {
       onlineStore: false,
       premiumThemes: false,
       restaurant: false,
+      assistant: true,
     },
+    assistantMonthlyUsd: 3,
   },
   pro: {
     id: "pro",
@@ -127,7 +141,9 @@ export const PLANS: Record<PlanId, Plan> = {
       onlineStore: true,
       premiumThemes: true,
       restaurant: true,
+      assistant: true,
     },
+    assistantMonthlyUsd: 10,
   },
   enterprise: {
     id: "enterprise",
@@ -146,7 +162,9 @@ export const PLANS: Record<PlanId, Plan> = {
       onlineStore: true,
       premiumThemes: true,
       restaurant: true,
+      assistant: true,
     },
+    assistantMonthlyUsd: UNLIMITED,
   },
 };
 

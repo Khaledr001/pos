@@ -180,7 +180,11 @@ export default function ReorderPage() {
         } catch {
           // Storage blocked: fall through to the user's own branch.
         }
+        // A link that names a branch (the assistant's "Open") wins over the
+        // one this browser last used, or it opens on someone else's shelf.
+        const linked = new URLSearchParams(window.location.search).get("branch");
         const preselect =
+          (linked && items.some((b) => b.id === linked) && linked) ||
           (remembered && items.some((b) => b.id === remembered) && remembered) ||
           (user?.branchId && items.some((b) => b.id === user.branchId) && user.branchId) ||
           (items.length === 1 ? items[0]!.id : "");

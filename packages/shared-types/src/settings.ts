@@ -114,6 +114,11 @@ export interface TenantSettings {
 
   /** The restaurant module. Off for every tenant until it is switched on. */
   restaurant: RestaurantSettings;
+
+  /** The back-office assistant. Also needs the plan's `assistant` feature. */
+  assistant: {
+    enabled: boolean;
+  };
 }
 
 export interface RestaurantSettings {
@@ -198,6 +203,9 @@ export const DEFAULT_TENANT_SETTINGS: TenantSettings = {
     tipsEnabled: false,
     retailTools: false,
   },
+  // On wherever the plan includes it: the owner can switch it off, but a
+  // feature that has to be found and enabled first is one nobody tries.
+  assistant: { enabled: true },
 };
 
 /**
@@ -234,5 +242,6 @@ export function resolveTenantSettings(stored: unknown): TenantSettings {
       ...s.restaurant,
       serviceCharge: { ...d.restaurant.serviceCharge, ...s.restaurant?.serviceCharge },
     },
+    assistant: { ...d.assistant, ...s.assistant },
   };
 }

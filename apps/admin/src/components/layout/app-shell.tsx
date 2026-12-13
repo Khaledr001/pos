@@ -37,6 +37,7 @@ const ROUTE_PERMISSIONS: Array<[string, Permission]> = [
   ["/sell", "sale:create"],
   ["/quotations", "quotation:read"],
   ["/reports", "report:read"],
+  ["/assistant", "assistant:use"],
   ["/whatsapp", "whatsapp:read"],
   ["/devices", "branch:read"],
   ["/roles", "role:write"],

@@ -7,5 +7,7 @@ import { ReorderService } from "./reorder.service.js";
   imports: [PurchasesModule],
   controllers: [ReorderController],
   providers: [ReorderService],
+  // The assistant reads suggestions through it, sharing the one replay guard.
+  exports: [ReorderService],
 })
 export class ReorderModule {}

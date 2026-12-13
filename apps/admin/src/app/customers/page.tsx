@@ -90,9 +90,12 @@ export default function CustomersPage() {
   const currency = useTenantSettings().currency.base;
 
   const PAGE_SIZE = 50;
-  const list = useListQuery({ sortBy: "createdAt", sortOrder: "desc", filters: { type: "" } });
+  const list = useListQuery({ sortBy: "createdAt", sortOrder: "desc", filters: { type: "", over: "" } });
   const { q, page, sortBy, sortOrder } = list;
   const typeFilter = list.filters.type as CustomerType | "";
+  // Only reachable from a link (the assistant's "who is over their limit"),
+  // so it shows as a chip that can be cleared rather than a standing control.
+  const overLimitOnly = list.filters.over === "1";
 
   const loadCustomers = useCallback(
     async (signal: AbortSignal) =>
@@ -106,12 +109,13 @@ export default function CustomersPage() {
             page,
             pageSize: PAGE_SIZE,
             includeInactive: false,
+            overLimitOnly: overLimitOnly || undefined,
             sortBy,
             sortOrder,
           },
         }),
       ),
-    [tokens?.accessToken, q, typeFilter, page, sortBy, sortOrder],
+    [tokens?.accessToken, q, typeFilter, overLimitOnly, page, sortBy, sortOrder],
   );
   const {
     items: customers, total, loading, initialLoading, error: loadError, reload: fetchCustomers,
@@ -239,6 +243,19 @@ export default function CustomersPage() {
               {t === "" ? "All" : t}
             </Button>
           ))}
+          {overLimitOnly && (
+            <span className="inline-flex h-8 items-center gap-1 rounded-full bg-primary-tint py-1 pl-3 pr-1 text-xs font-medium text-primary-text">
+              Over credit limit
+              <button
+                type="button"
+                onClick={() => list.setFilter("over", "")}
+                aria-label="Show every customer, not only those over their limit"
+                className="flex size-6 cursor-pointer items-center justify-center rounded-full hover:bg-primary/15"
+              >
+                <X className="size-3" />
+              </button>
+            </span>
+          )}
         </div>
         <div className="flex flex-1 flex-col gap-2 sm:flex-row">
           <TableSearch
@@ -267,7 +284,7 @@ export default function CustomersPage() {
           <MobileEmpty
             icon={Users}
             title="No customers found"
-            description={q || typeFilter ? "No customers match your filters." : "Add your first customer to get started."}
+            description={q || typeFilter || overLimitOnly ? "No customers match your filters." : "Add your first customer to get started."}
             action={!q && !typeFilter ? (
               <Button size="sm" onClick={() => setIsModalOpen(true)}>
                 <Plus className="h-3.5 w-3.5" /> Add Customer
@@ -338,7 +355,7 @@ export default function CustomersPage() {
                   columns={7}
                   icon={Users}
                   title="No customers found"
-                  description={q || typeFilter ? "No customers match your filters." : "Add your first customer to get started."}
+                  description={q || typeFilter || overLimitOnly ? "No customers match your filters." : "Add your first customer to get started."}
                   action={!q && !typeFilter ? (
                     <Button size="sm" onClick={() => setIsModalOpen(true)}>
                       <Plus className="h-3.5 w-3.5" /> Add Customer

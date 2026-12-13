@@ -8,6 +8,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Layers,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useTenantSettings } from "@/lib/tenant-settings";
@@ -17,6 +18,8 @@ import { Segmented } from "@/components/ui/segmented";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { SelectField } from "@/components/ui/select";
+import { BarChart } from "@/components/ui/bar-chart";
 
 interface FinancialSummary {
   range: { from: string; to: string };
@@ -48,8 +51,25 @@ interface InventorySummary {
   lowStock: unknown[];
 }
 
+interface SalesReport {
+  summary?: { saleCount: number; total: string; tax: string; averageSale: string };
+  daily: Array<{ date: string; saleCount: number; total: string }>;
+}
+
+interface Branch {
+  id: string;
+  name: string;
+}
+
 const RANGES = { "7d": 6, "30d": 29, "90d": 89 } as const;
 type RangeKey = keyof typeof RANGES;
+/** "custom" is a period that arrived in a link — the assistant's "Open" — rather than a preset. */
+type RangeChoice = RangeKey | "custom";
+
+const RANK_BY = { revenue: "Revenue", quantity: "Units sold", margin: "Margin" } as const;
+type RankBy = keyof typeof RANK_BY;
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * A calendar date `days` before today at the business. Not `toISOString()`,
@@ -77,27 +97,75 @@ export default function ReportsPage() {
   const [financial, setFinancial] = useState<FinancialSummary | null>(null);
   const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
   const [invSummary, setInvSummary] = useState<InventorySummary | null>(null);
-  const [dateRange, setDateRange] = useState<RangeKey>("30d");
+  const [salesReport, setSalesReport] = useState<SalesReport | null>(null);
+  const [range, setRange] = useState<{ key: RangeChoice; from: string; to: string }>({ key: "30d", from: "", to: "" });
+  const [branch, setBranch] = useState("");
+  const [rankBy, setRankBy] = useState<RankBy>("revenue");
+  const [topLimit, setTopLimit] = useState(5);
+  const [branches, setBranches] = useState<Branch[]>([]);
+  // False until the URL is read, so a linked period does not load the
+  // default 30 days first and then flash over to the right figures.
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const from = params.get("from") ?? "";
+    const to = params.get("to") ?? "";
+    if (ISO_DATE.test(from) && ISO_DATE.test(to) && from <= to) setRange({ key: "custom", from, to });
+    setBranch(params.get("branch") ?? "");
+    const by = params.get("by");
+    if (by && by in RANK_BY) setRankBy(by as RankBy);
+    const limit = Number(params.get("limit"));
+    if (Number.isInteger(limit) && limit >= 1 && limit <= 50) setTopLimit(limit);
+    setReady(true);
+  }, []);
+
+  // The URL follows what is on screen, so a refresh or a shared link shows the same report.
+  useEffect(() => {
+    if (!ready) return;
+    const params = new URLSearchParams();
+    if (range.key === "custom") {
+      params.set("from", range.from);
+      params.set("to", range.to);
+    }
+    if (branch) params.set("branch", branch);
+    if (rankBy !== "revenue") params.set("by", rankBy);
+    if (topLimit !== 5) params.set("limit", String(topLimit));
+    const query = params.toString();
+    const next = `${window.location.pathname}${query ? `?${query}` : ""}`;
+    if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", next);
+  }, [ready, range, branch, rankBy, topLimit]);
+
+  useEffect(() => {
+    if (!tokens?.accessToken) return;
+    api
+      .get<{ items: Branch[] }>("/branches", { accessToken: tokens.accessToken, query: { limit: 200 } })
+      .then((res) => setBranches(res.items ?? []))
+      .catch(() => undefined);
+  }, [tokens?.accessToken]);
 
   const fetchReports = useCallback(async () => {
-    if (!tokens?.accessToken) return;
+    if (!tokens?.accessToken || !ready) return;
     setLoading(true);
     setError(null);
 
-    const to = isoDaysAgo(0, timeZone);
-    const from = isoDaysAgo(RANGES[dateRange], timeZone);
+    const custom = range.key === "custom";
+    const to = custom ? range.to : isoDaysAgo(0, timeZone);
+    const from = custom ? range.from : isoDaysAgo(RANGES[range.key as RangeKey], timeZone);
+    const branchId = branch || undefined;
 
     try {
-      const [finRes, topRes, invRes] = await Promise.allSettled([
+      const [finRes, topRes, invRes, salesRes] = await Promise.allSettled([
         api.get<FinancialSummary>("/reports/financial", {
           accessToken: tokens.accessToken,
-          query: { from, to },
+          query: { from, to, branchId },
         }),
         api.get<{ items: TopProduct[] }>("/reports/top-products", {
           accessToken: tokens.accessToken,
-          query: { from, to, limit: 5 },
+          query: { from, to, branchId, by: rankBy, limit: topLimit },
         }),
-        api.get<InventorySummary>("/reports/inventory", { accessToken: tokens.accessToken }),
+        api.get<InventorySummary>("/reports/inventory", { accessToken: tokens.accessToken, query: { branchId } }),
+        api.get<SalesReport>("/reports/sales", { accessToken: tokens.accessToken, query: { from, to, branchId } }),
       ]);
 
       if (finRes.status === "fulfilled") setFinancial(finRes.value);
@@ -105,14 +173,17 @@ export default function ReportsPage() {
 
       if (topRes.status === "fulfilled") setTopProducts(topRes.value?.items ?? []);
       if (invRes.status === "fulfilled") setInvSummary(invRes.value);
+      setSalesReport(salesRes.status === "fulfilled" ? salesRes.value : null);
     } finally {
       setLoading(false);
     }
-  }, [tokens, dateRange, timeZone]);
+  }, [tokens, ready, range, branch, rankBy, topLimit, timeZone]);
 
   useEffect(() => {
     fetchReports();
   }, [fetchReports]);
+
+  const sales = salesReport?.summary;
 
   return (
     <div className="space-y-8">
@@ -128,10 +199,33 @@ export default function ReportsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Segmented
+          {(branches.length > 1 || branch) && (
+            <SelectField
+              value={branch}
+              onValueChange={setBranch}
+              label="Branch"
+              size="sm"
+              className="w-full sm:w-52"
+              options={[{ value: "", label: "All branches" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]}
+            />
+          )}
+          {range.key === "custom" && (
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-raised py-1 pl-3.5 pr-1 text-[13px] font-medium text-foreground shadow-raised">
+              <span className="tabular">{range.from === range.to ? range.from : `${range.from} to ${range.to}`}</span>
+              <button
+                type="button"
+                onClick={() => setRange({ key: "30d", from: "", to: "" })}
+                aria-label="Clear this period and show the last 30 days"
+                className="flex size-7 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            </span>
+          )}
+          <Segmented<RangeChoice>
             label="Report period"
-            value={dateRange}
-            onChange={setDateRange}
+            value={range.key}
+            onChange={(key) => setRange({ key, from: "", to: "" })}
             options={(Object.keys(RANGES) as RangeKey[]).map((r) => ({
               value: r,
               label: r === "7d" ? "Last 7 days" : r === "30d" ? "Last 30 days" : "Last 90 days",
@@ -235,6 +329,29 @@ export default function ReportsPage() {
         </Card>
       </div>
 
+      {/* Daily sales — the same figures the assistant's sales summary reads. */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Daily sales</CardTitle>
+          <CardDescription className="text-xs mt-1">
+            {loading
+              ? "Loading…"
+              : sales && sales.saleCount > 0
+                ? `${sales.saleCount} ${sales.saleCount === 1 ? "sale" : "sales"} · AED ${money(sales.total)} including VAT · average sale AED ${money(sales.averageSale)}`
+                : "No sales in this period."}
+          </CardDescription>
+        </CardHeader>
+        {!loading && salesReport && salesReport.daily.length > 0 && (
+          <CardContent>
+            <BarChart
+              label="Sales per day"
+              height="h-36"
+              data={salesReport.daily.map((d) => ({ label: d.date.slice(5), value: Number(d.total) }))}
+            />
+          </CardContent>
+        )}
+      </Card>
+
       {/* Main Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Top Selling Products */}
@@ -243,9 +360,16 @@ export default function ReportsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="text-base">Top Performing Products</CardTitle>
-                <CardDescription className="text-xs mt-1">Highest revenue in the selected range</CardDescription>
+                <CardDescription className="text-xs mt-1">Best sellers in the selected range</CardDescription>
               </div>
-              <Badge variant="secondary">Ranked by Revenue</Badge>
+              <SelectField
+                value={rankBy}
+                onValueChange={(v) => setRankBy(v as RankBy)}
+                label="Rank top products by"
+                size="sm"
+                className="w-36"
+                options={(Object.keys(RANK_BY) as RankBy[]).map((k) => ({ value: k, label: `By ${RANK_BY[k].toLowerCase()}` }))}
+              />
             </div>
           </CardHeader>
           <CardContent>
