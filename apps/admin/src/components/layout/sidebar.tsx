@@ -64,6 +64,7 @@ import { isStoreScreenVisible, useSiteMode } from "@/app/online-store/site-mode"
 import { isRestaurantOnly, useRestaurantState } from "@/app/restaurant/restaurant-state";
 import { useAssistantUsage } from "@/lib/assistant";
 import { cn } from "@/lib/utils";
+import { LogoMark } from "@/components/brand/logo-mark";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -707,19 +708,7 @@ export function Sidebar({
         >
           <div className="flex min-w-0 items-center justify-between gap-3">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <div
-                aria-hidden="true"
-                className={cn(
-                  "flex size-10 shrink-0 items-center justify-center rounded-full bg-raised text-foreground shadow-raised",
-                  isRail && "mx-auto",
-                )}
-              >
-                <svg viewBox="0 0 24 24" className="size-5">
-                  <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                  <path d="M12 3v18M3 12h18M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.1" opacity=".45" />
-                  <circle cx="12" cy="12" r="2.6" fill="var(--color-primary)" />
-                </svg>
-              </div>
+              <LogoMark className={cn("size-10 text-primary", isRail && "mx-auto")} />
 
               {(!collapsed || mobileOpen) && (
                 <div className="flex min-w-0 flex-1 flex-col overflow-hidden">

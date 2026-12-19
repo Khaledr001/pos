@@ -1,4 +1,5 @@
-import { Loader2, LogOut, Store } from "lucide-react";
+import { Loader2, LogOut } from "lucide-react";
+import { LogoMark } from "../components/LogoMark.js";
 import { useState } from "react";
 import { Keypad } from "../components/Keypad.js";
 import { useHotkeys } from "../lib/keyboard.js";
@@ -161,9 +162,7 @@ export function Login() {
     <div data-theme="dark" className="flex h-full items-center justify-center bg-steel-900 p-6">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl bg-brass/12">
-            <Store className="size-6 text-brass" aria-hidden />
-          </div>
+          <LogoMark className="mx-auto mb-4 size-12 text-brand" />
           <h1 className="text-lg font-semibold">{terminal?.tenantName}</h1>
           <p className="num mt-1 text-[12px] text-zinc-500">
             {terminal?.branchName} · {terminal?.deviceName}

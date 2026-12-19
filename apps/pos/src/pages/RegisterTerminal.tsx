@@ -1,4 +1,5 @@
-import { ArrowLeft, Lock, Loader2, Mail, MonitorSmartphone, Tag } from "lucide-react";
+import { ArrowLeft, Lock, Loader2, Mail, Tag } from "lucide-react";
+import { LogoMark } from "../components/LogoMark.js";
 import { useState } from "react";
 import { Select } from "../components/Select.js";
 import { clearApiTokens } from "../lib/api-client.js";
@@ -130,9 +131,7 @@ export function RegisterTerminal() {
     <div data-theme="dark" className="flex h-full items-center justify-center bg-steel-900 p-6 text-pos-text">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl bg-brass/12">
-            <MonitorSmartphone className="size-6 text-brass" aria-hidden />
-          </div>
+          <LogoMark className="mx-auto mb-4 size-12 text-brand" />
           <h1 className="text-lg font-semibold">Terminal Registration</h1>
           <p className="mt-1 text-[13px] text-zinc-500">
             {step === "login"

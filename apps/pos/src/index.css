@@ -33,6 +33,9 @@
   --color-zinc-400: #93a1b1;
   --color-zinc-500: #6b7987;
 
+  /* DevsFleet's own mark, not a theme colour: it stays the same in every theme. */
+  --color-brand: #d24228;
+
   --color-brass: #e3a733;
   --color-brass-bright: #f5bf52;
   --color-brass-dim: #7a5c1c;

@@ -1,3 +1,5 @@
+<img src="docs/brand/mark.svg" alt="" width="72" height="72">
+
 # DevsFleet Business Platform
 
 Multi-tenant, multi-branch, offline-first retail platform combining a POS

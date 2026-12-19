@@ -6,6 +6,7 @@ import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LogoMark } from "@/components/brand/logo-mark";
 import { LoginShowcase } from "./showcase";
 
 /**
@@ -71,13 +72,7 @@ export default function LoginPage() {
       <main className="flex min-h-[calc(100dvh-1.5rem)] flex-col rounded-panel bg-card px-6 py-8 shadow-panel sm:min-h-[calc(100dvh-2rem)] sm:px-10">
         <div className="mx-auto flex w-full max-w-[360px] flex-1 flex-col justify-center animate-fade-in-up">
           <div className="text-center">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-raised text-foreground shadow-raised">
-              <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
-                <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                <path d="M12 3v18M3 12h18M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.1" opacity=".45" />
-                <circle cx="12" cy="12" r="2.6" fill="var(--color-primary)" />
-              </svg>
-            </span>
+            <LogoMark className="mx-auto size-12 text-primary" />
             <h1 className="mt-5 text-balance text-[26px] font-semibold leading-tight tracking-tight text-foreground">
               Welcome back to DevsFleet
             </h1>

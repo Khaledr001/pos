@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Money, calculateDocument } from "@devsfleet/shared-utils";
 import { cn } from "@/lib/utils";
+import { LogoMark } from "@/components/brand/logo-mark";
 
 /**
  * The right half of the sign-in screen: three things the platform actually
@@ -137,16 +138,6 @@ export function LoginShowcase() {
    to load. Everything is decorative (the sentence under it carries the point),
    so the whole stage is aria-hidden above. */
 
-function Mark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className}>
-      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M12 3v18M3 12h18M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.1" opacity=".45" />
-      <circle cx="12" cy="12" r="2.6" fill="var(--color-primary)" />
-    </svg>
-  );
-}
-
 const LEFT: LucideIcon[] = [Calculator, Globe, MessageSquare];
 const RIGHT: LucideIcon[] = [ChefHat, GitBranch, Boxes];
 
@@ -187,7 +178,7 @@ function HubScene() {
 
       <div className="absolute left-1/2 top-1/2 flex h-[86px] w-[160px] -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-2.5 rounded-[20px] bg-raised shadow-pop ring-1 ring-primary/30">
         <span className="absolute -inset-[6px] rounded-[26px] ring-1 ring-primary/15" />
-        <Mark className="size-7 text-foreground" />
+        <LogoMark className="size-7 text-primary" />
         <span className="text-[17px] font-semibold tracking-tight text-foreground">DevsFleet</span>
       </div>
     </div>

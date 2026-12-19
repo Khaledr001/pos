@@ -4,11 +4,11 @@ import {
   CloudOff,
   Lock,
   RefreshCw,
-  Store,
   User,
   Wallet,
   Zap,
 } from "lucide-react";
+import { LogoMark } from "./LogoMark.js";
 import React, { useEffect, useState } from "react";
 import { Money } from "@devsfleet/shared-utils";
 import { amount } from "../lib/money.js";
@@ -121,9 +121,7 @@ export function TopBar({
       <div className="flex items-center gap-3 sm:gap-4 min-w-0">
         {/* Branch & Till */}
         <div className="flex items-center gap-2 min-w-0">
-          <div className="size-7 rounded-lg bg-(--pos-raised) text-(--pos-accent) flex items-center justify-center shrink-0 border border-(--pos-border)">
-            <Store className="size-3.5" />
-          </div>
+          <LogoMark size="small" className="size-7 text-brand" />
           <div className="leading-tight min-w-0">
             {terminal?.tenantName && (
               <div className="eyebrow truncate">{terminal.tenantName}</div>
