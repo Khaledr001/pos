@@ -13,6 +13,12 @@ export const ASSISTANT_RUN_LIMITS = {
   replyUsd: 0.05,
   /** Messages a person may send per minute. */
   perMinute: 10,
+  /** Replies one person may have being written at once, across their chats. */
+  runningPerUser: 2,
+  /** Tool calls the model may make in one round; the rest are refused. */
+  toolCallsPerRound: 6,
+  /** Tool calls in one whole reply. */
+  toolCallsPerReply: 15,
 } as const;
 
 /**

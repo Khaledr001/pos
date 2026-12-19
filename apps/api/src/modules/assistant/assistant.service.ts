@@ -21,7 +21,7 @@ import { ASSISTANT_RUN_LIMITS, monthWindow, spentThisMonth, usageView } from "./
 import type { FeedbackDto, RenameChatDto, SendMessageDto, UpdateAssistantSettingsDto } from "./dto.js";
 import { RunEvents } from "./run-events.js";
 import { describeSelection } from "./selection.js";
-import { AssistantRunner } from "./runner.js";
+import { AssistantRunner, quoteUserText } from "./runner.js";
 import { PANEL_PAGE_SIZE } from "./tools/tool.js";
 import { AssistantToolsService } from "./tools/registry.js";
 
@@ -124,6 +124,11 @@ export class AssistantService {
       throw new AppError(ERROR_CODES.LLM_NOT_CONFIGURED, "The assistant isn't set up on this server yet.");
     }
     this.throttle(user.id);
+    // Each running reply can spend up to the per-reply ceiling before the
+    // allowance is checked again; capping them keeps the overshoot small.
+    if (this.runner.runningFor(user.id) >= ASSISTANT_RUN_LIMITS.runningPerUser) {
+      throw new AppError(ERROR_CODES.ASSISTANT_BUSY, "Wait for one of your replies to finish first.");
+    }
 
     const prepared = await this.db.run(async (tx) => {
       const chat = await this.ownChat(tx, chatId);
@@ -149,6 +154,13 @@ export class AssistantService {
           columns: { label: true, kind: true },
         });
         if (!result) throw new AppError(ERROR_CODES.NOT_FOUND, "The selected rows are no longer available.");
+        // The ids come from the browser and are looked up by name below. Only
+        // for someone who may still read that kind of list: a person whose
+        // customer access was taken away can't keep naming customers through
+        // an old result.
+        if (!this.tools.mayRead(result.kind, user)) {
+          throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS, "You no longer have access to the rows you selected.");
+        }
         const ids = [...new Set(dto.selection.ids)];
         selection = { label: result.label, ids, rows: await describeSelection(tx, result.kind, ids) };
       }
@@ -325,7 +337,8 @@ export class AssistantService {
       .map((r) => {
         const shown = results.get(r.id) ?? [];
         const note = shown.length ? `\n[Shown in the panel: ${shown.map((s) => `${s.label}${s.total !== null ? ` (${s.total})` : ""}`).join("; ")}]` : "";
-        return { role: r.role, content: `${r.text.slice(0, 4000)}${note}` } satisfies LlmMessage;
+        const text = r.role === "user" ? quoteUserText(r.text) : r.text;
+        return { role: r.role, content: `${text.slice(0, 4000)}${note}` } satisfies LlmMessage;
       });
   }
 

@@ -13,7 +13,7 @@ import type { LlmTool } from "../../ai/llm.types.js";
 import { businessTools } from "./business-tools.js";
 import { catalogTools } from "./catalog-tools.js";
 import { salesTools } from "./sales-tools.js";
-import type { AssistantTool, ToolContext, ToolOutput } from "./tool.js";
+import { clean, type AssistantTool, type ToolContext, type ToolOutput } from "./tool.js";
 
 /**
  * Every tool the assistant has, and the one place that decides which of them
@@ -75,7 +75,8 @@ export class AssistantToolsService {
   async run(name: string, args: Record<string, unknown>, ctx: ToolContext): Promise<{ tool?: AssistantTool; ok: boolean; output: ToolOutput }> {
     const tool = this.find(name);
     if (!tool || !allowed(tool, ctx.user, ctx.restaurant)) {
-      return { ok: false, output: { summary: `The tool "${name}" is not available to this user.`, detail: "not available" } };
+      // The name is the model's, echoed back to it: cleaned like any other text.
+      return { ok: false, output: { summary: `The tool "${clean(name, 60)}" is not available to this user.`, detail: "not available" } };
     }
     const parsed = tool.input.safeParse(args);
     if (!parsed.success) {
@@ -96,6 +97,16 @@ export class AssistantToolsService {
       this.logger.error({ err: error, tool: name }, "Assistant tool failed");
       return { tool, ok: false, output: { summary: `${name} failed with an internal error. Do not retry it.`, detail: "failed" } };
     }
+  }
+
+  /**
+   * Whether this person may still read the list a saved result came from.
+   * Permissions and plan only: no list a person can tick rows in is
+   * restaurant-only.
+   */
+  mayRead(kind: AssistantResultKind, user: AuthenticatedUser): boolean {
+    const tool = this.byKind(kind);
+    return Boolean(tool && allowed(tool, user, true));
   }
 
   /** Loads a page of a saved result for the panel, re-checking the tool is still allowed. */
