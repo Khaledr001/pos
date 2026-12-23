@@ -55,7 +55,7 @@ export type RegisterTenantDto = z.infer<typeof RegisterTenantSchema>;
 
 export const UpdateTenantSettingsSchema = z.object({
   legalName: z.string().trim().max(255).optional(),
-  /** Checked against the business's region in the service: a UAE TRN is 15 digits starting 100. Blank clears it. */
+  /** Checked against the business's region in the service: a UAE TRN is 15 digits starting 1. Blank clears it. */
   trn: z.string().trim().max(24).optional(),
   phone: z.string().trim().max(20).optional(),
   email: z.string().trim().email().max(255).optional(),
@@ -108,6 +108,9 @@ export const UpdateTenantSettingsSchema = z.object({
       duplicateOnCredit: z.boolean().optional(),
     })
     .optional(),
+
+  /** Scan invoice. Turning it on is the owner agreeing that invoice photos are sent to DeepSeek. */
+  invoiceScan: z.object({ enabled: z.boolean() }).optional(),
 });
 export type UpdateTenantSettingsDto = z.infer<typeof UpdateTenantSettingsSchema>;
 

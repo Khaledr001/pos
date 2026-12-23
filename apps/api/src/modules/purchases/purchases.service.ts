@@ -242,7 +242,8 @@ export class PurchasesService {
    * stock that arrived without a payable is a gift, and a payable without stock
    * is a dispute.
    */
-  async receive(dto: ReceiveGoodsDto): Promise<unknown> {
+  /** `untaxed`: the supplier's invoice charges no VAT, so none is owed to them. */
+  async receive(dto: ReceiveGoodsDto, options: { untaxed?: boolean } = {}): Promise<unknown> {
     const tenantId = RequestContext.requireTenantId();
     const user = RequestContext.requireUser();
 
@@ -365,7 +366,7 @@ export class PurchasesService {
 
         // The rate the order was raised at, so a VAT change between ordering
         // and delivery does not restate an invoice the supplier already sent.
-        const taxPercent = ordered?.taxPercent ?? String(settings.tax.defaultRate);
+        const taxPercent = options.untaxed ? "0" : (ordered?.taxPercent ?? String(settings.tax.defaultRate));
 
         return { unitPrice, value, tax: Money.percentOf(value, taxPercent) };
       });

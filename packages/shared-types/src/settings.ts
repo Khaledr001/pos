@@ -119,6 +119,14 @@ export interface TenantSettings {
   assistant: {
     enabled: boolean;
   };
+
+  /**
+   * Scan invoice. Also needs the plan's `invoiceScan` feature. Off until the
+   * owner turns it on, because the photos are sent to DeepSeek to be read.
+   */
+  invoiceScan: {
+    enabled: boolean;
+  };
 }
 
 export interface RestaurantSettings {
@@ -206,6 +214,7 @@ export const DEFAULT_TENANT_SETTINGS: TenantSettings = {
   // On wherever the plan includes it: the owner can switch it off, but a
   // feature that has to be found and enabled first is one nobody tries.
   assistant: { enabled: true },
+  invoiceScan: { enabled: false },
 };
 
 /**
@@ -243,5 +252,6 @@ export function resolveTenantSettings(stored: unknown): TenantSettings {
       serviceCharge: { ...d.restaurant.serviceCharge, ...s.restaurant?.serviceCharge },
     },
     assistant: { ...d.assistant, ...s.assistant },
+    invoiceScan: { ...d.invoiceScan, ...s.invoiceScan },
   };
 }

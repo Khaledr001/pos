@@ -77,9 +77,9 @@ export function normalizeTrn(value: string): string {
   return value.replace(/[\s-]/g, "");
 }
 
-/** A UAE TRN: 15 digits starting 100. */
+/** A UAE TRN: 15 digits starting 1 (PINT AE ibr-132-ae). Most start 100, but 104… numbers are issued too. */
 export function isValidTrn(value: string | null | undefined): boolean {
-  return !!value && /^100\d{12}$/.test(normalizeTrn(value));
+  return !!value && /^1\d{14}$/.test(normalizeTrn(value));
 }
 
 /** The 10-digit TIN is the first ten digits of a TRN. */

@@ -127,7 +127,7 @@ export function einvoiceFieldsPayload(
 export function customerEinvoiceProblems(c: EinvoiceCustomerLike): string[] {
   const problems: string[] = [];
   if (!c.trn) return problems;
-  if (!isValidTrn(c.trn)) problems.push("TRN must be 15 digits starting 100");
+  if (!isValidTrn(c.trn)) problems.push("TRN must be 15 digits starting 1");
   if (!c.addressLine1?.trim()) problems.push("Street address is missing");
   if (!c.addressCity?.trim()) problems.push("City is missing");
   const country = (c.addressCountry || "AE").toUpperCase();

@@ -27,7 +27,7 @@ describe("checkedTaxId", () => {
     expect(checkedTaxId(undefined, uae, "trn")).toBeNull();
   });
 
-  it("a UAE TRN is 15 digits starting 100, stored without spaces or dashes", () => {
+  it("a UAE TRN is 15 digits starting 1, stored without spaces or dashes", () => {
     expect(checkedTaxId("100 2345-6780 0003", uae, "trn")).toBe("100234567800003");
     expect(checkedTaxId("100234567800003", uae, "trn")).toBe("100234567800003");
   });
@@ -43,7 +43,7 @@ describe("checkedTaxId", () => {
     } catch (e) {
       expect(e).toBeInstanceOf(AppError);
       expect((e as AppError).code).toBe(ERROR_CODES.VALIDATION_FAILED);
-      expect((e as AppError).details).toEqual({ fields: { trn: ["A UAE TRN is 15 digits starting with 100"] } });
+      expect((e as AppError).details).toEqual({ fields: { trn: ["A UAE TRN is 15 digits starting with 1"] } });
     }
   });
 

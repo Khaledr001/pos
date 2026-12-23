@@ -45,6 +45,8 @@ const ROUTE_PERMISSIONS: Array<[string, Permission]> = [
   ["/day-close", "day_close:read"],
   ["/transfers", "transfer:read"],
   ["/purchases", "purchase:read"],
+  ["/scans/purchase", "purchase:receive"],
+  ["/scans/sale", "sale:create"],
   // Throwing food away is a stock write-off, not menu work: a head chef may do it.
   ["/restaurant/waste", "inventory:adjust"],
   ["/restaurant/reports", "report:read"],

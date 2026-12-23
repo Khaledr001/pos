@@ -186,7 +186,7 @@ export default function EinvoicingSettingsPage() {
   // ── Seller ─────────────────────────────────────────────────────────────
 
   function sellerProblem(): string | null {
-    if (trnFilled && !trnValid) return "The TRN must be 15 digits starting with 100.";
+    if (trnFilled && !trnValid) return "The TRN must be 15 digits starting with 1.";
     if (addressTouched(address)) {
       if (!address.line1.trim()) return "The legal address needs a first line.";
       if (!address.city.trim()) return "The legal address needs a city.";
@@ -516,10 +516,10 @@ export default function EinvoicingSettingsPage() {
                   />
                   <p id="ei-trn-hint" className={cn("mt-1 text-[11px]", trnFilled && !trnValid ? "text-destructive" : "text-muted-foreground")}>
                     {!trnFilled
-                      ? "15 digits starting with 100."
+                      ? "15 digits starting with 1."
                       : trnValid
                         ? <>TIN <span className="font-mono">{tin}</span> · your Peppol address <span className="font-mono">{EAS_UAE_TIN}:{tin}</span></>
-                        : "A UAE TRN is 15 digits starting with 100."}
+                        : "A UAE TRN is 15 digits starting with 1."}
                   </p>
                 </div>
               </div>

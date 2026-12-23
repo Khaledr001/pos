@@ -69,3 +69,6 @@ graphify-out/*
 # image tools
 .cache/
 image-pack-report/
+
+# Scanned invoice photos (local storage driver): names, prices, tax numbers
+uploads-private/

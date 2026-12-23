@@ -46,10 +46,10 @@ export function TrnField({
       />
       <p id={`${id}-hint`} className={filled && !valid ? "mt-1 text-[11px] text-destructive" : "mt-1 text-[11px] text-muted-foreground"}>
         {!filled
-          ? "A UAE TRN is 15 digits starting with 100. Needed to e-invoice a business."
+          ? "A UAE TRN is 15 digits starting with 1. Needed to e-invoice a business."
           : valid
             ? `TIN ${tin} · Peppol address ${EAS_UAE_TIN}:${tin}${normalizeTrn(value) !== value.trim() ? " · spaces and dashes will be removed" : ""}`
-            : "A UAE TRN is 15 digits starting with 100."}
+            : "A UAE TRN is 15 digits starting with 1."}
       </p>
     </div>
   );

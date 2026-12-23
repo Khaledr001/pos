@@ -1,8 +1,8 @@
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { AppError, ERROR_CODES } from "@devsfleet/shared-utils";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
 import type { Env } from "../../config/env.js";
 
@@ -27,10 +27,16 @@ export class StorageService {
   private readonly publicUrl: string;
   /** Absolute folder for the local driver. Also what main.ts serves. */
   readonly localDir: string;
+  /**
+   * Where the local driver keeps PRIVATE files: a sibling of `localDir`,
+   * because everything under `localDir` is served to anyone at /uploads.
+   */
+  private readonly localPrivateDir: string;
 
   constructor(private readonly config: ConfigService<Env, true>) {
     this.driver = this.config.get("STORAGE_DRIVER", { infer: true }) ?? "s3";
     this.localDir = resolve(process.cwd(), this.config.get("STORAGE_LOCAL_DIR", { infer: true }) ?? "../../uploads");
+    this.localPrivateDir = `${this.localDir}-private`;
 
     if (this.driver === "local") {
       const port = this.config.get("API_PORT", { infer: true });
@@ -78,5 +84,55 @@ export class StorageService {
       );
     }
     return `${this.publicUrl}/${key}`;
+  }
+
+  // PRIVATE FILES
+  //
+  // Never given a URL: the API reads them back and streams them to someone it
+  // has checked. In S3 they live under `private/`, which the bucket policy
+  // never opens to anonymous reads (it opens product images only, see
+  // deploy/docker-compose.data.yml); locally they live outside the folder
+  // main.ts serves.
+
+  async putPrivate(key: string, body: Buffer, contentType: string): Promise<void> {
+    try {
+      if (this.driver === "local") {
+        const target = this.privatePath(key);
+        await mkdir(dirname(target), { recursive: true });
+        await writeFile(target, body);
+      } else {
+        await this.client!.send(
+          new PutObjectCommand({ Bucket: this.bucket, Key: `private/${key}`, Body: body, ContentType: contentType }),
+        );
+      }
+    } catch (error) {
+      this.logger.error(`Private upload of ${key} failed: ${error instanceof Error ? error.message : String(error)}`);
+      throw new AppError(ERROR_CODES.STORAGE_UNAVAILABLE, "File storage is not reachable, so the photo could not be saved.");
+    }
+  }
+
+  async getPrivate(key: string): Promise<Buffer> {
+    try {
+      if (this.driver === "local") return await readFile(this.privatePath(key));
+      const out = await this.client!.send(new GetObjectCommand({ Bucket: this.bucket, Key: `private/${key}` }));
+      return Buffer.from(await out.Body!.transformToByteArray());
+    } catch (error) {
+      this.logger.error(`Private read of ${key} failed: ${error instanceof Error ? error.message : String(error)}`);
+      throw new AppError(ERROR_CODES.STORAGE_UNAVAILABLE, "That photo could not be read from storage.");
+    }
+  }
+
+  async deletePrivate(key: string): Promise<void> {
+    if (this.driver === "local") {
+      await rm(this.privatePath(key), { force: true });
+      return;
+    }
+    await this.client!.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: `private/${key}` }));
+  }
+
+  private privatePath(key: string): string {
+    const target = resolve(this.localPrivateDir, key);
+    if (!target.startsWith(this.localPrivateDir + sep)) throw new Error(`Key escapes the storage folder: ${key}`);
+    return target;
   }
 }

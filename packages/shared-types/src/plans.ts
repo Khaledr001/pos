@@ -49,6 +49,8 @@ export interface Plan {
     restaurant: boolean;
     /** The back-office assistant in the admin panel. */
     assistant: boolean;
+    /** Photograph a paper invoice and turn it into a receipt or a sale. */
+    invoiceScan: boolean;
   };
   /**
    * What the assistant may spend for the whole tenant in a calendar month, in
@@ -56,6 +58,12 @@ export interface Plan {
    * 0 with `features.assistant` false; UNLIMITED for no ceiling.
    */
   assistantMonthlyUsd: number;
+  /**
+   * Invoices the whole tenant may have read in a calendar month. Each one is
+   * a vision-model call; 0 with `features.invoiceScan` false; UNLIMITED for
+   * no ceiling.
+   */
+  invoiceScansPerMonth: number;
 }
 
 export const PLANS: Record<PlanId, Plan> = {
@@ -77,8 +85,10 @@ export const PLANS: Record<PlanId, Plan> = {
       premiumThemes: false,
       restaurant: false,
       assistant: false,
+      invoiceScan: false,
     },
     assistantMonthlyUsd: 0,
+    invoiceScansPerMonth: 0,
   },
   trial: {
     id: "trial",
@@ -100,8 +110,10 @@ export const PLANS: Record<PlanId, Plan> = {
       premiumThemes: true,
       restaurant: true,
       assistant: true,
+      invoiceScan: true,
     },
     assistantMonthlyUsd: 2,
+    invoiceScansPerMonth: 30,
   },
   starter: {
     id: "starter",
@@ -121,8 +133,10 @@ export const PLANS: Record<PlanId, Plan> = {
       premiumThemes: false,
       restaurant: false,
       assistant: true,
+      invoiceScan: true,
     },
     assistantMonthlyUsd: 3,
+    invoiceScansPerMonth: 100,
   },
   pro: {
     id: "pro",
@@ -142,8 +156,10 @@ export const PLANS: Record<PlanId, Plan> = {
       premiumThemes: true,
       restaurant: true,
       assistant: true,
+      invoiceScan: true,
     },
     assistantMonthlyUsd: 10,
+    invoiceScansPerMonth: 500,
   },
   enterprise: {
     id: "enterprise",
@@ -163,8 +179,10 @@ export const PLANS: Record<PlanId, Plan> = {
       premiumThemes: true,
       restaurant: true,
       assistant: true,
+      invoiceScan: true,
     },
     assistantMonthlyUsd: UNLIMITED,
+    invoiceScansPerMonth: UNLIMITED,
   },
 };
 

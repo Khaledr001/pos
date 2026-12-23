@@ -67,6 +67,7 @@ export class TenantsService {
         ...(patch.tax ? { tax: { ...current.tax, ...patch.tax } } : {}),
         ...(patch.sales ? { sales: { ...current.sales, ...patch.sales } } : {}),
         ...(patch.printing ? { printing: { ...current.printing, ...patch.printing } } : {}),
+        ...(patch.invoiceScan ? { invoiceScan: { ...current.invoiceScan, ...patch.invoiceScan } } : {}),
       };
 
       if (Object.keys(delta).length > 0) {

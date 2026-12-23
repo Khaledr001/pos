@@ -26,6 +26,11 @@ export interface LlmMessage {
   toolCalls?: LlmToolCall[];
   /** A thinking model's reasoning for that turn, which it expects back within the same tool loop. */
   reasoningContent?: string;
+  /**
+   * Pictures sent with a `user` message, as `data:image/...;base64,` URLs.
+   * Only a vision model accepts them.
+   */
+  images?: string[];
 }
 
 /** A function the model may call. `parameters` is a JSON Schema object. */
@@ -48,6 +53,12 @@ export interface LlmChatOptions {
   toolChoice?: "auto" | "none" | "required";
   maxTokens?: number;
   temperature?: number;
+  /** Overrides LLM_MODEL for this call, e.g. a vision model. */
+  model?: string;
+  /** Overrides LLM_TIMEOUT_MS for this call. */
+  timeoutMs?: number;
+  /** "json": the reply must be one JSON object, and the provider enforces it. */
+  responseFormat?: "json";
 }
 
 export interface LlmUsage {

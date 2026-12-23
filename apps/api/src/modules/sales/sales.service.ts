@@ -66,7 +66,11 @@ export class SalesService {
     private readonly einvoice: EinvoiceEnqueueService,
   ) {}
 
-  async create(dto: CreateSaleDto): Promise<unknown> {
+  /**
+   * `untaxed`: a paper invoice that charged no VAT. Only server code can say
+   * so; it is deliberately not a field a terminal or browser could send.
+   */
+  async create(dto: CreateSaleDto, options: { untaxed?: boolean } = {}): Promise<unknown> {
     const tenantId = RequestContext.requireTenantId();
     const user = RequestContext.requireUser();
 
@@ -373,7 +377,11 @@ export class SalesService {
         }
 
         // The VAT treatment in force NOW, frozen on the line (rule 5).
-        const lineTax = lineTaxFor(variant, settings.tax.defaultRate);
+        const productTax = lineTaxFor(variant, settings.tax.defaultRate);
+        const lineTax =
+          options.untaxed && productTax.taxCategory === "S"
+            ? { taxPercent: "0", taxCategory: "O" as const, taxExemptionCode: null }
+            : productTax;
 
         // A dish's modifiers are part of what it sold for: the price, the
         // floor and the discount above were all checked on the dish itself.

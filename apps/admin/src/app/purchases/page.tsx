@@ -13,7 +13,10 @@ import {
   Send,
   Ban,
   PackageCheck,
+  ScanLine,
 } from "lucide-react";
+import Link from "next/link";
+import { usePermission } from "@/lib/require-auth";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
@@ -112,6 +115,7 @@ function money(value: string | null | undefined): string {
 
 export default function PurchasesPage() {
   const { tokens } = useAuth();
+  const mayReceive = usePermission("purchase:receive");
 
   const currency = useTenantSettings().currency.base;
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -212,6 +216,14 @@ export default function PurchasesPage() {
             <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
             Refresh
           </Button>
+          {mayReceive && (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/scans/purchase">
+                <ScanLine className="h-3.5 w-3.5" aria-hidden />
+                Scan invoice
+              </Link>
+            </Button>
+          )}
           <Button size="sm" onClick={() => { setActionError(null); setCreating(true); }}>
             <Plus className="h-4 w-4" />
             New Order

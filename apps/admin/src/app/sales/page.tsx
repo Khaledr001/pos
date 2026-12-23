@@ -6,6 +6,7 @@ import { CREDIT_NOTE_REASON_LABELS, type CreditNoteReason, type SaleStatus } fro
 import {
   RefreshCw, CreditCard, Banknote, Receipt, ShoppingCart,
   Printer, AlertCircle, FileText, Ban, Undo2, X,
+  ScanLine,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { api, apiDownload, printBlob } from "@/lib/api-client";
@@ -121,6 +122,7 @@ const SALE_STATUS_OPTIONS: { value: SaleStatus; label: string }[] = [
 // ── Component ─────────────────────────────────────────────────────────────
 
 export default function SalesPage() {
+  const mayScan = usePermission("sale:create");
   const { tokens } = useAuth();
   const settings = useTenantSettings();
   const currency = settings.currency.base;
@@ -286,6 +288,14 @@ export default function SalesPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {mayScan && (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/scans/sale">
+                <ScanLine className="h-3.5 w-3.5" aria-hidden />
+                Scan invoice
+              </Link>
+            </Button>
+          )}
           <ExportMenu path="/sales/export" query={filterQuery} filenameBase="sales" onError={setError} />
           <Button variant="outline" size="sm" onClick={() => { setError(null); fetchSales(); }} disabled={loading}>
             <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />

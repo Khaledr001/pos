@@ -190,9 +190,9 @@ export class LlmService implements ChatModel {
       throw new AppError(ERROR_CODES.LLM_NOT_CONFIGURED, "DEEPSEEK_API_KEY is not set.");
     }
 
-    const model = this.config.get("LLM_MODEL", { infer: true }) || DEFAULT_DEEPSEEK_MODEL;
+    const model = options.model || this.config.get("LLM_MODEL", { infer: true }) || DEFAULT_DEEPSEEK_MODEL;
     const maxTokens = options.maxTokens ?? this.config.get("LLM_MAX_TOKENS", { infer: true });
-    const timeoutMs = this.config.get("LLM_TIMEOUT_MS", { infer: true });
+    const timeoutMs: number = options.timeoutMs ?? this.config.get("LLM_TIMEOUT_MS", { infer: true }) ?? 20_000;
 
     const body = {
       model,
@@ -201,6 +201,7 @@ export class LlmService implements ChatModel {
       ...(options.temperature !== undefined ? { temperature: options.temperature } : {}),
       ...(options.tools?.length ? { tools: options.tools.map(toWireTool) } : {}),
       ...(options.toolChoice ? { tool_choice: options.toolChoice } : {}),
+      ...(options.responseFormat === "json" ? { response_format: { type: "json_object" } } : {}),
     };
     return { apiKey, body, timeoutMs };
   }
@@ -342,7 +343,12 @@ export class StreamAccumulator {
 function toWireMessage(message: LlmMessage) {
   return {
     role: message.role,
-    content: message.content,
+    content: message.images?.length
+      ? [
+          ...(message.content ? [{ type: "text" as const, text: message.content }] : []),
+          ...message.images.map((url) => ({ type: "image_url" as const, image_url: { url } })),
+        ]
+      : message.content,
     ...(message.toolCallId ? { tool_call_id: message.toolCallId } : {}),
     ...(message.name ? { name: message.name } : {}),
     ...(message.reasoningContent ? { reasoning_content: message.reasoningContent } : {}),

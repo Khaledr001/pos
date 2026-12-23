@@ -147,6 +147,20 @@ export const ERROR_CODES = {
   /** A reply is still being written in this chat. */
   ASSISTANT_BUSY: "ASSISTANT_BUSY",
 
+  // invoice scanning
+  /** The plan has no invoice scanning, or the tenant switched it off. */
+  SCAN_DISABLED: "SCAN_DISABLED",
+  /** This month's scans for the plan are used up. Renews on the 1st. */
+  SCAN_LIMIT_REACHED: "SCAN_LIMIT_REACHED",
+  /** The invoice is still being read, or reading failed and it has no lines yet. */
+  SCAN_NOT_READY: "SCAN_NOT_READY",
+  /** The scan already became a receipt or a sale. */
+  SCAN_ALREADY_COMMITTED: "SCAN_ALREADY_COMMITTED",
+  /** Some lines still need a product chosen, a new product, or Skip. */
+  SCAN_LINES_UNRESOLVED: "SCAN_LINES_UNRESOLVED",
+  /** No model can read pictures right now; lines can still be typed in. */
+  SCAN_READER_UNAVAILABLE: "SCAN_READER_UNAVAILABLE",
+
   // online store
   /** No active storefront answers on this host, or the tenant's plan has none. */
   STOREFRONT_NOT_FOUND: "STOREFRONT_NOT_FOUND",

@@ -682,6 +682,51 @@ defaults-free base — keep them that way.
 
 ---
 
+## D25 — A scanned invoice is read by a model and recorded by a person
+
+**Decided**, for shops that receive stock and sell on paper invoices.
+
+- **The model only transcribes.** It returns the rows as written. Which
+  product a row means, the totals and every decision stay in code and with the
+  person reviewing. A number that can't be parsed cleanly becomes blank and
+  flags the line; nothing is guessed or silently corrected.
+- **Matching is deterministic, best evidence first:** what this supplier or
+  customer's wording meant last time (`product_aliases`), then a code printed
+  on the row, then the closest name. A name match is only a suggestion, and
+  the invoice can't be recorded until every line is confirmed, created or
+  skipped.
+- **Nothing here moves stock or money itself.** A purchase goes through
+  `PurchasesService.receive` and a sale through `SalesService.create`, so
+  their checks and VAT rules apply unchanged. The scan is claimed under a row
+  lock first, so two clicks can't record it twice.
+- **How the prices treat VAT is read off the paper when it is clear**, and
+  asked when it isn't: added on top, included, or no VAT at all. Arithmetic
+  outranks the wording: if the lines only reach the written total with VAT
+  added, it was added. Without an answer the invoice can't be recorded. The
+  scan restates the written prices in the convention the sale or receipt
+  expects, rather than recording one document under another tax mode, because
+  a return recomputes a sale under the tenant's setting. Prices hold four
+  decimals, so a very large quantity can land a few fils off the paper; the
+  review shows the exact figure that will be recorded. "No VAT" is an option
+  on the services, not a field in their API, so no till can send it.
+- **An unknown supplier is added when the invoice is recorded**, not when it
+  is read, so a discarded or misread scan leaves nothing behind. It needs
+  `supplier:write`. The same TRN, or the same name ignoring LLC and
+  punctuation, is the same supplier; a similar name is only offered.
+- **Off until the owner turns it on**, because the photos, which name
+  customers and prices, are sent to DeepSeek. Switched off, a retry is refused
+  too. It also needs the plan's `invoiceScan` feature.
+- **Photos are private.** They have no URL: the API streams them to someone
+  whose permission and branch it has checked. Discarding a scan deletes them.
+- **Usage is capped** per plan per month, and per person per hour. A discarded
+  scan still counts, because reading it was paid for.
+- **Buying and selling are separate permissions**: `purchase:receive` and
+  `sale:create`. A scan of the other kind is "not found".
+- **If the photo can't be read, the lines can be typed in**, so a missing key
+  or an outage never blocks the work.
+
+---
+
 ## Still open
 
 | # | Question | Blocks |

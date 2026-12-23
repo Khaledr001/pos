@@ -209,6 +209,13 @@ export const envSchema = z.object({
   DEEPSEEK_API_KEY: z.string().optional(),
   LLM_MAX_TOKENS: z.coerce.number().int().default(1024),
   LLM_TIMEOUT_MS: z.coerce.number().int().default(20000),
+  /**
+   * The model that reads photographed invoices. Separate from LLM_MODEL
+   * because a text model cannot see images, and reading a page of
+   * handwriting takes far longer than a chat reply.
+   */
+  LLM_VISION_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("deepseek-v4-flash-vision-exp")),
+  LLM_VISION_TIMEOUT_MS: z.coerce.number().int().default(90000),
 });
 
 export type Env = z.infer<typeof envSchema>;

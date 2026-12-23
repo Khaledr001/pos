@@ -33,7 +33,7 @@ export function fieldError(path: string, message: string): AppError {
  * Validate (and normalise) a tax registration number a staff member typed.
  *
  * Blank is allowed — most customers are not businesses. A UAE tenant's TRN
- * must be 15 digits starting 100; elsewhere only a sane shape is demanded.
+ * must be 15 digits starting 1; elsewhere only a sane shape is demanded.
  * Spaces and dashes are removed; letters upper-cased outside the UAE.
  */
 export function checkedTaxId(
@@ -44,7 +44,7 @@ export function checkedTaxId(
   const raw = value?.trim();
   if (!raw) return null;
   if (isUaeTenant(settings)) {
-    if (!isValidTrn(raw)) throw fieldError(path, "A UAE TRN is 15 digits starting with 100");
+    if (!isValidTrn(raw)) throw fieldError(path, "A UAE TRN is 15 digits starting with 1");
     return normalizeTrn(raw);
   }
   const compact = raw.replace(/[\s-]/g, "");

@@ -45,6 +45,7 @@ import {
   Image as ImageIcon,
   ClipboardCheck,
   ScanBarcode,
+  ScanLine,
   Banknote,
   Receipt,
   Percent,
@@ -195,6 +196,7 @@ const NAV_SECTIONS: NavSection[] = [
         children: [
           { label: "All Sales & Orders", href: "/sales", icon: ShoppingCart, permission: "sale:read" },
           { label: "Quotations", href: "/quotations", icon: FileText, permission: "quotation:read", retail: true },
+          { label: "Scan Sell Invoice", href: "/scans/sale", icon: ScanLine, permission: "sale:create" },
           { label: "Day Close Registers", href: "/day-close", icon: Wallet, permission: "day_close:read" },
           { label: "Cash Drawers", href: "/cash-drawers", icon: Banknote, permission: "day_close:read" },
           { label: "E-invoices", href: "/einvoicing", icon: FileCheck2, permission: "sale:read" },
@@ -283,6 +285,7 @@ const NAV_SECTIONS: NavSection[] = [
         children: [
           { label: "Purchase Orders", href: "/purchases", icon: FileText, permission: "purchase:read" },
           { label: "Reorder Suggestions", href: "/purchases/reorder", icon: ListRestart, permission: "purchase:read" },
+          { label: "Scan Invoice", href: "/scans/purchase", icon: ScanLine, permission: "purchase:receive" },
           { label: "Stock Transfers", href: "/transfers", icon: Truck, permission: "transfer:read" },
           { label: "Suppliers", href: "/suppliers", icon: Users, permission: "supplier:read" },
         ],

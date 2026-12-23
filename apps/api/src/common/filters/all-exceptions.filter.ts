@@ -230,10 +230,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
       case ERROR_CODES.DEVICE_NOT_REGISTERED:
       case ERROR_CODES.RESTAURANT_NOT_ENABLED:
       case ERROR_CODES.ASSISTANT_DISABLED:
+      case ERROR_CODES.SCAN_DISABLED:
         return HttpStatus.FORBIDDEN;
       case ERROR_CODES.ACCOUNT_LOCKED:
       case ERROR_CODES.TOO_MANY_REQUESTS:
       case ERROR_CODES.ASSISTANT_ALLOWANCE_USED:
+      case ERROR_CODES.SCAN_LIMIT_REACHED:
         // 429: the credentials may well be right; the caller is rate-limited.
         return HttpStatus.TOO_MANY_REQUESTS;
       case ERROR_CODES.DUPLICATE_SLUG:
@@ -264,6 +266,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       case ERROR_CODES.SHIPMENT_NOT_CANCELLABLE:
       case ERROR_CODES.ASSISTANT_ACTION_DECIDED:
       case ERROR_CODES.ASSISTANT_BUSY:
+      case ERROR_CODES.SCAN_NOT_READY:
+      case ERROR_CODES.SCAN_ALREADY_COMMITTED:
+      case ERROR_CODES.SCAN_LINES_UNRESOLVED:
         return HttpStatus.CONFLICT;
       case ERROR_CODES.ASSISTANT_ACTION_EXPIRED:
         return HttpStatus.GONE;
@@ -273,6 +278,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       case ERROR_CODES.MODIFIER_SELECTION_INVALID:
         return HttpStatus.BAD_REQUEST;
       case ERROR_CODES.LLM_NOT_CONFIGURED:
+      case ERROR_CODES.SCAN_READER_UNAVAILABLE:
         // 503: a dependency isn't set up, not a malformed request.
         return HttpStatus.SERVICE_UNAVAILABLE;
       case ERROR_CODES.STORAGE_UNAVAILABLE:

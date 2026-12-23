@@ -16,6 +16,10 @@
       {
         "include": "modules/assistant/prompt/*.md",
         "watchAssets": true
+      },
+      {
+        "include": "modules/scans/prompt/*.md",
+        "watchAssets": true
       }
     ]
   }

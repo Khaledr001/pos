@@ -1,0 +1,1 @@
+ALTER TABLE "document_scans" ADD COLUMN "prices_include_tax" boolean;

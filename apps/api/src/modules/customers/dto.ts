@@ -57,7 +57,7 @@ const CustomerFields = z.object({
   email: z.string().trim().toLowerCase().email().max(255).optional(),
   /**
    * Tax registration number. Checked against the tenant's region in the
-   * service (a UAE business's TRN is 15 digits starting 100) and stored
+   * service (a UAE business's TRN is 15 digits starting 1) and stored
    * without spaces or dashes; blank clears it.
    */
   trn: z.string().trim().max(24).optional(),

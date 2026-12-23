@@ -176,6 +176,34 @@
       "when": 1797182286464,
       "tag": "0024_perpetual_landau",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798031648442,
+      "tag": "0025_sticky_midnight",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798042365028,
+      "tag": "0026_lively_apocalypse",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798044825636,
+      "tag": "0027_scan_tax_treatment",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798044854377,
+      "tag": "0028_scan_drop_prices_include_tax",
+      "breakpoints": true
     }
   ]
 }

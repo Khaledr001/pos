@@ -144,7 +144,7 @@ export default function CustomersPage() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (fEinv.trn.trim() && !isValidTrn(fEinv.trn)) {
-      setActionError("The TRN must be 15 digits starting with 100.");
+      setActionError("The TRN must be 15 digits starting with 1.");
       return;
     }
     setSubmitting(true);

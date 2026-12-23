@@ -1,0 +1,1 @@
+ALTER TABLE "document_scans" DROP COLUMN "prices_include_tax";

@@ -48,7 +48,7 @@ export const shopperPhone = z
 
 /**
  * A business tax registration number. The UAE's TRN is exactly 15 digits
- * starting 100; every other region gets a lenient shape, because their formats
+ * starting 1; every other region gets a lenient shape, because their formats
  * differ and an over-strict rule would stop a real company from applying.
  */
 export const shopperTaxId = z
@@ -57,11 +57,11 @@ export const shopperTaxId = z
   .transform((v, ctx) => {
     const { country, taxIdLabel } = requestRegion();
     const compact = v.replace(/[\s-]/g, "");
-    const valid = country === "AE" ? /^100\d{12}$/.test(compact) : /^[A-Za-z0-9]{5,20}$/.test(compact);
+    const valid = country === "AE" ? /^1\d{14}$/.test(compact) : /^[A-Za-z0-9]{5,20}$/.test(compact);
     if (!valid) {
       ctx.addIssue({
         code: "custom",
-        message: country === "AE" ? "A TRN is 15 digits starting with 100" : `Enter a valid ${taxIdLabel} (5–20 letters or digits)`,
+        message: country === "AE" ? "A TRN is 15 digits starting with 1" : `Enter a valid ${taxIdLabel} (5–20 letters or digits)`,
       });
       return z.NEVER;
     }

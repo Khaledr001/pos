@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { ShieldCheck, Coins, Save, CheckCircle2, AlertCircle, Receipt } from "lucide-react";
+import { ShieldCheck, Coins, Save, CheckCircle2, AlertCircle, Receipt, ScanLine } from "lucide-react";
 import { hasPermission, type Permission, type TenantSettings } from "@devsfleet/shared-types";
 import { DEFAULT_TENANT_SETTINGS } from "@devsfleet/shared-types";
 import { useAuth } from "@/lib/auth-context";
@@ -56,6 +56,8 @@ export default function SettingsPage() {
     DEFAULT_TENANT_SETTINGS.sales.quotationValidityDays,
   );
 
+  const [invoiceScanEnabled, setInvoiceScanEnabled] = useState(DEFAULT_TENANT_SETTINGS.invoiceScan.enabled);
+
   const fetchSettings = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -76,6 +78,7 @@ export default function SettingsPage() {
       setEnforceFloorPrice(tenant.settings.sales.enforceFloorPrice);
       setMaxDiscountPercent(tenant.settings.sales.maxDiscountPercent);
       setQuotationValidityDays(tenant.settings.sales.quotationValidityDays);
+      setInvoiceScanEnabled(tenant.settings.invoiceScan.enabled);
     } catch (err: any) {
       setError(err?.message || "Failed to load settings from the API.");
     } finally {
@@ -112,6 +115,7 @@ export default function SettingsPage() {
             maxDiscountPercent,
             quotationValidityDays,
           },
+          invoiceScan: { enabled: invoiceScanEnabled },
         },
         { accessToken: tokens?.accessToken },
       );
@@ -185,7 +189,7 @@ export default function SettingsPage() {
                   <Input id="settings-tax-registration-number-trn" value={trn} onChange={(e) => setTrn(e.target.value)} className="font-mono" aria-invalid={trn.trim() !== "" && !isValidTrn(trn)} />
                   <p className={trn.trim() !== "" && !isValidTrn(trn) ? "mt-1 text-[11px] text-destructive" : "mt-1 text-[11px] text-muted-foreground"}>
                     {trn.trim() !== "" && !isValidTrn(trn)
-                      ? "A UAE TRN is 15 digits starting with 100."
+                      ? "A UAE TRN is 15 digits starting with 1."
                       : <>Needed for e-invoicing — set it up under <Link href="/settings/einvoicing" className="text-primary-text underline underline-offset-2 decoration-primary-text/40 hover:decoration-primary-text">E-invoicing</Link>.</>}
                   </p>
                 </div>
@@ -336,6 +340,41 @@ export default function SettingsPage() {
                   </label>
                 </div>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-4">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-raised text-foreground shadow-raised">
+                  <ScanLine className="h-4 w-4" />
+                </div>
+                <div>
+                  <CardTitle className="text-sm">Scan invoice</CardTitle>
+                  <CardDescription className="text-[11px]">
+                    Photograph a paper invoice to receive stock or record a sale
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex items-start gap-2">
+                <input
+                  id="invoice-scan-enabled"
+                  type="checkbox"
+                  checked={invoiceScanEnabled}
+                  onChange={(e) => setInvoiceScanEnabled(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-input"
+                />
+                <label htmlFor="invoice-scan-enabled" className="text-xs text-foreground">
+                  Let staff scan paper invoices
+                </label>
+              </div>
+              <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+                Invoice photos are sent to DeepSeek, an AI service based in China, to read the lines. They can show
+                supplier and customer names and prices. Every line is checked by a person before stock or money
+                moves, and photos of discarded scans are deleted straight away.
+              </p>
             </CardContent>
           </Card>
 

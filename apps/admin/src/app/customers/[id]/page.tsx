@@ -760,7 +760,7 @@ export default function ClientDetailPage() {
     e.preventDefault();
     if (!customer) return;
     if (editEinv.trn.trim() && !isValidTrn(editEinv.trn)) {
-      setPageError("The TRN must be 15 digits starting with 100.");
+      setPageError("The TRN must be 15 digits starting with 1.");
       return;
     }
     setEditSubmitting(true);
